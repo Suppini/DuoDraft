@@ -4,25 +4,13 @@
 
 Die einzelne EXE in einem beschreibbaren Ordner speichern und starten. Sie benötigt .NET Framework 4.8. Die Anwendung ist unsigniert. Sicherheitswarnungen nicht umgehen. Automatisierte Aktionen können eine Kontosperre zur Folge haben. Keine Freigabe durch Riot.
 
+[**Versionsverlauf mit Neuerungen, Fehlerkorrekturen und entfernten Funktionen**](CHANGELOG.md)
+
 ## Duo
 
 DuoLink vor der Warteschlange starten. Unter „Duo & Chat“ erscheint die erkannte Zweiergruppe. Die App ermittelt über die lokale League-Schnittstelle, welcher der zwei Spieler du bist, und merkt sich die Kennung der anderen Person im Arbeitsspeicher. Dein Duo braucht keine App. Eine Eingabe der Riot-ID oder ein Abgleich der Freundesliste ist nicht nötig.
 
 „Automatisch · nur mein Duo“ gilt für Anfragen zum Tausch von Rolle und Pickreihenfolge. Sobald eine andere Person mit dir in der Zweiergruppe ist, zählt deren Kennung. Fehlt im Draft eine eindeutige Zuordnung, bleibt die Anfrage manuell. Das gilt auch bei SoloQ und größeren Gruppen. Ausgehende Anfragen zielen unabhängig davon auf den ersten Pick des Teams.
-
-## Änderungen in 1.1.0
-
-- Championfelder öffnen sich beim Anklicken und Tippen. Maus, Pfeiltasten und Enter bestätigen eine Auswahl. Esc verwirft die Eingabe, × leert den Platz. Die Suche toleriert Tippfehler, Leerzeichen und fehlende Apostrophe. „kaisa“ findet zum Beispiel Kai’Sa.
-- Jeder Champion kann im gesamten Profil nur einmal belegt werden. Bei doppelten Einträgen aus alten Profilen bleibt der erste bestehen. Prüfe deshalb nach dem Update die Hauptrolle, Bans und Zweitrolle.
-- Die Zuordnung verwendet die regulären Champion-IDs. Bei 88 Champions konnten zusätzliche Varianten die ID überschreiben. 80 Porträts unterschieden sich. [Vollständiger Bildvergleich](Portraits.md)
-- Die Reiter „Draft“, „Duo & Chat“ und „Settings“ zeigen jeweils eine kurze Erklärung. Settings enthält Verzögerungen, den League-Ordner und die Option für den Infobereich.
-
-## Änderungen in 1.0.2
-
-- Die App lädt die Championporträts aus dem lokalen League-Client im Hintergrund. Sie erscheinen in den Listen sowie neben den ausgewählten Picks und Bans.
-- Unter „Duo & Chat“ stehen die aktuelle Zweiergruppe und das Duo des letzten Spiels dieser Sitzung. Die App fragt bei Bedarf den Anzeigenamen des bekannten Lobby-Partners ab. Die Anzeige des letzten Spiels hat keinen Einfluss auf Tauschanfragen.
-- Die Ban-Auswahl nutzt eine zweite Quelle, falls die erste Liste fehlt. Fehlen beide, prüft die App den Draft und überlässt die endgültige Prüfung dem Client. Bei reiner Vorauswahl folgt einmalig eine Bestätigung, sofern Ziel und Aktion weiterhin übereinstimmen. Team-Hover, belegte Champions und eine abweichende manuelle Ban-Auswahl bleiben geschützt.
-- „Gesendet“ zeigt den Versuch an. Erst „Bestätigt“ bedeutet, dass der Client die abgeschlossene Aktion zurückgemeldet hat. Wenn eine Bestätigung fehlt, bitte selbst prüfen.
 
 ## Bedienung
 
