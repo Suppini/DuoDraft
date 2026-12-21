@@ -7,6 +7,13 @@ using D=System.Collections.Generic.Dictionary<string,object>;
 public class Worker {
  public volatile Settings Config;
  public volatile bool Live,Stop,Connected;
+ public volatile string Phase="";
+ public static void Register(Dictionary<string,int> names,D row){
+  int id=row.N("id");string name=row.S("name");
+  if(id<=0||id>=60000||row.S("alias").StartsWith("Jade_",StringComparison.OrdinalIgnoreCase)||String.IsNullOrWhiteSpace(name))return;
+  int old;
+  if(!names.TryGetValue(name,out old)||id<old)names[name]=id;
+ }
  public Action<string> Status,Log;
  public Action<string[]> Roster;
  public Action<string,byte[]> Portrait;
@@ -109,10 +116,10 @@ public class Worker {
      reason="Championliste";
      var names=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
      foreach(var t in Data.Rows(client.Call("/lol-game-data/assets/v1/champion-summary.json")))
-      if(t.N("id")>0)names[t.S("name")]=t.N("id");
+      Register(names,t);
      if(names.Count==0){
       foreach(var t in Data.Rows(client.Call("/lol-champions/v1/owned-champions-minimal")))
-       if(t.N("id")>0)names[t.S("name")]=t.N("id");
+       Register(names,t);
      }
      if(names.Count==0)throw new IOException();
      e.Names=names;Roster(names.Keys.OrderBy(n=>n).ToArray());LoadPortraits(client,names);
@@ -121,7 +128,7 @@ public class Worker {
     reason="Client-Status";
     string p=client.Call("/lol-gameflow/v1/gameflow-phase") as string;
     if(String.IsNullOrEmpty(p))throw new IOException();
-    Connected=true;
+    Phase=p;Connected=true;
     if(p!="ChampSelect")sentGame=null;
     if(p=="Lobby"||p=="Matchmaking"||p=="ReadyCheck"){
      draftDuo="";recordedDraft=false;
@@ -193,7 +200,7 @@ public class Worker {
     }
     Thread.Sleep(p=="ChampSelect"||p=="ReadyCheck"?130:p=="InProgress"?2000:320);
    }catch(Exception ex){
-    Connected=false;client=null;e.Party(null);ShowDuo();
+    Phase="";Connected=false;client=null;e.Party(null);ShowDuo();
     if(Live){Pause();Log("Verbindung verloren · Live pausiert");}
     Status(reason+" · "+Problem(ex));Thread.Sleep(1800);
    }

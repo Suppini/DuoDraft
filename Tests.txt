@@ -45,35 +45,58 @@
 45 OK wrong room blocked
 46 OK mismatched hash blocked
 47 OK matching hash
-48 OK practice full cycle with confirmation
-49 OK alternate ban list
-50 OK Leona selected, completed and verified, empty=False
-51 OK duo name retained after match only for display
-52 OK alternate ban list
-53 OK Leona selected, completed and verified, empty=True
-54 OK duo name retained after match only for display
-55 OK alternate ban list
-56 OK protect hover or manual selection
-57 OK duo name retained after match only for display
-58 OK alternate ban list
-59 OK protect hover or manual selection
-60 OK duo name retained after match only for display
-61 OK Live offline returns without crash
-62 OK chat field only, no duo input
-63 OK timing panel
-64 OK auto accept off on first launch
-65 OK trim quotes
-66 OK save and reload
-67 OK all nine champion slots have portraits
-68 OK portrait dropdowns
-69 OK selected champion portraits
-70 OK start without dialog
-71 OK panels and fields enabled in live mode
-72 OK labels enabled in live mode
-73 OK pending edits isolated
-74 OK pause returns to Start
-75 OK restart uses pending changes
-76 OK replace existing settings
-77 OK tray restore
-78 OK tray pause
-79 OK tray exit
+48 OK base champion wins over variant
+49 OK base champion regardless of order
+50 OK 16.24 champion catalog
+51 OK search yummi
+52 OK search aatrx
+53 OK search leona
+54 OK search loena
+55 OK search kaisa
+56 OK search cho gath
+57 OK search janan
+58 OK exclude existing picks
+59 OK update installation guard
+60 OK practice full cycle with confirmation
+61 OK alternate ban list
+62 OK Leona selected, completed and verified, empty=False
+63 OK duo name retained after match only for display
+64 OK alternate ban list
+65 OK Leona selected, completed and verified, empty=True
+66 OK duo name retained after match only for display
+67 OK alternate ban list
+68 OK protect hover or manual selection
+69 OK duo name retained after match only for display
+70 OK alternate ban list
+71 OK protect hover or manual selection
+72 OK duo name retained after match only for display
+73 OK Live offline returns without crash
+74 OK chat field only, no duo input
+75 OK timing panel
+76 OK auto accept off on first launch
+77 OK trim quotes
+78 OK save and reload
+79 OK all nine champion slots have portraits
+80 OK custom search boxes
+81 OK selected champion portraits
+82 OK start without dialog
+83 OK panels and fields enabled in live mode
+84 OK labels enabled in live mode
+85 OK suggestions open on focus and exclude bans
+86 OK live search with typo
+87 OK confirmation canonicalizes spelling
+88 OK typed duplicate rejected
+89 OK no install button when current
+90 OK periodic update option
+91 OK bad manifest ignored
+92 OK manual install offered in live mode
+93 OK no update in draft
+94 OK select suggestion by click
+95 OK clear backup
+96 OK pending edits isolated
+97 OK pause returns to Start
+98 OK restart uses pending changes
+99 OK replace existing settings
+100 OK tray restore
+101 OK tray pause
+102 OK tray exit

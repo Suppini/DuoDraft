@@ -175,6 +175,22 @@ class Tests:IClient{
   using(var sha=System.Security.Cryptography.SHA256.Create())Check(Updates.Valid(testFile,BitConverter.ToString(sha.ComputeHash(testFile)).Replace("-","")),"matching hash");
   string temp=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString(),"test.json");
   Window.TestFile(temp);
+  var map=new Dictionary<string,int>();
+  Worker.Register(map,Read("{'name':'Leona','id':89}"));Worker.Register(map,Read("{'name':'Leona','id':60089,'alias':'Jade_Leona'}"));
+  Check(map["Leona"]==89,"base champion wins over variant");
+  Worker.Register(map,Read("{'name':'Aatrox','id':60266}"));Worker.Register(map,Read("{'name':'Aatrox','id':266}"));
+  Check(map["Aatrox"]==266,"base champion regardless of order");
+  var full=Environment.GetEnvironmentVariable("DUOLINK_CATALOG");
+  if(!String.IsNullOrEmpty(full)){
+   foreach(var row in Data.Rows(js.DeserializeObject(File.ReadAllText(full))))Worker.Register(map,row);
+   Check(map.Count==173&&map.Values.All(id=>id<60000)&&map["Janna"]==40,"16.24 champion catalog");
+  }
+  var list=new[]{"Aatrox","Ahri","Akali","Leona","Yuumi","Kai'Sa","Cho'Gath","Janna"};
+  foreach(var pair in new[]{"yummi|Yuumi","aatrx|Aatrox","leona|Leona","loena|Leona","kaisa|Kai'Sa","cho gath|Cho'Gath","janan|Janna"}){
+   var parts=pair.Split('|');Check(Finder.Find(map.Count==173?map.Keys.ToArray():list,parts[0],new string[0]).First()==parts[1],"search "+parts[0]);
+  }
+  Check(!Finder.Find(list,"",new[]{"yuumi","Leona"}).Contains("Yuumi"),"exclude existing picks");
+  Check(Window.DraftBusy("ChampSelect")&&Window.DraftBusy("ReadyCheck")&&!Window.DraftBusy("InProgress"),"update installation guard");
   PracticeRun();
   BanTest(false,false,false);BanTest(false,true,false);BanTest(true,false,false);BanTest(false,false,true);
   Application.EnableVisualStyles();
@@ -184,13 +200,13 @@ class Tests:IClient{
    controls.OfType<Button>().Single(b=>b.Text=="Start").PerformClick();
    Check(controls.OfType<ListBox>().Single().Items[0].ToString().Contains("Verbindung warten"),"Live offline returns without crash");
    controls.OfType<Button>().Single(b=>b.Text.StartsWith("Duo")).PerformClick();Application.DoEvents();
-   Check(controls.OfType<TextBox>().Count(b=>b.Visible)==1,"chat field only, no duo input");
+   Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==1,"chat field only, no duo input");
 
-   var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Timing"));
+   var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Settings"));
    button.PerformClick();Application.DoEvents();
    var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Length==5&&ts.All(x=>x.Visible),"timing panel");
    ts[0].Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
-   var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
+   var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Match automatisch"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
    controls.OfType<Button>().First(b=>b.Text.StartsWith("Vorschau")).PerformClick();
    var s=Settings.Load(temp);
    Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
@@ -198,7 +214,7 @@ class Tests:IClient{
    var worker=(Worker)typeof(Window).GetField("worker",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    worker.Connected=true;
    Check(controls.OfType<PictureBox>().Count()==9,"all nine champion slots have portraits");
-   Check(controls.OfType<ComboBox>().Count(x=>x.DrawMode==DrawMode.OwnerDrawFixed)==9,"portrait dropdowns");
+   Check(controls.OfType<TextBox>().Count(x=>x.MaxLength==35)==9,"custom search boxes");
    var icons=Environment.GetEnvironmentVariable("DUOLINK_TEST_ICONS");
    if(!string.IsNullOrEmpty(icons)){
     worker.Portrait("Yuumi",File.ReadAllBytes(Path.Combine(icons,"icon350.png")));
@@ -213,9 +229,38 @@ class Tests:IClient{
    Check(worker.Live&&toggle.Text=="Pause","start without dialog");
    Check(controls.OfType<Panel>().All(x=>x.Enabled)&&controls.OfType<ComboBox>().All(x=>x.Enabled),"panels and fields enabled in live mode");
    Check(controls.OfType<Label>().Where(x=>x.Visible).All(x=>x.Enabled),"labels enabled in live mode");
+   var pop=controls.OfType<SuggestionPanel>().Single();
+   var box=controls.OfType<TextBox>().First(x=>x.Text=="Yuumi");
+   box.Focus();Application.DoEvents();
+   Check(pop.Visible&&!pop.Names.Contains("Leona"),"suggestions open on focus and exclude bans");
+   box.Text="yummi";Application.DoEvents();Check(pop.Names.First()=="Yuumi","live search with typo");
+   pop.Choose(pop.Names[0]);Check(box.Text=="Yuumi"&&!pop.Visible,"confirmation canonicalizes spelling");
+   var second=controls.OfType<TextBox>().First(x=>x.MaxLength==35&&x.Text==""&&x.Visible);
+   second.Focus();second.Text="yuumi";toggle.Focus();Application.DoEvents();
+   Check(second.Text=="","typed duplicate rejected");
+   var install=controls.OfType<Button>().Single(x=>x.Text=="Update now");
+   f.Offer(new D{{"version",Updates.Current}});
+   Check(!install.Visible,"no install button when current");
+   var cb=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Check for updates"));
+   Check(cb.Checked&&cb.Visible,"periodic update option");
+   cb.Checked=false;cb.Checked=true;
+   bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
+   Check(bad&&!install.Visible,"bad manifest ignored");
+   f.Offer(new D{{"version","1.1.1"},{"sha256",new string('a',64)}});
+   Check(install.Visible&&worker.Live,"manual install offered in live mode");
+   worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
-    var box=controls.OfType<ComboBox>().First(x=>x.Text=="Yuumi");box.DroppedDown=true;Application.DoEvents();System.Threading.Thread.Sleep(2500);box.DroppedDown=false;
+    if(map.Count==173){worker.Roster(map.Keys.ToArray());Application.DoEvents();}
+    var photos=Environment.GetEnvironmentVariable("DUOLINK_PHOTOS");
+    if(!String.IsNullOrEmpty(photos))foreach(var n in new[]{"Aatrox","Ahri","Akali","Akshan","Alistar","Ambessa"})worker.Portrait(n,File.ReadAllBytes(Path.Combine(photos,n+".png")));
+    Application.DoEvents();second.Focus();Application.DoEvents();System.Threading.Thread.Sleep(2400);toggle.Focus();
    }
+   second.Focus();Application.DoEvents();
+   second.Text="janan";Application.DoEvents();
+   typeof(SuggestionPanel).GetMethod("OnMouseDown",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(pop,new object[]{new MouseEventArgs(MouseButtons.Left,1,25,11,0)});
+   Check(second.Text=="Janna"&&!pop.Visible,"select suggestion by click");
+   second.Text="";toggle.Focus();Application.DoEvents();
+   Check(second.Text=="","clear backup");
    ac.Checked=false;Check(worker.Config.Accept,"pending edits isolated");
    toggle.PerformClick();Check(!worker.Live&&toggle.Text=="Start","pause returns to Start");
    toggle.PerformClick();Check(worker.Live&&!worker.Config.Accept,"restart uses pending changes");

@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.0.2.0")]
+[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
 public static class Updates {
- public const string Current="1.0.2";
+ public const string Current="1.1.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -82,27 +82,76 @@ public static class Updates {
  }
 }
 public partial class Window {
+ readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer{Interval=300000};
+ CheckBox autoCheck;
+ Label updateState;
+ Button installButton;
+ bool checking,installing;
+ D available;
+ string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
+ void BuildUpdates(){
+  var bar=Add(this,new Panel(),22,504,696,46);bar.BackColor=Card;
+  autoCheck=Add(bar,new CheckBox(),10,6,167,34," Check for updates");
+  autoCheck.Checked=!File.Exists(preference);
+  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",183,6,234,34,Muted,9);
+  update=Btn(bar,"Jetzt prüfen",421,5,121,()=>CheckUpdate(false));
+  installButton=Btn(bar,"Update now",550,5,136,InstallOffered);
+  installButton.Visible=false;
+  update.Left=550;update.Width=136;
+  timer.Tick+=(o,e)=>CheckUpdate(true);
+  autoCheck.CheckedChanged+=(o,e)=>{
+   if(!testing)try{
+    Directory.CreateDirectory(Path.GetDirectoryName(file));
+    if(autoCheck.Checked)File.Delete(preference);else File.WriteAllText(preference,"off");
+   }catch{Log("Update-Einstellung konnte nicht gespeichert werden.");}
+   timer.Enabled=autoCheck.Checked&&!testing;
+   if(autoCheck.Checked&&!testing)CheckUpdate(true);
+   else if(available==null)updateState.Text="v"+Updates.Current+(autoCheck.Checked?" · alle 5 Min.":" · manuelle Prüfung");
+  };
+  if(!autoCheck.Checked)updateState.Text="v"+Updates.Current+" · manuelle Prüfung";
+  timer.Enabled=autoCheck.Checked&&!testing;
+ }
+ internal void Offer(D m){
+  var v=new Version(m.S("version"));
+  if(v>new Version(Updates.Current)&&!System.Text.RegularExpressions.Regex.IsMatch(m.S("sha256"),"^[a-fA-F0-9]{64}$"))throw new IOException();
+  available=v>new Version(Updates.Current)?m:null;
+  bool newer=available!=null;
+  updateState.Text=newer?"v"+Updates.Current+" → "+v:"v"+Updates.Current+" · aktuell um "+DateTime.Now.ToString("HH:mm");
+  updateState.ForeColor=newer?Mint:Muted;
+  update.Left=newer?421:550;update.Width=newer?121:136;
+  installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Bg;
+ }
  void CheckUpdate(bool automatic){
-  if(worker.Live){Log("Für Updates bitte zuerst pausieren.");return;}
-  update.Enabled=false;
+  if(checking||installing||automatic&&!autoCheck.Checked)return;
+  checking=true;update.Text="Prüfe …";
   new Thread(()=>{
-   try{
-    var m=Updates.Manifest(Updates.Read("version.json"));
-    var v=new Version(m.S("version"));
-    if(v<=new Version(Updates.Current)){if(!automatic)Ui(()=>Log("Aktuell · "+Updates.Current));return;}
-    Ui(()=>{
-     Log("Update verfügbar · "+v);
-     if(worker.Live||!Visible||MessageBox.Show(this,"Version "+v+" aus Suppini/DuoDraft installieren und neu starten? Ungespeicherte Änderungen gehen verloren.","DuoLink",MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
-     start.Enabled=update.Enabled=false;
-     new Thread(()=>{
-      try{
-       var data=Updates.Read("DuoLink.exe");
-       Ui(()=>{try{Updates.Install(data,m.S("sha256"));Close();}catch{start.Enabled=update.Enabled=true;Log("Update nicht installiert · Prüfsumme, Dateiname oder Schreibrechte prüfen.");}});
-      }catch{Ui(()=>{start.Enabled=update.Enabled=true;Log("Download fehlgeschlagen · GitHub-Zugriff prüfen.");});}
-     }){IsBackground=true}.Start();
-    });
-   }catch{Ui(()=>Log("Updates nicht erreichbar · Internetverbindung und GitHub prüfen."));}
-   finally{Ui(()=>{if(start.Enabled)update.Enabled=true;});}
+   D m=null;
+   try{m=Updates.Manifest(Updates.Read("version.json"));}catch{}
+   Ui(()=>{
+    checking=false;update.Text="Jetzt prüfen";
+    try{if(m==null)throw new IOException();Offer(m);}
+    catch{if(available==null)updateState.Text="v"+Updates.Current+" · offline";if(!automatic)Log("Updateprüfung fehlgeschlagen · bitte später erneut versuchen.");}
+   });
+  }){IsBackground=true}.Start();
+ }
+ internal static bool DraftBusy(string p){return p=="ChampSelect"||p=="ReadyCheck";}
+ void InstallOffered(){
+  if(installing||available==null)return;
+  if(DraftBusy(worker.Phase)){Log("Installation nach Matchannahme und Draft möglich.");return;}
+  FinishSearch();
+  var m=available;
+  installing=true;start.Enabled=save.Enabled=false;installButton.Text="Lädt …";
+  new Thread(()=>{
+   byte[] data=null;
+   try{data=Updates.Read("DuoLink.exe");}catch{}
+   Ui(()=>{
+    try{
+     if(DraftBusy(worker.Phase)){Log("Draft begonnen · Installation verschoben.");return;}
+     if(data==null||!Updates.Valid(data,m.S("sha256"))){Log("Download oder Prüfsumme fehlerhaft · erneut prüfen.");return;}
+     FinishSearch();Snapshot().Save(file);Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
+    }catch{Log("Update fehlgeschlagen · Schreibrechte und Verbindung prüfen.");}
+    finally{if(!IsDisposed){installing=false;start.Enabled=save.Enabled=true;installButton.Text="Update now";}}
+   });
   }){IsBackground=true}.Start();
  }
 }

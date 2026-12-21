@@ -17,12 +17,21 @@ public partial class Window:Form {
  Panel draft,options,extra;
  ComboBox secondary,trust,spell1,spell2;
  CheckBox chat;TextBox line;Label duoStatus;
- ComboBox[] backups=new ComboBox[3];
+ TextBox[] backups=new TextBox[3];
  Button update;
  Label activeHint;
- void Page(Panel show){foreach(var p in new[]{draft,options,extra})p.Visible=p==show;}
+ Button draftTab,duoTab,settingsTab;
+ Label detail;
+ void Page(Panel show){
+  FinishSearch();
+  foreach(var p in new[]{draft,options,extra})p.Visible=p==show;
+  foreach(var b in new[]{draftTab,duoTab,settingsTab}){b.BackColor=Card;b.ForeColor=Muted;}
+  var active=show==draft?draftTab:show==extra?duoTab:settingsTab;
+  active.BackColor=Lilac;active.ForeColor=Bg;
+  detail.Text=show==draft?"Picks, Bans und Tauschanfragen":show==extra?"Duo, zweite Rolle, Zauber und Chat":"Verzögerung, League-Ordner und Verhalten";
+ }
 
- ComboBox[] champs=new ComboBox[6];CheckBox[] flags=new CheckBox[5];
+ TextBox[] champs=new TextBox[6];CheckBox[] flags=new CheckBox[5];
  ComboBox role,swap;TextBox folder;
  TrackBar[] times=new TrackBar[5];
  Label status,mode;Button start,save;
@@ -52,21 +61,27 @@ public partial class Window:Form {
  void SafeApply(bool live){
   try{Apply(live);}catch(Exception ex){Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
  }
- void Apply(bool live){
-  if(worker.Live){Pause();Log("Pausiert");return;}
-  if(loading)return;
-  var c=new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),Role=roles[role.SelectedIndex],Swap=swap.SelectedIndex,AcceptFriends=trust.SelectedIndex!=0,
+ Settings Snapshot(){
+  return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),Role=roles[role.SelectedIndex],Swap=swap.SelectedIndex,AcceptFriends=trust.SelectedIndex!=0,
    Secondary=secondary.SelectedIndex==0?"":roles[secondary.SelectedIndex-1],OtherPicks=backups.Select(b=>b.Text.Trim()).ToArray(),
    Spell1=Engine.SpellIds[spell1.SelectedIndex],Spell2=Engine.SpellIds[spell2.SelectedIndex],Chat=chat.Checked,Message=line.Text.Trim(),
    Picks=champs.Take(3).Select(b=>b.Text.Trim()).ToArray(),Bans=champs.Skip(3).Select(b=>b.Text.Trim()).ToArray(),
    Hover=flags[0].Checked,Pick=flags[1].Checked,Ban=flags[2].Checked,Accept=flags[3].Checked,Tray=flags[4].Checked,Delay=times.Select(t=>t.Value*50).ToArray()};
+ }
+ void Apply(bool live){
+  if(worker.Live){Pause();Log("Pausiert");return;}
+  if(loading||installing)return;
+  FinishSearch();
+  var c=Snapshot();
+  var filled=Slots().Select(b=>Finder.Key(b.Text)).Where(k=>k!="").ToArray();
+  if(filled.Distinct().Count()!=filled.Length){Log("Jeder Champion darf nur einmal ausgewählt werden.");return;}
   if(c.Folder.Length==0){Log("Bitte einen lokalen League-Ordner wählen.");return;}
   if(live){
-   if(!worker.Connected||worker.Config.Folder!=c.Folder){Log("Ordner unter Timing prüfen, Vorschau speichern und auf Verbindung warten.");return;}
+   if(!worker.Connected||worker.Config.Folder!=c.Folder){Log("Ordner unter Settings prüfen, Vorschau speichern und auf Verbindung warten.");return;}
    if(c.Chat&&c.Message==""){Log("Bitte einen Chattext eintragen.");return;}
    if(c.Spell1>0&&c.Spell1==c.Spell2){Log("Bitte zwei verschiedene Spells wählen.");return;}
    if(c.Secondary!=""&&(c.Role==""||c.Role==c.Secondary||!c.OtherPicks.Any(x=>x!=""))){Log("Andere Zweitrolle und mindestens einen Pick wählen.");return;}
-   if(champs.Concat(backups).Any(b=>b.Text.Trim()!=""&&!b.Items.Contains(b.Text.Trim()))){Log("Champion aus der Liste wählen.");return;}
+   if(champs.Concat(backups).Any(b=>b.Text.Trim()!=""&&!roster.Contains(b.Text.Trim()))){Log("Champion aus der Liste wählen.");return;}
    if(((c.Pick||c.Hover)&&!c.Picks.Any(n=>n!=""))||(c.Ban&&!c.Bans.Any(n=>n!=""))){Log("Auswahl fehlt. Pick oder Ban ergänzen oder deaktivieren.");return;}
   }
   try{c.Save(file);}catch{Log("Speichern fehlgeschlagen · Einstellungen unverändert");return;}
@@ -78,79 +93,57 @@ public partial class Window:Form {
   Log(live?"Aktiv · Änderungen mit Pause und Start übernehmen":"Vorschau gespeichert");
  }
  readonly Dictionary<string,Bitmap> faces=new Dictionary<string,Bitmap>(StringComparer.OrdinalIgnoreCase);
- readonly Dictionary<ComboBox,PictureBox> previews=new Dictionary<ComboBox,PictureBox>();
- void UpdatePreview(ComboBox b){
-  Bitmap image;faces.TryGetValue(b.Text.Trim(),out image);
-  previews[b].Image=image;
- }
  void SetPortrait(string name,byte[] bytes){
   try{
    Bitmap icon;
    using(var ms=new MemoryStream(bytes))using(var img=Image.FromStream(ms))icon=new Bitmap(img,32,32);
    Bitmap old;faces.TryGetValue(name,out old);faces[name]=icon;
    foreach(var b in previews.Keys)if(String.Equals(name,b.Text.Trim(),StringComparison.OrdinalIgnoreCase))UpdatePreview(b);
-   if(old!=null)old.Dispose();
+   if(old!=null)old.Dispose();if(popup.Visible)popup.Invalidate();
   }catch(ArgumentException){}
  }
- void WithPortrait(ComboBox b){
-  var box=Add(b.Parent,new PictureBox(),b.Left,b.Top,27,27);
-  box.SizeMode=PictureBoxSizeMode.Zoom;previews[b]=box;
-  b.Left+=32;b.Width-=32;b.DropDownWidth=Math.Max(218,b.Width);
-  b.DrawMode=DrawMode.OwnerDrawFixed;b.ItemHeight=28;
-  b.MaxDropDownItems=10;b.DropDownHeight=282;
-  b.TextChanged+=(o,a)=>UpdatePreview(b);
-  b.DrawItem+=(o,a)=>{
-   if(a.Index<0||a.Index>=b.Items.Count)return;
-   string name=(string)b.Items[a.Index];
-   bool selected=(a.State&DrawItemState.Selected)!=0;
-   using(var brush=new SolidBrush(selected?Color.FromArgb(78,66,119):Bg))a.Graphics.FillRectangle(brush,a.Bounds);
-   Bitmap image;int h=Math.Min(24,a.Bounds.Height-2);
-   if(h>0&&faces.TryGetValue(name,out image))a.Graphics.DrawImage(image,a.Bounds.X+3,a.Bounds.Y+(a.Bounds.Height-h)/2,h,h);
-   TextRenderer.DrawText(a.Graphics,name,b.Font,new Rectangle(a.Bounds.X+34,a.Bounds.Y,a.Bounds.Width-35,a.Bounds.Height),Ink,TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
-  };
- }
  public Window(){
-  Text="DuoLink 1.0.2";Font=new Font("Segoe UI",10);BackColor=Bg;ForeColor=Ink;
-  AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(740,650);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
+  Text="DuoLink 1.1.0";Font=new Font("Segoe UI",10);BackColor=Bg;ForeColor=Ink;
+  AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(740,694);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
-  LabelAt(this,"DuoLink",23,10,199,41,Mint,21,true);
-  status=LabelAt(this,"Verbinde …",25,50,430,23,Muted);
-  mode=LabelAt(this,"VORSCHAU",225,20,115,26,Lilac,10,true);
+  LabelAt(this,"DuoLink",23,10,174,41,Mint,21,true);
+  status=LabelAt(this,"Verbinde …",25,50,314,23,Muted,9);
+  mode=LabelAt(this,"VORSCHAU",206,20,130,26,Lilac,10,true);
   draft=Add(this,new Panel(),22,85,696,371);options=Add(this,new Panel(),22,85,696,371);options.Hide();
   extra=Add(this,new Panel(),22,85,696,371);extra.Hide();
-  Btn(this,"Draft",345,16,85,()=>Page(draft));
-  Btn(this,"Duo && Chat",438,16,125,()=>Page(extra));
-  Btn(this,"Timing && Ordner",571,16,147,()=>Page(options));
-  update=Btn(this,"Updates",308,462,125,()=>CheckUpdate(false));
+  draftTab=Btn(this,"Draft",345,14,100,()=>Page(draft));
+  duoTab=Btn(this,"Duo && Chat",453,14,133,()=>Page(extra));
+  settingsTab=Btn(this,"Settings",594,14,124,()=>Page(options));
+  detail=LabelAt(this,"",345,50,373,23,Muted,9);
+  Page(draft);
+  BuildUpdates();
   for(int i=0;i<2;i++){
    var card=Add(draft,new Panel(),i*355,0,341,201);card.BackColor=Card;
    LabelAt(card,i==0?"Picks":"Bans",15,7,128,29,i==0?Lilac:Color.FromArgb(255,157,175),13,true);
    for(int j=0;j<3;j++){
-    LabelAt(card,j==0?"Priorität":"Backup "+j,15,44+j*36,87,26,Muted);
-    var b=champs[i*3+j]=Add(card,new ComboBox(),103,45+j*36,221,28);
-    b.BackColor=Bg;b.FlatStyle=FlatStyle.Flat;b.AutoCompleteMode=AutoCompleteMode.SuggestAppend;b.AutoCompleteSource=AutoCompleteSource.ListItems;
-    b.Text=(i==0?initial.Picks:initial.Bans)[j];b.MaxDropDownItems=12;
+    LabelAt(card,j==0?"Erste Wahl":"Ersatz "+j,13,41+j*38,84,26,Muted);
+    champs[i*3+j]=Champion(card,100,39+j*38,225,(i==0?initial.Picks:initial.Bans)[j]);
    }
    if(i==0){flags[0]=Add(card,new CheckBox(),16,158,138,31," Hover");flags[1]=Add(card,new CheckBox(),161,158,163,31," Lock-in");}
    else flags[2]=Add(card,new CheckBox(),16,158,300,31," Ban automatisch bestätigen");
   }
   var row=Add(draft,new Panel(),0,214,696,89);row.BackColor=Card;
-  LabelAt(row,"Tauschanfrage",15,6,220,28,Ink,11,true);
-  swap=List(row,15,43,222,new[]{"Aus","Pickreihenfolge","Rolle"},initial.Swap);
-  LabelAt(row,"→ First Pick",248,39,112,30,Lilac);
-  LabelAt(row,"Eingehende Swaps",370,6,301,28,Ink,11,true);
+  LabelAt(row,"Anfrage an First Pick",15,6,306,28,Ink,11,true);
+  swap=List(row,15,43,305,new[]{"Aus","Pickreihenfolge","Rolle"},initial.Swap);
+
+  LabelAt(row,"Anfragen annehmen",370,6,301,28,Ink,11,true);
   trust=List(row,370,43,305,new[]{"Manuell","Automatisch · nur mein Duo"},initial.AcceptFriends?1:0);
-  flags[3]=Add(draft,new CheckBox(),3,320,290,31," Auto-Accept Queue");
-  LabelAt(draft,"Draft aktiv für",365,320,132,28,Muted);
+  flags[3]=Add(draft,new CheckBox(),3,320,290,31," Match automatisch annehmen");
+  LabelAt(draft,"Hauptrolle",365,320,132,28,Muted);
   role=List(draft,502,321,194,new[]{"Support","Bot","Mid","Top","Jungle","Alle Rollen"},Math.Max(0,Array.IndexOf(roles,initial.Role)));
-  string[] names={"Hover","Lock-in","Ban","Swap","Auto-Accept"};
+  string[] names={"Hover","Lock-in","Ban","Tauschanfrage","Match annehmen"};
   for(int i=0;i<5;i++){
    LabelAt(options,names[i],4,i*44,150,33,Ink);
    var l=LabelAt(options,"",573,i*44,120,33,Lilac);
    var t=times[i]=Add(options,new TrackBar(),154,i*44,400,40);t.Maximum=100;t.TickStyle=TickStyle.None;t.Value=initial.Delay[i]/50;
    Action update=()=>l.Text=t.Value==0?"Sofort":(t.Value*50)+" ms";t.ValueChanged+=(o,e)=>update();update();
   }
-  LabelAt(options,"Ordner mit LeagueClient.exe",4,219,420,27,Muted);
+  LabelAt(options,"League-Ordner mit LeagueClient.exe",4,219,420,27,Muted);
   folder=Add(options,new TextBox(),4,253,540,28,initial.Folder);folder.BackColor=Card;
   Btn(options,"Auswählen",553,247,140,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
   flags[4]=Add(options,new CheckBox(),5,302,685,30," Beim Minimieren im Infobereich neben der Uhr weiterlaufen");
@@ -163,10 +156,10 @@ public partial class Window:Form {
   LabelAt(extra,"Zweitrolle und Picks",4,75,400,27,Lilac,11,true);
   secondary=List(extra,4,109,138,new[]{"Aus","Support","Bot","Mid","Top","Jungle"},initial.Secondary==""?0:Math.Max(0,Array.IndexOf(roles,initial.Secondary)+1));
   for(int i=0;i<3;i++){
-   var b=backups[i]=Add(extra,new ComboBox(),152+i*181,109,171,28);b.BackColor=Card;b.FlatStyle=FlatStyle.Flat;b.AutoCompleteMode=AutoCompleteMode.SuggestAppend;b.AutoCompleteSource=AutoCompleteSource.ListItems;b.Text=initial.OtherPicks[i];
-   LabelAt(extra,i==0?"Priorität":"Backup "+i,152+i*181,137,165,21,Muted,9);
+   backups[i]=Champion(extra,152+i*181,103,171,initial.OtherPicks[i]);
+   LabelAt(extra,i==0?"Erste Wahl":"Ersatz "+i,152+i*181,137,165,21,Muted,9);
   }
-  LabelAt(extra,"Summoner Spells",4,168,470,27,Lilac,11,true);
+  LabelAt(extra,"Beschwörerzauber",4,168,470,27,Lilac,11,true);
   spell1=List(extra,4,203,230,Engine.SpellNames,Math.Max(0,Array.IndexOf(Engine.SpellIds,initial.Spell1)));
   spell2=List(extra,248,203,230,Engine.SpellNames,Math.Max(0,Array.IndexOf(Engine.SpellIds,initial.Spell2)));
   LabelAt(extra,"Slot 1  /  Slot 2",500,201,180,28,Muted);
@@ -174,24 +167,29 @@ public partial class Window:Form {
   line=Add(extra,new TextBox(),4,287,682,28,initial.Message);line.BackColor=Card;line.MaxLength=200;
   LabelAt(extra,"Maximal 200 Zeichen. In der Vorschau wird nichts gesendet.",4,324,680,27,Muted,9);
   bool[] values={initial.Hover,initial.Pick,initial.Ban,initial.Accept,initial.Tray};for(int i=0;i<5;i++)flags[i].Checked=values[i];
-  activeHint=LabelAt(this,"Änderungen gelten ab dem nächsten Start.",22,456,274,46,Muted,9);
-  save=Btn(this,"Vorschau speichern",22,462,194,()=>SafeApply(false));
-  start=Btn(this,"Start",535,462,183,()=>SafeApply(true));start.ForeColor=Bg;
-  LabelAt(this,"Aktivität",23,511,220,26,Muted,10,true);
-  events=Add(this,new ListBox(),22,542,696,94);events.BackColor=Card;events.BorderStyle=BorderStyle.None;events.HorizontalScrollbar=true;
+  activeHint=LabelAt(this,"Änderungen gelten ab dem nächsten Start.",22,452,273,46,Muted,9);
+  save=Btn(this,"Vorschau speichern",22,457,194,()=>SafeApply(false));
+  start=Btn(this,"Start",535,457,183,()=>SafeApply(true));start.ForeColor=Bg;
+  LabelAt(this,"Klicken oder tippen zum Suchen",309,459,218,30,Muted,9);
+  LabelAt(this,"Aktivität",23,554,220,26,Muted,10,true);
+  events=Add(this,new ListBox(),22,585,696,94);events.BackColor=Card;events.BorderStyle=BorderStyle.None;events.HorizontalScrollbar=true;
   tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Pause",(o,e)=>{Pause();Log("Über Tray pausiert");}),new MenuItem("Beenden",(o,e)=>Close())});
   tray.DoubleClick+=(o,e)=>OpenWindow();tray.Visible=true;
   Resize+=(o,e)=>{if(WindowState==FormWindowState.Minimized&&flags[4].Checked)Hide();};
-  foreach(var b in champs.Concat(backups))WithPortrait(b);
+  popup.Face=Face;popup.Choose=name=>FinishSearch(name);Controls.Add(popup);
+  Deactivate+=(o,e)=>FinishSearch();
+  foreach(Control section in new Control[]{this,draft,extra,options})section.MouseDown+=(o,e)=>FinishSearch();
+  foreach(var section in draft.Controls.OfType<Panel>())section.MouseDown+=(o,e)=>FinishSearch();
   worker.Portrait=(name,data)=>Ui(()=>SetPortrait(name,data));
   FormClosed+=(o,e)=>{foreach(var img in faces.Values)img.Dispose();faces.Clear();};
-  FormClosing+=(o,e)=>{worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
+  FormClosing+=(o,e)=>{timer.Stop();worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
   worker.Status=s=>Ui(()=>status.Text=s);
-  worker.Roster=arr=>Ui(()=>{foreach(var b in champs.Concat(backups)){var name=b.Text;b.BeginUpdate();b.Items.Clear();b.Items.AddRange(arr);b.Text=name;b.EndUpdate();}});
+  worker.Roster=arr=>Ui(()=>SetRoster(arr));
+  ActiveControl=draftTab;
   loading=false;Pause();Log("Vorschau · keine automatischen Aktionen");
   if(!testing)Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
-  Shown+=(o,e)=>{if(!testing){Updates.Cleanup();CheckUpdate(true);}};
+  Shown+=(o,e)=>{if(!testing){Updates.Cleanup();if(autoCheck.Checked)CheckUpdate(true);}};
  }
  [STAThread] public static void Main(string[] args){
   if(Updates.Replace(args))return;
