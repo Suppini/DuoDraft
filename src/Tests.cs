@@ -1,0 +1,146 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Windows.Forms;
+using System.Web.Script.Serialization;
+using D=System.Collections.Generic.Dictionary<string,object>;
+class Tests:IClient{
+ static int n;
+ static void Check(bool ok,string name){if(!ok)throw new Exception(name);Console.WriteLine(++n+" OK "+name);}
+ static JavaScriptSerializer js=new JavaScriptSerializer();
+ static D Read(string s){return js.DeserializeObject(s.Replace('\'','"')) as D;}
+ static D session=Read(@"{'gameId':23,'timer':{'phase':'PLANNING'},'localPlayerCellId':2,
+ 'myTeam':[{'cellId':1,'puuid':'friend','championPickIntent':3},{'cellId':2,'assignedPosition':'utility'}],
+ 'actions':[[{'id':9,'type':'ban','actorCellId':2}],[{'id':10,'type':'pick','actorCellId':1}],[{'id':11,'type':'pick','actorCellId':2}]],
+ 'pickOrderSwaps':[{'id':7,'cellId':1,'state':'AVAILABLE'}],
+ 'positionSwaps':[{'id':8,'cellId':1,'state':'AVAILABLE'}]}");
+ int step,posts;bool reject,disconnect;
+ Worker w;
+ public object Call(string path,string method="GET",string body=null){
+  if(path.Contains("champion-summary"))return new object[]{Read("{'id':1,'name':'Yuumi'}")};
+  if(method=="POST"){posts++;if(reject)throw new IOException();return null;}
+  if(path.Contains("gameflow")){
+   step++;if(disconnect)throw new IOException();
+   if(step==4)w.Stop=true;
+   return "ReadyCheck";
+  }
+  return Read("{'state':'InProgress','playerResponse':'None'}");
+ }
+ void Sim(bool live,bool fail,bool lost,int expected){
+  posts=step=0;reject=fail;disconnect=lost;
+  w=new Worker{Config=new Settings{Accept=true},Live=live,Connect=s=>this,Log=s=>{},Status=s=>{},Paused=()=>w.Stop=true,Roster=a=>{}};
+  w.Run();Check(posts==expected&&(!(fail||lost)||!w.Live),"Queue live="+live+" reject="+fail+" lost="+lost+" posts="+posts);
+ }
+ static void PracticeRun(){
+  var mock=new SoloClient();
+  var log=new List<string>();
+  var w=new Worker{Config=new Settings(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{}};
+  mock.Owner=w;w.Run();
+  Check(mock.Count==1&&log.Any(s=>s.Contains("Bestätigt · Pick · Yuumi")),"practice full cycle with confirmation");
+ }
+ class SoloClient:IClient{
+  public Worker Owner;
+  public int Count;
+  int reads;
+  public object Call(string path,string method="GET",string body=null){
+   if(path.Contains("champion-summary"))return new object[]{Read("{'id':350,'name':'Yuumi'}")};
+   if(path.EndsWith("gameflow-phase")){if(++reads>2)Owner.Stop=true;return "ChampSelect";}
+   if(path.EndsWith("gameflow/v1/session"))return Read("{'gameData':{'queue':{'gameMode':'PRACTICETOOL'}}}");
+   if(path==Engine.Session){
+    var s=Read("{'gameId':0,'localPlayerCellId':0,'myTeam':[{'cellId':0}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':0,'type':'pick','actorCellId':0,'isInProgress':true}]]}");
+    if(Count>0){var a=Engine.Actions(s)[0];a["completed"]=true;a["championId"]=350;}return s;
+   }
+   if(path.EndsWith("pickable-champion-ids"))return new object[]{350};
+   if(method=="PATCH"&&path.EndsWith("/actions/0")&&Read(body).B("completed")&&Read(body).N("championId")==350)Count++;
+   return null;
+  }
+ }
+ static IEnumerable<Control> All(Control c){return c.Controls.Cast<Control>().SelectMany(a=>new[]{a}.Concat(All(a)));}
+ [STAThread] static void Main(){
+  var e=new Engine{Names=new Dictionary<string,int>{{"Yuumi",1},{"Janna",2},{"Leona",3},{"Nautilus",4}},Picks=new HashSet<int>{1,2},Bans=new HashSet<int>{3,4}};
+  var c=new Settings{Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
+  var a=Engine.Actions(session);
+  Check(e.Plan(session,c).Single().Body.Contains("false"),"hover only");
+  c.Swap=1;Check(e.Plan(session,c).Last().Path.EndsWith("pick-order-swaps/7/request"),"pick order");
+  c.Target=1;c.Swap=2;c.Friend="friend";Check(e.Plan(session,c).Last().Path.EndsWith("position-swaps/8/request"),"first role");
+  c.Swap=0;
+  var order=session.Rows("pickOrderSwaps").First();var pos=session.Rows("positionSwaps").First();
+  order["state"]="RECEIVED";pos["state"]="RECEIVED";
+  Check(!e.Incoming(session).Any(),"unknown skipped");
+  session.Rows("myTeam").First()["puuid"]="friend-1234567";e.Friends.Add("friend-1234567");
+  Check(e.Incoming(session).First().Path.EndsWith("pick-order-swaps/7/accept"),"friend pick accept");
+  Check(e.Incoming(session).Last().Path.EndsWith("position-swaps/8/accept"),"friend role accept");
+  var inc=e.Incoming(session).First();Check(e.Due(inc,0,0)&&!e.Due(inc,1,0),"one acceptance per request");
+  order["state"]="AVAILABLE";pos["state"]="AVAILABLE";Check(!e.Incoming(session).Any(),"no incoming");
+  order["state"]="RECEIVED";Check(e.Due(e.Incoming(session).First(),2,0),"next request same friend");
+  order["state"]="AVAILABLE";
+  ((D)session["timer"])["phase"]="BAN_PICK";a[0]["isInProgress"]=true;
+  var job=e.Plan(session,c).Single();
+  Check(job.Champ==4&&job.Body.Contains("true"),"protected ban and completion");
+  Check(!e.Due(job,0,50)&&e.Due(job,50,50)&&!e.Due(job,60,50),"delay and no repeat");
+  a[0]["completed"]=true;a[0]["championId"]=1;
+  Check(!e.Plan(session,c).Any(),"wait for turn");a[2]["isInProgress"]=true;
+  Check(e.Plan(session,c).Single().Champ==2,"backup pick");
+  c.Role="top";Check(!e.Plan(session,c).Any(),"role filter");
+  var solo=Read(@"{'localPlayerCellId':0,'myTeam':[{'cellId':0,'assignedPosition':''}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':0,'actorCellId':0,'type':'pick','isInProgress':true}]]}");
+  Check(!e.Plan(solo,new Settings()).Any(),"missing role outside practice");
+  e.Practice=Engine.IsPractice(Read("{'gameData':{'queue':{'gameMode':'PRACTICETOOL'}}}"));
+  Check(e.Plan(solo,new Settings()).Single().Champ==1,"practice Yuumi");
+  e.Picks.Clear();Check(e.Plan(solo,new Settings()).Single().Body.Contains("true"),"practice empty pool");
+  Check(e.Queue(Read("{'state':'InProgress','playerResponse':'Accepted'}"))==null,"skip accepted");
+  Check(e.Queue(Read("{'state':'InProgress','playerResponse':'Declined'}"))==null,"skip declined");
+  Check(Updates.Source("version.json").AbsoluteUri=="https://raw.githubusercontent.com/Suppini/DuoDraft/main/dist/version.json","public manifest URL");
+  bool refused=false;try{Updates.Source("../other.exe");}catch(ArgumentException){refused=true;}Check(refused,"reject unknown update path");
+  var t=new Tests();t.Sim(true,false,false,1);t.Sim(false,false,false,0);t.Sim(true,true,false,1);t.Sim(true,false,true,0);
+  var group=Read("{'localMember':{'puuid':'self-1234567'},'members':[{'puuid':'self-1234567'},{'puuid':'friend-1234567'}]}");
+  var sender=Read("{'puuid':'friend-1234567'}");var duo=new Settings{DuoTag="Example#EUW"};
+  e.Tags["friend-1234567"]="Example#EUW";e.Friends.Add("another-1234567");
+  Check(!e.Trusted(sender,duo),"friend outside party blocked");
+  e.Party(group);Check(e.Trusted(sender,duo),"selected duo");
+  Check(!e.Trusted(Read("{'puuid':'another-1234567'}"),duo),"other friend blocked");
+  duo.DuoTag="Wrong#EUW";Check(!e.Trusted(sender,duo),"wrong account blocked");
+  duo.DuoTag="";Check(e.Trusted(sender,duo),"any current duo option");
+  e.Party(null);Check(!e.Trusted(sender,duo),"no party blocked");
+  duo.Secondary="bottom";duo.OtherPicks[0]="Vayne";
+  Check(duo.Profile("bottom",false).Picks[0]=="Vayne"&&duo.Picks[0]=="Yuumi","secondary role");
+  duo.Spell1=4;duo.Spell2=14;Check(Read(Engine.Spells(duo,Read("{}")).Body).N("spell2Id")==14,"spells");
+  duo.Spell2=4;Check(Engine.Spells(duo,Read("{}"))==null,"same spells skipped");
+  var rooms=new object[]{Read("{'type':'championSelect','id':'draft@chat'}"),Read("{'type':'group','id':'other@chat'}")};
+  duo.Message="hi team";Check(Engine.ChatJob(duo,session,rooms)==null,"chat off");
+  duo.Chat=true;var chat=Engine.ChatJob(duo,session,rooms);
+  Check(chat!=null&&chat.Path.Contains("draft")&&e.Due(chat,0,0)&&!e.Due(chat,1,0),"one draft message");
+  Check(Engine.ChatJob(duo,session,rooms.Concat(rooms).ToArray())==null,"ambiguous room blocked");
+  Check(Engine.ChatJob(duo,Read("{'chatDetails':{'multiUserChatId':'stale'}}"),rooms)==null,"wrong room blocked");
+  Check(!Updates.Valid(new byte[]{77,90,1},"000"),"mismatched hash blocked");
+  byte[] testFile=File.ReadAllBytes(Application.ExecutablePath);
+  using(var sha=System.Security.Cryptography.SHA256.Create())Check(Updates.Valid(testFile,BitConverter.ToString(sha.ComputeHash(testFile)).Replace("-","")),"matching hash");
+  string temp=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString(),"test.json");
+  Window.TestFile(temp);
+  PracticeRun();
+  Application.EnableVisualStyles();
+  using(var f=new Window()){
+   f.Show();Application.DoEvents();var controls=All(f).ToArray();
+   controls.OfType<TextBox>().First(b=>b.Text.Contains("League of Legends")).Text="  "+(char)34+"C:\\Riot Games\\League of Legends"+(char)34+"  ";
+   controls.OfType<Button>().Single(b=>b.Text=="Live aktivieren").PerformClick();
+   Check(controls.OfType<ListBox>().Single().Items[0].ToString().Contains("Verbindung warten"),"Live offline returns without crash");
+   controls.OfType<Button>().Single(b=>b.Text.StartsWith("Duo")).PerformClick();Application.DoEvents();
+   Check(controls.OfType<TextBox>().Count(b=>b.Visible)==2,"Duo and chat fields");
+   if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1")System.Threading.Thread.Sleep(2500);
+   var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Timing"));
+   button.PerformClick();Application.DoEvents();
+   var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Length==5&&ts.All(x=>x.Visible),"timing panel");
+   ts[0].Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
+   var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
+   controls.OfType<Button>().First(b=>b.Text.StartsWith("Vorschau")).PerformClick();
+   var s=Settings.Load(temp);
+   Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
+   Check(s.Accept&&s.Delay[0]==150,"save and reload");
+   s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
+   var tray=(NotifyIcon)typeof(Window).GetField("tray",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
+   f.Hide();tray.ContextMenu.MenuItems[0].PerformClick();Application.DoEvents();Check(f.Visible&&tray.Visible,"tray restore");
+   tray.ContextMenu.MenuItems[1].PerformClick();Check(tray.Text.Contains("Vorschau"),"tray pause");
+   tray.ContextMenu.MenuItems[2].PerformClick();Check(f.IsDisposed,"tray exit");
+  }
+ }
+}

@@ -1,0 +1,51 @@
+1 OK hover only
+2 OK pick order
+3 OK first role
+4 OK unknown skipped
+5 OK friend pick accept
+6 OK friend role accept
+7 OK one acceptance per request
+8 OK no incoming
+9 OK next request same friend
+10 OK protected ban and completion
+11 OK delay and no repeat
+12 OK wait for turn
+13 OK backup pick
+14 OK role filter
+15 OK missing role outside practice
+16 OK practice Yuumi
+17 OK practice empty pool
+18 OK skip accepted
+19 OK skip declined
+20 OK public manifest URL
+21 OK reject unknown update path
+22 OK Queue live=True reject=False lost=False posts=1
+23 OK Queue live=False reject=False lost=False posts=0
+24 OK Queue live=True reject=True lost=False posts=1
+25 OK Queue live=True reject=False lost=True posts=0
+26 OK friend outside party blocked
+27 OK selected duo
+28 OK other friend blocked
+29 OK wrong account blocked
+30 OK any current duo option
+31 OK no party blocked
+32 OK secondary role
+33 OK spells
+34 OK same spells skipped
+35 OK chat off
+36 OK one draft message
+37 OK ambiguous room blocked
+38 OK wrong room blocked
+39 OK mismatched hash blocked
+40 OK matching hash
+41 OK practice full cycle with confirmation
+42 OK Live offline returns without crash
+43 OK Duo and chat fields
+44 OK timing panel
+45 OK auto accept off on first launch
+46 OK trim quotes
+47 OK save and reload
+48 OK replace existing settings
+49 OK tray restore
+50 OK tray pause
+51 OK tray exit

@@ -1,0 +1,175 @@
+using System;
+using System.IO;
+using System.Text;
+using System.Linq;
+using System.Net;
+using System.Collections.Generic;
+using System.Web.Script.Serialization;
+using D=System.Collections.Generic.Dictionary<string,object>;
+
+public partial class Settings {
+ public string Folder=@"C:\Riot Games\League of Legends", Role="utility", Friend="",FriendName="";
+ public string[] Picks={"Yuumi","",""}, Bans={"Leona","",""};
+ public bool Hover=true,Pick=true,Ban=true,Accept=false,Tray=true;
+ public int Swap=1,Target=0;
+ public bool AcceptFriends=true;
+ public int[] Delay={0,0,0,0,0};
+ public static Settings Load(string file){
+  try{
+   var s=new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(file));
+   if(s.Picks.Length==3 && s.Bans.Length==3 && s.Delay.Length==5 && s.Delay.All(n=>n>=0&&n<=5000) && s.Swap>=0 && s.Swap<=2 && s.Target>=0 && s.Target<=1)return s;
+  }catch{}
+  return new Settings();
+ }
+ public void Save(string file){
+  Directory.CreateDirectory(Path.GetDirectoryName(file));
+  File.WriteAllText(file+".tmp",new JavaScriptSerializer().Serialize(this));
+  if(File.Exists(file))File.Replace(file+".tmp",file,null);else File.Move(file+".tmp",file);
+ }
+}
+public interface IClient { object Call(string path,string method="GET",string body=null); }
+public class Client : IClient {
+ string auth; int port;
+ public static string Locate(string folder){
+  if(!String.IsNullOrEmpty(folder)&&!folder.StartsWith(@"\\")&&File.Exists(Path.Combine(folder,"lockfile")))return folder;
+  foreach(string exe in new[]{"LeagueClient","LeagueClientUx"}){
+   foreach(var proc in System.Diagnostics.Process.GetProcessesByName(exe)){
+    using(proc)try{
+     string dir=Path.GetDirectoryName(proc.MainModule.FileName);
+     if(File.Exists(Path.Combine(dir,"lockfile")))return dir;
+    }catch{}
+   }
+  }
+  throw new FileNotFoundException();
+ }
+ public Client(string folder){
+  folder=Locate(folder);
+  if(String.IsNullOrEmpty(folder)||folder.StartsWith(@"\\"))throw new IOException();
+  string[] p;
+  using(var stream=new FileStream(Path.Combine(folder,"lockfile"),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+  using(var input=new StreamReader(stream))p=input.ReadToEnd().Trim().Split(':');
+  if(p.Length!=5||p[4]!="https"||!int.TryParse(p[2],out port)||port<1||port>65535)throw new IOException();
+  auth="Basic "+Convert.ToBase64String(Encoding.UTF8.GetBytes("riot:"+p[3]));
+ }
+ public object Call(string path,string method="GET",string body=null){
+  var req=(HttpWebRequest)WebRequest.Create("https://127.0.0.1:"+port+path);
+  req.Proxy=null;req.AllowAutoRedirect=false;req.Timeout=req.ReadWriteTimeout=1800;
+  req.ServerCertificateValidationCallback=(sender,cert,chain,errors)=>true; // self-signed, loopback only
+  req.Method=method;req.Headers["Authorization"]=auth;req.ContentType="application/json";
+  if(method!="GET"){
+   var b=Encoding.UTF8.GetBytes(body??"");req.ContentLength=b.Length;
+   if(b.Length>0)using(var st=req.GetRequestStream())st.Write(b,0,b.Length);
+  }
+  try{
+   using(var res=(HttpWebResponse)req.GetResponse()){
+    if((int)res.StatusCode>=300)throw new IOException();
+    var text=new StreamReader(res.GetResponseStream()).ReadToEnd();
+    return text.Length==0?null:new JavaScriptSerializer().DeserializeObject(text);
+   }
+  }catch(WebException e){
+   using(var res=e.Response as HttpWebResponse){
+    if(method=="GET"&&res!=null&&res.StatusCode==HttpStatusCode.NotFound)return null;
+    throw;
+   }
+  }
+ }
+}
+public static class Data {
+ public static string S(this D d,string k){return d!=null&&d.ContainsKey(k)?Convert.ToString(d[k]):"";}
+ public static int N(this D d,string k){int n;return int.TryParse(d.S(k),out n)?n:-1;}
+ public static bool B(this D d,string k){return d.S(k)=="True";}
+ public static IEnumerable<object> Items(object o){return (o as System.Collections.IList??new object[0]).Cast<object>();}
+ public static IEnumerable<D> Rows(object o){return Items(o).OfType<D>();}
+ public static D Obj(this D d,string k){return d!=null&&d.ContainsKey(k)?d[k] as D:null;}
+ public static IEnumerable<D> Rows(this D d,string k){return Rows(d.ContainsKey(k)?d[k]:null);}
+}
+public class Job {
+ public string Key,Label,Path,Body;
+ public int Id=-1,Champ;
+ public Job(string k,string label,string path,string body=null){Key=k;Label=label;Path=path;Body=body;}
+}
+public partial class Engine {
+ public const string Session="/lol-champ-select/v1/session",Ready="/lol-matchmaking/v1/ready-check";
+ public Dictionary<string,int> Names=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+ public HashSet<int> Picks=new HashSet<int>(), Bans=new HashSet<int>();
+ public HashSet<string> Done=new HashSet<string>();
+ Dictionary<string,long> since=new Dictionary<string,long>();
+ public string Game=null;
+ public void Reset(){Done.Clear();since.Clear();Picks.Clear();Bans.Clear();Game=null;}
+ public bool Due(Job j,long now,int delay){
+  if(j==null||Done.Contains(j.Key))return false;
+  if(!since.ContainsKey(j.Key))since[j.Key]=now;
+  if(now-since[j.Key]<delay)return false;
+  Done.Add(j.Key);return true;
+ }
+ public Job Queue(D r){
+  if(r.S("state")!="InProgress"||r.S("playerResponse")!="None")return null;
+  return new Job("queue","Auto-Accept",Ready+"/accept","{}");
+ }
+ public int Lookup(string name){int n;return Names.TryGetValue(name??"",out n)?n:0;}
+ public static D[] Actions(D s){return Data.Items(s.ContainsKey("actions")?s["actions"]:null).SelectMany(g=>Data.Rows(g)).ToArray();}
+ public bool Practice;
+ public static bool IsPractice(D flow){
+  var queue=flow.Obj("gameData").Obj("queue");
+  return new[]{flow.S("gameMode"),flow.Obj("gameData").S("gameMode"),queue.S("gameMode"),queue.S("type"),flow.Obj("map").S("gameMode")}.Any(x=>x.Replace("_","").Equals("PRACTICETOOL",StringComparison.OrdinalIgnoreCase));
+ }
+ public HashSet<string> Friends=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+ public static string FriendId(D d){
+  string id=d.S("puuid");Guid g;
+  if(Guid.TryParse(id,out g)&&g==Guid.Empty)return "";
+  return id.Length>10?id:"";
+ }
+ public IEnumerable<Job> Incoming(D s,Settings rules=null){
+  rules=rules??new Settings{Trust=2};
+  var active=new HashSet<string>();
+  var results=new List<Job>();
+  foreach(string type in new[]{"pickOrderSwaps","positionSwaps"}){
+   foreach(var sw in s.Rows(type)){
+    if(sw.S("state")!="RECEIVED"||sw.N("id")<0||sw.N("cellId")<0||sw.N("cellId")==s.N("localPlayerCellId"))continue;
+    var from=s.Rows("myTeam").Where(t=>t.N("cellId")==sw.N("cellId")).ToArray();
+    if(from.Length!=1||!Trusted(from[0],rules))continue;
+    bool pick=type=="pickOrderSwaps";
+    string k="incoming/"+type+"/"+sw.N("id")+"/"+sw.N("cellId");
+    active.Add(k);
+    results.Add(new Job(k,(pick?"Pickplatz":"Rolle")+" · Freund annehmen",Session+(pick?"/pick-order-swaps/":"/position-swaps/")+sw.N("id")+"/accept"));
+   }
+  }
+  Done.RemoveWhere(k=>k.StartsWith("incoming/")&&!active.Contains(k));
+  return results;
+ }
+ public IEnumerable<Job> Plan(D s,Settings c){
+  var phase=(s["timer"] as D).S("phase");
+  if(phase!="PLANNING"&&phase!="BAN_PICK")yield break;
+  var me=s.N("localPlayerCellId");var team=s.Rows("myTeam").ToArray();
+  var own=team.FirstOrDefault(t=>t.N("cellId")==me);
+  if(me<0||own==null)yield break;
+  bool roleOk=Practice||String.IsNullOrEmpty(c.Role)||own.S("assignedPosition")==c.Role;
+  var acts=Actions(s);
+  var used=new HashSet<int>(acts.Where(a=>a.B("completed")).Select(a=>a.N("championId")));
+  foreach(var t in team)if(t!=own)used.Add(t.N("championId"));
+  var protect=new HashSet<int>(team.Select(t=>t.N("championPickIntent")).Concat(c.Picks.Concat(c.OtherPicks).Select(Lookup)));
+  foreach(var a in acts){
+   if(!roleOk||a.N("actorCellId")!=me||a.B("completed")||a.N("id")<0)continue;
+   bool hover=phase=="PLANNING"&&!(Practice&&a.B("isInProgress")),ban=a.S("type")=="ban";
+   if(!ban&&a.S("type")!="pick")continue;
+   if(hover?(ban||!c.Hover||a.N("championId")>0):(!a.B("isInProgress")||!(ban?c.Ban:c.Pick)))continue;
+   var pool=ban?Bans:Picks;
+   var name=(ban?c.Bans:c.Picks).FirstOrDefault(n=>{
+    int i=Lookup(n);return i>0&&(pool.Contains(i)||(Practice&&!ban&&pool.Count==0))&&!used.Contains(i)&&(!ban||!protect.Contains(i));
+   });
+   if(name==null)continue;
+   int champ=Lookup(name),id=a.N("id");
+   var kind=hover?"Hover":ban?"Ban":"Pick";
+   yield return new Job(kind+id,kind+" · "+name,Session+"/actions/"+id,
+     "{\"championId\":"+champ+",\"completed\":"+(hover?"false":"true")+"}"){Id=id,Champ=champ};
+  }
+  if(c.Swap==0||Practice)yield break;
+  var first=acts.FirstOrDefault(a=>a.S("type")=="pick"&&team.Any(t=>t.N("cellId")==a.N("actorCellId")));
+  if(first==null||first.B("completed"))yield break;
+  int cell=first.N("actorCellId");
+  if(cell<0||cell==me)yield break;
+  bool order=c.Swap==1;
+  var swap=s.Rows(order?"pickOrderSwaps":"positionSwaps").FirstOrDefault(t=>t.N("cellId")==cell&&t.S("state")=="AVAILABLE");
+  if(swap!=null&&swap.N("id")>=0)yield return new Job("swap",(order?"Pickplatz":"Rolle")+" anfragen · "+"First Pick",Session+(order?"/pick-order-swaps/":"/position-swaps/")+swap.N("id")+"/request");
+ }
+}
