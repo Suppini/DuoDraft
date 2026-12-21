@@ -19,9 +19,9 @@ public partial class Window {
  List<Settings> profiles;
  List<string> titles;
  int selected;
- Button[] roleButtons=new Button[5];
+ string ProfileRole {get{return selected<5?lanes[selected]:profiles[selected].Role??"";}}
  ComboBox customProfiles;
- Button rename,newProfile;
+ Button rename;
  bool exchanging;
  int PolicyIndex(Settings c){return c.Policy>=0&&c.Policy<=3?c.Policy:c.AcceptFriends?1:0;}
  Settings Empty(string roleName){
@@ -34,7 +34,7 @@ public partial class Window {
    if(selected<0){selected=5;titles.Add("Alle Rollen");profiles.Add(initial);}
    profiles[selected]=initial;
   }
-  theme=Math.Max(0,Math.Min(5,initial.Theme));
+  theme=Math.Max(0,Math.Min(6,initial.Theme));
   if(initial.Custom!=null&&initial.Custom.Length==5&&initial.Custom.All(ValidHex))custom=initial.Custom;
  }
  void Persist(Settings c){
@@ -50,18 +50,18 @@ public partial class Window {
    if(!worker.Live){if(worker.Config==null||worker.Config.Folder!=c.Folder)worker.Config=c;activeHint.Text="Automatisch gespeichert";}
    else activeHint.Text="Gespeichert · aktiv nach Pause und Start";
    return true;
-  }catch{activeHint.Text="Speichern fehlgeschlagen · Ordner prüfen";return false;}
+  }catch(Exception ex){activeHint.Text="Speichern fehlgeschlagen · Ordner prüfen";Log("Speichern · "+ex.GetType().Name);return false;}
  }
  void BuildProfiles(){
-  for(int i=0;i<5;i++){
-   int n=i;roleButtons[i]=Btn(this,defaults[i],22+i*79,78,74,()=>Switch(n));
-  }
-  customProfiles=List(this,419,82,169,new[]{"Eigene Profile"},0);
-  rename=Btn(this,"Neues Profil",596,78,122,()=>NameDialog(selected<5));
-  newProfile=Btn(this,"+",673,78,45,()=>NameDialog(true));
+  LabelAt(this,"Profil",22,78,56,32,Muted,10,true);
+  customProfiles=List(this,81,81,205,titles.ToArray(),selected);
+  customProfiles.Name="ProfileSelector";
+  customProfiles.DropDownWidth=265;
+  Btn(this,"+ Neu",294,76,76,()=>NameDialog(true));
+  rename=Btn(this,"Umbenennen",378,76,112,()=>NameDialog(false));
   UpdateProfiles();
-  customProfiles.SelectedIndexChanged+=(o,e)=>{if(!loading){if(customProfiles.SelectedIndex>0)Switch(customProfiles.SelectedIndex+4);else UpdateProfiles();}};
-  foreach(var x in new[]{role,secondary,swap,trust})x.SelectedIndexChanged+=(o,e)=>AutoSave();
+  customProfiles.SelectedIndexChanged+=(o,e)=>{if(!loading&&customProfiles.SelectedIndex>=0)Switch(customProfiles.SelectedIndex);};
+  foreach(var x in new[]{swap,trust})x.SelectedIndexChanged+=(o,e)=>AutoSave();
   foreach(var x in flags.Concat(new[]{chat}))x.CheckedChanged+=(o,e)=>AutoSave();
   foreach(var x in times)x.ValueChanged+=(o,e)=>AutoSave();
   line.TextChanged+=(o,e)=>AutoSave();folder.TextChanged+=(o,e)=>AutoSave();
@@ -76,9 +76,10 @@ public partial class Window {
  }
  void UpdateProfiles(){
   bool prev=loading;loading=true;
-  customProfiles.Items.Clear();customProfiles.Items.Add("Eigene Profile");customProfiles.Items.AddRange(titles.Skip(5).ToArray());
-  customProfiles.SelectedIndex=selected<5?0:selected-4;rename.Text=selected<5?"+ Profil":"Name";rename.Width=selected<5?122:70;newProfile.Visible=selected>=5;
-  for(int i=0;i<5;i++){roleButtons[i].BackColor=i==selected?Lilac:Card;roleButtons[i].ForeColor=i==selected?Contrast(Lilac):Readable(Ink,Card);}
+  if(!customProfiles.Items.Cast<string>().SequenceEqual(titles)){
+   customProfiles.Items.Clear();customProfiles.Items.AddRange(titles.ToArray());
+  }
+  customProfiles.SelectedIndex=selected;rename.Visible=selected>=5;
   loading=prev;
  }
  void Switch(int index){
@@ -87,9 +88,7 @@ public partial class Window {
   if(worker.Live)Pause();
   selected=index;var c=profiles[index];loading=true;
   try{
-   for(int i=0;i<3;i++){Put(champs[i],c.Picks[i]);Put(champs[i+3],c.Bans[i]);Put(backups[i],c.OtherPicks[i]);}
-   role.SelectedIndex=Math.Max(0,Array.IndexOf(roles,c.Role));
-   secondary.SelectedIndex=c.Secondary==""?0:Math.Max(0,Array.IndexOf(roles,c.Secondary)+1);
+   for(int i=0;i<3;i++){Put(champs[i],c.Picks[i]);Put(champs[i+3],c.Bans[i]);}
    swap.SelectedIndex=c.Swap;trust.SelectedIndex=PolicyIndex(c);
    flags[0].Checked=c.Hover;flags[1].Checked=c.Pick;flags[2].Checked=c.Ban;flags[3].Checked=c.Accept;
    line.Text=c.Message;chat.Checked=c.Chat;
@@ -121,8 +120,8 @@ public partial class Window {
   SetRoster(faces.Keys.Except(Engine.SpellNames).ToArray());
  }
  ComboBox SpellList(int x,int value,string key){
-  LabelAt(extra,key,x,201,32,34,Mint,13,true);
-  var list=List(extra,x+34,200,264,Engine.SpellNames,Math.Max(0,Array.IndexOf(Engine.SpellIds,value)));
+  LabelAt(draft,key,x,217,32,34,Mint,13,true);
+  var list=List(draft,x+34,216,264,Engine.SpellNames,Math.Max(0,Array.IndexOf(Engine.SpellIds,value)));
   list.DrawMode=DrawMode.OwnerDrawFixed;list.ItemHeight=32;list.MaxDropDownItems=7;
   list.DrawItem+=(o,e)=>{
    if(e.Index<0)return;

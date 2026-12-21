@@ -156,7 +156,7 @@ public partial class Engine {
   var acts=Actions(s);
   var used=new HashSet<int>(acts.Where(a=>a.B("completed")).Select(a=>a.N("championId")));
   foreach(var t in team)if(t!=own)used.Add(t.N("championId"));
-  var protect=new HashSet<int>(team.Select(t=>t.N("championPickIntent")).Concat(c.Picks.Concat(c.OtherPicks).Select(Lookup)));
+  var protect=new HashSet<int>(team.Select(t=>t.N("championPickIntent")).Concat(c.Picks.Select(Lookup)));
   foreach(var t in team.Where(x=>x!=own))protect.Add(t.N("championId"));
   foreach(var t in acts.Where(x=>x.S("type")=="pick"&&team.Any(m=>m.N("cellId")==x.N("actorCellId"))))protect.Add(t.N("championId"));
   foreach(var a in acts){

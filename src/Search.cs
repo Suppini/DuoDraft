@@ -73,7 +73,7 @@ public partial class Window {
  TextBox editing;
  bool writing;
  Bitmap Face(string name){Bitmap b;faces.TryGetValue(name,out b);return b;}
- IEnumerable<TextBox> Slots(){return champs.Concat(backups).Where(b=>b!=null);}
+ IEnumerable<TextBox> Slots(){return champs.Where(b=>b!=null);}
  void UpdatePreview(TextBox b){
   var img=Face(b.Text.Trim());
   previews[b].Image=img;previews[b].Invalidate();

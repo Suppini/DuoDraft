@@ -13,13 +13,14 @@ public partial class Window {
   new[]{"#1A1231","#302249","#FFAFDA","#99E5FC","#FFF2FC"},
   new[]{"#110C13","#291722","#FF6889","#EEC99A","#FFF3EC"},
   new[]{"#081728","#112D44","#72D4FF","#F8CD82","#ECFAFF"},
-  new[]{"#081D1C","#163634","#84E8AE","#FCD883","#E7FFF3"}
+  new[]{"#081D1C","#163634","#84E8AE","#FCD883","#E7FFF3"},
+  new[]{"#1E1F22","#2B2D31","#9EA9FF","#72DBAD","#E3E5E8"}
  };
- readonly string[] schemeNames={"Klassisch","Spirit Blossom","Black Rose","Wintersegen","Elderwood","Eigene Farben"};
+ readonly string[] schemeNames={"Klassisch","Spirit Blossom","Black Rose","Wintersegen","Elderwood","Eigene Farben","Dark Mode"};
  ComboBox scheme,part;
  TextBox hex;
  TrackBar[] rgb=new TrackBar[3];
- Label[] levels=new Label[3];
+ TextBox[] levels=new TextBox[3];
  Label preview,colorHint;
  bool syncing;
  readonly Dictionary<Control,Color[]> original=new Dictionary<Control,Color[]>();
@@ -42,12 +43,27 @@ public partial class Window {
   colorHint=LabelAt(design,"",6,217,310,30,Muted,9);
   for(int i=0;i<3;i++){
    LabelAt(design,new[]{"Rot","Grün","Blau"}[i],318,48+i*70,62,32,Ink);
-   levels[i]=LabelAt(design,"",647,48+i*70,46,32,Ink);
+   int channel=i;
+   var field=levels[i]=Add(design,new TextBox(),640,50+i*70,54,30);
+   field.Name="RGB"+i;field.MaxLength=16;field.BackColor=Card;field.TextAlign=HorizontalAlignment.Center;
+   field.Click+=(o,e)=>field.SelectAll();
+   field.KeyPress+=(o,e)=>{if(!char.IsControl(e.KeyChar)&&!char.IsDigit(e.KeyChar)&&e.KeyChar!='-')e.Handled=true;};
+   field.TextChanged+=(o,e)=>{
+    if(syncing||field.Text==""||field.Text=="-")return;
+    long n;
+    if(!long.TryParse(field.Text,out n)){field.Text=rgb[channel].Value.ToString();return;}
+    int bounded=(int)Math.Max(0L,Math.Min(255L,n));
+    rgb[channel].Value=bounded;
+    if(field.Text!=bounded.ToString())field.Text=bounded.ToString();
+    field.SelectionStart=field.TextLength;
+   };
+   field.Leave+=(o,e)=>{syncing=true;field.Text=rgb[channel].Value.ToString();syncing=false;};
+   field.KeyDown+=(o,e)=>{if(e.KeyCode==Keys.Enter){rgb[channel].Focus();e.SuppressKeyPress=true;}};
    var bar=rgb[i]=Add(design,new TrackBar(),373,46+i*70,267,40);bar.TickStyle=TickStyle.None;bar.Maximum=255;
    bar.ValueChanged+=(o,e)=>{if(!syncing)EditColor(Color.FromArgb(rgb[0].Value,rgb[1].Value,rgb[2].Value),true);};
   }
-  LabelAt(design,"Eine Änderung erstellt deine eigene Palette aus dem aktuellen Schema.",6,249,685,30,Muted);
-  LabelAt(design,"Alle Profile nutzen dasselbe Design. Bei zu wenig Kontrast wird die Schrift angepasst.",6,278,685,30,Muted,9);
+  Btn(design,"Dark Mode",6,260,150,()=>scheme.SelectedIndex=6);
+
   Btn(design,"Eigene Farben zurücksetzen",6,324,245,()=>{custom=(string[])themes[0].Clone();theme=5;RefreshDesign();AutoSave();});
   scheme.SelectedIndexChanged+=(o,e)=>{if(!syncing){theme=scheme.SelectedIndex;RefreshDesign();AutoSave();}};
   part.SelectedIndexChanged+=(o,e)=>RefreshDesign();
@@ -58,7 +74,7 @@ public partial class Window {
   hex.Leave+=(o,e)=>RefreshDesign();
  }
  void EditColor(Color c,bool rewrite){
-  if(theme!=5)custom=(string[])themes[theme].Clone();
+  if(theme!=5)custom=(string[])themes[theme==6?5:theme].Clone();
   custom[part.SelectedIndex]=Hex(c);theme=5;RefreshDesign(rewrite);AutoSave();
  }
  void PaintTree(Control c){
@@ -71,7 +87,7 @@ public partial class Window {
  void RefreshDesign(bool rewrite=true){
   syncing=true;SuspendLayout();
   try{
-   var palette=theme==5?custom:themes[theme];scheme.SelectedIndex=theme;
+   var palette=theme==5?custom:themes[theme==6?5:theme];scheme.SelectedIndex=theme;
    Bg=ColorOf(palette[0]);Card=ColorOf(palette[1]);Lilac=ColorOf(palette[2]);Mint=ColorOf(palette[3]);Ink=ColorOf(palette[4]);
    Muted=Readable(Mix(Ink,Bg,22),Bg);Field=Mix(Card,Contrast(Card),16);FocusField=Lilac;
    PaintTree(this);Page(currentPage);UpdateProfiles();
@@ -80,7 +96,7 @@ public partial class Window {
    mode.ForeColor=Readable(start.BackColor,Bg);installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);
    var v=palette[part.SelectedIndex];var c=ColorOf(v);if(rewrite)hex.Text=v;
    preview.Text=v;preview.BackColor=c;preview.ForeColor=Contrast(c);
-   colorHint.Text="Hex-Code · #RRGGBB";
+   colorHint.Text="";
    for(int i=0;i<3;i++){rgb[i].Value=new[]{c.R,c.G,c.B}[i];levels[i].Text=rgb[i].Value.ToString();}
   }finally{ResumeLayout();syncing=false;}
  }

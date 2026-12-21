@@ -8,10 +8,6 @@ public partial class Settings {
  public string[] OtherPicks={"","",""};
  public int Spell1,Spell2;
  public bool Chat;
- public Settings Profile(string role,bool practice){
-  if(practice||role==""||Secondary==""||role!=Secondary||role==Role)return this;
-  var copy=(Settings)MemberwiseClone();copy.Role=Secondary;copy.Picks=OtherPicks;return copy;
- }
 }
 public partial class Engine {
  public string Partner="",PartnerName="";

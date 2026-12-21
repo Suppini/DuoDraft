@@ -21,7 +21,7 @@ public class Worker {
  void LoadPortraits(IClient local,Dictionary<string,int> names){
   int token=++generation;
   if(Portrait==null)return;
-  var first=Config.Picks.Concat(Config.Bans).Concat(Config.OtherPicks).ToArray();
+  var first=Config.Picks.Concat(Config.Bans).ToArray();
   new Thread(()=>{
    foreach(var x in names.OrderByDescending(n=>first.Contains(n.Key)).ThenBy(n=>n.Key)){
     if(Stop||generation!=token)return;
@@ -49,14 +49,14 @@ public class Worker {
    client.Call(job.Path,job.Id>=0||job.Key=="spells"?"PATCH":"POST",job.Body);
    Log("Gesendet · "+job.Label);
    if(i==1||i==2)pending[job]=now;
-  }catch(Exception ex){if(i==2){Log("Ban abgelehnt · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");return;}if(job.Key=="chat"||job.Key=="spells"){Log(job.Label+" nicht bestätigt · manuell prüfen");return;}Log("Abgelehnt oder unterbrochen · "+job.Label+" · manuell prüfen");Pause();}
+  }catch(Exception ex){if(i==2){Log("Ban abgelehnt · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");return;}if(job.Key=="chat"||job.Key=="spells"){Log(job.Label+" nicht bestätigt · "+Problem(ex)+" · manuell prüfen");return;}Log("Abgelehnt oder unterbrochen · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");Pause();}
  }
  void Verify(D session,long now){
   foreach(var j in pending.Keys.ToArray()){
    var a=Engine.Actions(session).FirstOrDefault(x=>x.N("id")==j.Id);
    if(a.B("completed")&&a.N("championId")==j.Champ)Log("Bestätigt · "+j.Label);
    else if(j.Key.StartsWith("Ban")&&a.B("isInProgress")&&!a.B("completed")&&a.N("championId")==j.Champ&&now-pending[j]>=220&&Live&&
-     e.Plan(session,Config.Profile(session.Rows("myTeam").FirstOrDefault(t=>t.N("cellId")==session.N("localPlayerCellId")).S("assignedPosition"),e.Practice)).Any(x=>x.Key==j.Key&&x.Champ==j.Champ)&&e.Done.Add("complete"+j.Id)){
+     e.Plan(session,Config).Any(x=>x.Key==j.Key&&x.Champ==j.Champ)&&e.Done.Add("complete"+j.Id)){
     try{if(Live&&!Stop){client.Call(j.Path+"/complete","POST");Log("Ban nachbestätigt · "+j.Label);pending[j]=now;continue;}}
     catch{Log("Ban nicht bestätigt · bitte manuell prüfen");}
    }
@@ -93,7 +93,7 @@ public class Worker {
   e.MissingBanList=true;
   Log("Banliste leer · prüfe Auswahl anhand des Drafts");
  }
- string reason="";
+ string reason="",lastError="";
  static string Problem(Exception ex){
   var net=ex as System.Net.WebException;
   if(net!=null){
@@ -128,7 +128,7 @@ public class Worker {
     reason="Client-Status";
     string p=client.Call("/lol-gameflow/v1/gameflow-phase") as string;
     if(String.IsNullOrEmpty(p))throw new IOException();
-    Phase=p;Connected=true;
+    Phase=p;Connected=true;lastError="";
     if(p!="ChampSelect")sentGame=null;
     if(p=="Lobby"||p=="Matchmaking"||p=="ReadyCheck"){
      draftDuo="";recordedDraft=false;
@@ -169,7 +169,7 @@ public class Worker {
       Verify(s,now);
       var timer=s.Obj("timer").S("phase");
       var own=s.Rows("myTeam").FirstOrDefault(t=>t.N("cellId")==s.N("localPlayerCellId"));
-      var profile=c.Profile(own.S("assignedPosition"),e.Practice);
+      var profile=c;
       bool roleOk=e.Practice||profile.Role==""||profile.Role==own.S("assignedPosition");
       if(!roleOk)Status("Pick/Ban pausiert · Rolle: "+(own.S("assignedPosition")==""?"keine":own.S("assignedPosition")));
       if((c.AcceptFriends||c.Policy==3)&&!e.Practice){
@@ -202,6 +202,7 @@ public class Worker {
    }catch(Exception ex){
     Phase="";Connected=false;client=null;e.Party(null);ShowDuo();
     if(Live){Pause();Log("Verbindung verloren · Live pausiert");}
+    string issue=reason+" · "+Problem(ex);if(issue!=lastError){Log(issue);lastError=issue;}
     Status(ex is FileNotFoundException||ex is DirectoryNotFoundException?"League offline · Ordner prüfen":reason+" · "+Problem(ex));Thread.Sleep(1800);
    }
   }

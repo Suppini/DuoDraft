@@ -161,7 +161,7 @@ class Tests:IClient{
   Check(File.ReadAllText(app)=="three"&&File.ReadAllText(bak)=="two","second update replaces backup");
   Directory.Delete(sandbox,true);
   duo.Secondary="bottom";duo.OtherPicks[0]="Vayne";
-  Check(duo.Profile("bottom",false).Picks[0]=="Vayne"&&duo.Picks[0]=="Yuumi","secondary role");
+  Check(duo.Picks[0]=="Yuumi","legacy secondary data isolated");
   duo.Spell1=4;duo.Spell2=14;Check(Read(Engine.Spells(duo,Read("{}")).Body).N("spell2Id")==14,"spells");
   duo.Spell2=4;Check(Engine.Spells(duo,Read("{}"))==null,"same spells skipped");
   var rooms=new object[]{Read("{'type':'championSelect','id':'draft@chat'}"),Read("{'type':'group','id':'other@chat'}")};
@@ -211,10 +211,17 @@ class Tests:IClient{
    controls.OfType<TextBox>().First(b=>b.Text.Contains("League of Legends")).Text="  "+(char)34+"C:\\Riot Games\\League of Legends"+(char)34+"  ";
    controls.OfType<Button>().Single(b=>b.Text=="Start").PerformClick();
    Check(controls.OfType<ListBox>().Single().Items[0].ToString().Contains("Verbindung warten"),"Live offline returns without crash");
-   controls.OfType<Button>().Single(b=>b.Text.StartsWith("Duo")).PerformClick();Application.DoEvents();
-   Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==1,"chat field only, no duo input");
+   controls.OfType<Button>().Single(b=>b.Text.StartsWith("Logs")).PerformClick();Application.DoEvents();
+   var logbox=controls.OfType<ListBox>().Single();Check(logbox.Visible,"log tab");
+   logbox.SelectedIndex=0;
+   controls.OfType<Button>().Single(b=>b.Text=="Auswahl kopieren").PerformClick();
+   Check(Clipboard.GetText().Contains("Verbindung warten")&&Clipboard.GetText().Contains(Updates.Current),"copy log selection with version");
+   controls.OfType<Button>().Single(b=>b.Text=="Alles kopieren").PerformClick();
+   Check(Clipboard.GetText().Contains("Pausiert"),"copy full log");
+   controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
 
    var spells=controls.OfType<ComboBox>().Where(x=>x.DrawMode==DrawMode.OwnerDrawFixed).OrderBy(x=>x.Left).ToArray();
+   Check(spells.Length==2&&spells.All(x=>x.Visible),"both spells on draft");
    spells[0].SelectedItem="Exhaust";spells[1].SelectedItem="Heal";
    Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==7,"D exhaust F heal autosaved");
    controls.OfType<Button>().Single(x=>x.Text=="⇄").PerformClick();
@@ -223,6 +230,8 @@ class Tests:IClient{
    Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==4,"D exhaust F flash");
    var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Settings"));
    button.PerformClick();Application.DoEvents();
+   Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==1,"chat under settings");
+   Check(!controls.Any(x=>x.Text=="Hauptrolle"||x.Text.Contains("Zweitrolle")),"no redundant role inputs");
    var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Count(x=>x.Visible)==5,"timing panel");
    ts.First(x=>x.Visible).Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
    var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
@@ -231,8 +240,8 @@ class Tests:IClient{
    Check(s.Accept&&s.Delay[0]==150,"save and reload");
    var worker=(Worker)typeof(Window).GetField("worker",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    worker.Connected=true;
-   Check(controls.OfType<PictureBox>().Count()==9,"all nine champion slots have portraits");
-   Check(controls.OfType<TextBox>().Count(x=>x.MaxLength==35)==9,"custom search boxes");
+   Check(controls.OfType<PictureBox>().Count()==6,"six champion slots have portraits");
+   Check(controls.OfType<TextBox>().Count(x=>x.MaxLength==35)==6,"custom search boxes");
    var icons=Environment.GetEnvironmentVariable("DUOLINK_TEST_ICONS");
    if(!string.IsNullOrEmpty(icons)){
     worker.Portrait("Yuumi",File.ReadAllBytes(Path.Combine(icons,"icon350.png")));
@@ -264,7 +273,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.2.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.3.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -287,13 +296,21 @@ class Tests:IClient{
    Check(Settings.Load(temp).Accept&&Settings.Load(temp).Picks.All(x=>x=="")&&!Settings.Load(temp).AcceptFriends,"blank profile accept only");
    Check(f.SetName("Yuumi only",false),"rename profile");
    toggle.PerformClick();Check(worker.Live,"no pick or ban required");
-   controls.OfType<Button>().Single(x=>x.Text=="Top").PerformClick();
+   var selector=controls.OfType<ComboBox>().Single(x=>x.Name=="ProfileSelector");
+   Check(selector.Items.Count==6,"all profiles in one dropdown");
+   selector.SelectedItem="Top";
    Check(!worker.Live&&Settings.Load(temp).Role=="top","switch pauses and loads top");
-   controls.OfType<Button>().Single(x=>x.Text=="Support").PerformClick();
+   selector.SelectedItem="Support";
    Check(Settings.Load(temp).Picks[0]=="Yuumi"&&Settings.Load(temp).Spell2==4,"support restores selection");
    controls.OfType<Button>().Single(x=>x.Text=="Design").PerformClick();
    var scheme=controls.OfType<ComboBox>().Single(x=>x.Items.Contains("Black Rose"));
    for(int j=0;j<5;j++){scheme.SelectedIndex=j;Check(Settings.Load(temp).Theme==j,"theme "+scheme.Text);}
+   controls.OfType<Button>().Single(x=>x.Text=="Dark Mode").PerformClick();
+   Check(Settings.Load(temp).Theme==6&&f.BackColor.R==30,"dark mode palette");
+   var input=controls.OfType<TextBox>().Single(x=>x.Name=="RGB0");
+   input.Text="1234";Check(input.Text=="255"&&Settings.Load(temp).Custom[2].StartsWith("#FF"),"RGB cap and save");
+   input.Text="-12";Check(input.Text=="0"&&Settings.Load(temp).Custom[2].StartsWith("#00"),"RGB minimum");
+   input.Text="191";Check(Settings.Load(temp).Custom[2].StartsWith("#BF"),"RGB manual entry");
    var hex=controls.OfType<TextBox>().Single(x=>x.MaxLength==7);
    hex.Text="#123ABC";Check(Settings.Load(temp).Custom[2]=="#123ABC","custom hex saved");
    hex.Text="#ZZ0000";Check(Settings.Load(temp).Custom[2]=="#123ABC","ignore invalid hex");

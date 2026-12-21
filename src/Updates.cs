@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
 public static class Updates {
- public const string Current="1.2.0";
+ public const string Current="1.3.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -90,7 +90,7 @@ public partial class Window {
  D available;
  string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
-  var bar=Add(this,new Panel(),22,541,696,46);bar.BackColor=Card;
+  var bar=Add(this,new Panel(),22,593,696,46);bar.BackColor=Card;
   autoCheck=Add(bar,new CheckBox(),10,6,167,34," Check for updates");
   autoCheck.Checked=!File.Exists(preference);
   updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",183,6,234,34,Muted,9);

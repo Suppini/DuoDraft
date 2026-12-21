@@ -4,9 +4,30 @@ Die Windows-App wird über den Branch `duolink` verteilt. Die Links führen zum 
 
 [Zur aktuellen Version und Bedienung](README.md)
 
+## 1.3.0 · 21. Dezember 2026
+
+[Quellcode](src/) · [140 lokale Prüfungen](Tests.txt) · [Version und SHA-256](dist/version.json)
+
+### Neu
+
+- „Logs“ zeigt bis zu 300 Meldungen der Sitzung. Die Auswahl lässt sich per Strg+C oder Knopf kopieren. „Alles kopieren“ übernimmt den gesamten Verlauf. Die App-Version steht jeweils am Anfang.
+- Verbindungsfehler erscheinen im Protokoll. Identische aufeinanderfolgende Verbindungsfehler werden zusammengefasst. Die jüngste Meldung unter der Updateleiste öffnet die Logs.
+- Dark Mode mit anthrazitfarbenen Flächen. RGB-Zahlen sind anklickbar und synchron mit den Reglern. Eingaben unter 0 oder über 255 werden auf die nächste Grenze gesetzt.
+
+### Geändert
+
+- Ein Profilmenü oben links bündelt alle fünf Rollen und eigene Profile. Auto-Accept ist auf jeder Seite erreichbar.
+- D und F, Zaubertausch und Duo-Anzeige stehen direkt im Draft. Chat-Schalter und Nachricht sind unter Settings.
+- Bei Standardprofilen folgt der Rollenfilter jetzt dem Profilnamen, auch wenn vorher eine abweichende Hauptrolle gewählt war. Alte eigene Profile behalten ihre Rollenzuordnung.
+
+### Entfallen
+
+- Die separate Hauptrollen-Auswahl, der Reiter „Duo & Chat“ und die Hex-Erklärungen entfallen.
+- Die Zweitrolle ist deaktiviert. Ihre bisherigen Daten bleiben lokal erhalten, beeinflussen aber weder Picks noch Bans oder Zauber.
+
 ## 1.2.0 · 21. Dezember 2026
 
-[Quellcode](src/) · [130 lokale Prüfungen](Tests.txt) · [Version und SHA-256](dist/version.json)
+[Quellcode](https://github.com/Suppini/DuoDraft/tree/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/src/) · [130 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/Tests.txt) · [Version und SHA-256](https://github.com/Suppini/DuoDraft/blob/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/dist/version.json)
 
 ### Neu
 

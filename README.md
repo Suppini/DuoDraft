@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.2.0
+# Suppinis Auto Accept Tool 1.3.0
 
 [**Suppinis-Auto-Accept-Tool.exe für Windows herunterladen**](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe)
 
@@ -10,13 +10,17 @@ Die einzelne EXE in einem beschreibbaren Ordner speichern und starten. Sie benö
 
 Beim Öffnen ist die App pausiert. Wähle dein Profil, schalte Auto-Accept ein und klicke nach der Verbindung mit League auf „Start“. Beim Minimieren läuft die App weiter. Rechtsklick auf das Symbol neben der Uhr zum Pausieren oder Beenden. X schließt die App.
 
-- Top, Jungle, Mid, ADC und Support haben eigene Einstellungen. „+ Profil“ erstellt ein eigenes Profil für alle Rollen mit Auto-Accept als einziger aktiver Aktion. Bei einem eigenen Profil kannst du es über „Name“ umbenennen oder über „+“ ein weiteres erstellen.
-- Ein Profilwechsel pausiert die App. Nach einem Update aus DuoLink werden die bisherigen Einstellungen der Hauptrolle zugeordnet. „Alle Rollen“ erhält ein eigenes Profil.
+- Im Profilmenü oben links findest du Top, Jungle, Mid, ADC, Support und eigene Profile. „+ Neu“ erstellt ein eigenes Profil für alle Rollen mit Auto-Accept als einziger aktiver Aktion. Eigene Profile lassen sich umbenennen. Ein Wechsel pausiert die App.
+- Bei den fünf festen Profilen bestimmt der Profilname die Rolle für Hover, Picks, Bans und Zauber. Beispiel: Im Support-Profil bleiben diese Aktionen bei einer Zuteilung als ADC aus. Auto-Accept ist rollenunabhängig. Im Übungsmodus entfällt der Rollenfilter. Bei älteren eigenen Profilen bleibt eine gespeicherte Rollenzuordnung wirksam.
 - Bestätigte Eingaben werden lokal gespeichert. Geänderte Aktionen im laufenden Betrieb gelten nach Pause und erneutem Start. Design, League-Ordner, Verzögerungen, Updateprüfung und Infobereich gelten profilübergreifend.
 - Leere Pick- oder Ban-Listen lösen keine entsprechende Aktion aus. Für reines Auto-Accept eignet sich ein neues eigenes Profil. Für reines Bannen kannst du darin Auto-Accept abwählen, einen Ban wählen und die automatische Bestätigung eingeschaltet lassen.
 - Championbilder und Suche sind auch ohne laufenden Client verfügbar. Bei einer Verbindung liefert der Client die aktuelle Auswahl. Jeder Champion kann pro Profil nur einmal gewählt werden.
-- Unter „Duo & Chat“ wählst du die zweite Rolle, Zauber und Teamnachricht. D steht für den linken, F für den rechten Platz bei Standardbelegung. ⇄ vertauscht die Zauber. „Unverändert“ behält die aktuelle Belegung des Platzes bei. Gleiche Zauber werden nicht gesendet.
-- „Design“ bietet fünf Farbschemata und eine eigene Palette. Wähle ein Element, gib sechs Hex-Ziffern ein oder verschiebe die RGB-Regler. Das Bearbeiten einer Vorlage ersetzt die bisherige eigene Palette. Die Schriftfarbe passt sich bei geringem Kontrast an.
+- Im Reiter „Draft“ findest du die Zauber und den Duo-Status. Unter „Settings“ kannst du den Insta-Chat pro Profil aktivieren und deine Nachricht bearbeiten. D steht für den linken, F für den rechten Platz bei Standardbelegung. ⇄ vertauscht die Zauber. „Unverändert“ behält die aktuelle Belegung des Platzes bei. Gleiche Zauber werden nicht gesendet.
+- „Design“ bietet sechs Farbschemata einschließlich Dark Mode und eine eigene Palette. Wähle ein Element, gib sechs Hex-Ziffern ein oder nutze die RGB-Regler und die Zahlenfelder daneben (0 bis 255). Das Bearbeiten einer Vorlage ersetzt die bisherige eigene Palette. Die Schriftfarbe passt sich bei geringem Kontrast an.
+
+## Logs
+
+Die letzte Meldung unten öffnet per Klick den Reiter „Logs“. Bis zu 300 Einträge dieser Sitzung stehen dort zur Verfügung. Markiere eine oder mehrere Zeilen und drücke Strg+C oder wähle „Alles kopieren“. Der kopierte Text enthält die App-Version. Prüfe vor dem Teilen, ob du Duo- oder Profilnamen entfernen möchtest. Die App verschickt das Protokoll nicht automatisch.
 
 ## Tauschanfragen
 

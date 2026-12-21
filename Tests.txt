@@ -36,7 +36,7 @@
 36 OK change duo without configuration
 37 OK update and backup with renamed executable
 38 OK second update replaces backup
-39 OK secondary role
+39 OK legacy secondary data isolated
 40 OK spells
 41 OK same spells skipped
 42 OK chat off
@@ -76,55 +76,65 @@
 76 OK protect hover or manual selection
 77 OK duo name retained after match only for display
 78 OK Live offline returns without crash
-79 OK chat field only, no duo input
-80 OK D exhaust F heal autosaved
-81 OK reverse D and F
-82 OK D exhaust F flash
-83 OK timing panel
-84 OK auto accept off on first launch
-85 OK trim quotes
-86 OK save and reload
-87 OK all nine champion slots have portraits
-88 OK custom search boxes
-89 OK start without dialog
-90 OK panels and fields enabled in live mode
-91 OK labels enabled in live mode
-92 OK suggestions open on focus and exclude bans
-93 OK live search with typo
-94 OK confirmation canonicalizes spelling
-95 OK typed duplicate rejected
-96 OK no install button when current
-97 OK periodic update option
-98 OK bad manifest ignored
-99 OK manual install offered in live mode
-100 OK no update in draft
-101 OK select suggestion by click
-102 OK clear backup
-103 OK pending edits isolated
-104 OK pause returns to Start
-105 OK restart uses pending changes
-106 OK create and prevent duplicate names
-107 OK blank profile accept only
-108 OK rename profile
-109 OK no pick or ban required
-110 OK switch pauses and loads top
-111 OK support restores selection
-112 OK theme Klassisch
-113 OK theme Spirit Blossom
-114 OK theme Black Rose
-115 OK theme Wintersegen
-116 OK theme Elderwood
-117 OK custom hex saved
-118 OK ignore invalid hex
-119 OK slider sync
-120 OK restart retains custom profiles
-121 OK restart retains custom theme
-122 OK offline search yu shows both champions
-123 OK offline search yuu
-124 OK 173 offline icons minus occupied ban
-125 OK all nine spell images
-126 OK embedded spell icons
-127 OK replace existing settings
-128 OK tray restore
-129 OK tray pause
-130 OK tray exit
+79 OK log tab
+80 OK copy log selection with version
+81 OK copy full log
+82 OK both spells on draft
+83 OK D exhaust F heal autosaved
+84 OK reverse D and F
+85 OK D exhaust F flash
+86 OK chat under settings
+87 OK no redundant role inputs
+88 OK timing panel
+89 OK auto accept off on first launch
+90 OK trim quotes
+91 OK save and reload
+92 OK six champion slots have portraits
+93 OK custom search boxes
+94 OK start without dialog
+95 OK panels and fields enabled in live mode
+96 OK labels enabled in live mode
+97 OK suggestions open on focus and exclude bans
+98 OK live search with typo
+99 OK confirmation canonicalizes spelling
+100 OK typed duplicate rejected
+101 OK no install button when current
+102 OK periodic update option
+103 OK bad manifest ignored
+104 OK manual install offered in live mode
+105 OK no update in draft
+106 OK select suggestion by click
+107 OK clear backup
+108 OK pending edits isolated
+109 OK pause returns to Start
+110 OK restart uses pending changes
+111 OK create and prevent duplicate names
+112 OK blank profile accept only
+113 OK rename profile
+114 OK no pick or ban required
+115 OK all profiles in one dropdown
+116 OK switch pauses and loads top
+117 OK support restores selection
+118 OK theme Klassisch
+119 OK theme Spirit Blossom
+120 OK theme Black Rose
+121 OK theme Wintersegen
+122 OK theme Elderwood
+123 OK dark mode palette
+124 OK RGB cap and save
+125 OK RGB minimum
+126 OK RGB manual entry
+127 OK custom hex saved
+128 OK ignore invalid hex
+129 OK slider sync
+130 OK restart retains custom profiles
+131 OK restart retains custom theme
+132 OK offline search yu shows both champions
+133 OK offline search yuu
+134 OK 173 offline icons minus occupied ban
+135 OK all nine spell images
+136 OK embedded spell icons
+137 OK replace existing settings
+138 OK tray restore
+139 OK tray pause
+140 OK tray exit
