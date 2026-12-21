@@ -52,7 +52,13 @@
 52 OK auto accept off on first launch
 53 OK trim quotes
 54 OK save and reload
-55 OK replace existing settings
-56 OK tray restore
-57 OK tray pause
-58 OK tray exit
+55 OK start without dialog
+56 OK panels and fields enabled in live mode
+57 OK labels enabled in live mode
+58 OK pending edits isolated
+59 OK pause returns to Start
+60 OK restart uses pending changes
+61 OK replace existing settings
+62 OK tray restore
+63 OK tray pause
+64 OK tray exit

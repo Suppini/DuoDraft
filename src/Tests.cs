@@ -138,11 +138,11 @@ class Tests:IClient{
   using(var f=new Window()){
    f.Show();Application.DoEvents();var controls=All(f).ToArray();
    controls.OfType<TextBox>().First(b=>b.Text.Contains("League of Legends")).Text="  "+(char)34+"C:\\Riot Games\\League of Legends"+(char)34+"  ";
-   controls.OfType<Button>().Single(b=>b.Text=="Live aktivieren").PerformClick();
+   controls.OfType<Button>().Single(b=>b.Text=="Start").PerformClick();
    Check(controls.OfType<ListBox>().Single().Items[0].ToString().Contains("Verbindung warten"),"Live offline returns without crash");
    controls.OfType<Button>().Single(b=>b.Text.StartsWith("Duo")).PerformClick();Application.DoEvents();
    Check(controls.OfType<TextBox>().Count(b=>b.Visible)==1,"chat field only, no duo input");
-   if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1")System.Threading.Thread.Sleep(2500);
+
    var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Timing"));
    button.PerformClick();Application.DoEvents();
    var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Length==5&&ts.All(x=>x.Visible),"timing panel");
@@ -152,6 +152,19 @@ class Tests:IClient{
    var s=Settings.Load(temp);
    Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
    Check(s.Accept&&s.Delay[0]==150,"save and reload");
+   var worker=(Worker)typeof(Window).GetField("worker",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
+   worker.Connected=true;
+   worker.Roster(new[]{"Yuumi","Leona","Janna"});Application.DoEvents();
+   var toggle=controls.OfType<Button>().Single(b=>b.Text=="Start");
+   toggle.PerformClick();Application.DoEvents();
+   Check(worker.Live&&toggle.Text=="Pause","start without dialog");
+   Check(controls.OfType<Panel>().All(x=>x.Enabled)&&controls.OfType<ComboBox>().All(x=>x.Enabled),"panels and fields enabled in live mode");
+   Check(controls.OfType<Label>().Where(x=>x.Visible).All(x=>x.Enabled),"labels enabled in live mode");
+   if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1")System.Threading.Thread.Sleep(2500);
+   ac.Checked=false;Check(worker.Config.Accept,"pending edits isolated");
+   toggle.PerformClick();Check(!worker.Live&&toggle.Text=="Start","pause returns to Start");
+   toggle.PerformClick();Check(worker.Live&&!worker.Config.Accept,"restart uses pending changes");
+   toggle.PerformClick();
    s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
    var tray=(NotifyIcon)typeof(Window).GetField("tray",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    f.Hide();tray.ContextMenu.MenuItems[0].PerformClick();Application.DoEvents();Check(f.Visible&&tray.Visible,"tray restore");

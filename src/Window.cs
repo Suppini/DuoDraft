@@ -19,6 +19,7 @@ public partial class Window:Form {
  CheckBox chat;TextBox line;Label duoStatus;
  ComboBox[] backups=new ComboBox[3];
  Button update;
+ Label activeHint;
  void Page(Panel show){foreach(var p in new[]{draft,options,extra})p.Visible=p==show;}
 
  ComboBox[] champs=new ComboBox[6];CheckBox[] flags=new CheckBox[5];
@@ -45,8 +46,8 @@ public partial class Window:Form {
  void Log(string text){events.Items.Insert(0,DateTime.Now.ToString("HH:mm:ss")+"    "+text);if(events.Items.Count>80)events.Items.RemoveAt(80);}
  void OpenWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
  void Pause(){
-  worker.Live=false;mode.Text="VORSCHAU";mode.ForeColor=Lilac;start.Text="Live aktivieren";start.BackColor=Lilac;
-  tray.Text="DuoLink · Vorschau";extra.Enabled=draft.Enabled=options.Enabled=save.Enabled=true;
+  worker.Live=false;mode.Text="VORSCHAU";mode.ForeColor=Lilac;start.Text="Start";start.BackColor=Lilac;
+  tray.Text="DuoLink · Vorschau";activeHint.Hide();save.Show();
  }
  void SafeApply(bool live){
   try{Apply(live);}catch(Exception ex){Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
@@ -67,18 +68,17 @@ public partial class Window:Form {
    if(c.Secondary!=""&&(c.Role==""||c.Role==c.Secondary||!c.OtherPicks.Any(x=>x!=""))){Log("Andere Zweitrolle und mindestens einen Pick wählen.");return;}
    if(champs.Concat(backups).Any(b=>b.Text.Trim()!=""&&!b.Items.Contains(b.Text.Trim()))){Log("Champion aus der Liste wählen.");return;}
    if(((c.Pick||c.Hover)&&!c.Picks.Any(n=>n!=""))||(c.Ban&&!c.Bans.Any(n=>n!=""))){Log("Auswahl fehlt. Pick oder Ban ergänzen oder deaktivieren.");return;}
-   if(MessageBox.Show(this,"Automatisierung kann zu einer Kontosperre führen. Aktive Funktionen gelten auch bei minimiertem Fenster. Jetzt starten?"+(c.Chat?"\nEinmal pro Draft an dein Team: "+c.Message:""),"DuoLink",MessageBoxButtons.YesNo,MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)!=DialogResult.Yes||!worker.Connected)return;
   }
   try{c.Save(file);}catch{Log("Speichern fehlgeschlagen · Einstellungen unverändert");return;}
   worker.Config=c;
   if(live){
-   worker.Live=true;mode.Text="LIVE";mode.ForeColor=Mint;start.Text="Pausieren";start.BackColor=Mint;
-   tray.Text="DuoLink · LIVE";extra.Enabled=draft.Enabled=options.Enabled=save.Enabled=false;
+   worker.Live=true;mode.Text="LIVE";mode.ForeColor=Mint;start.Text="Pause";start.BackColor=Mint;
+   tray.Text="DuoLink · LIVE";save.Hide();activeHint.Show();
   }
-  Log(live?"Live aktiv · zum Ändern pausieren":"Vorschau gespeichert");
+  Log(live?"Aktiv · Änderungen mit Pause und Start übernehmen":"Vorschau gespeichert");
  }
  public Window(){
-  Text="DuoLink 1.0.0";Font=new Font("Segoe UI",10);BackColor=Bg;ForeColor=Ink;
+  Text="DuoLink 1.0.1";Font=new Font("Segoe UI",10);BackColor=Bg;ForeColor=Ink;
   AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(740,650);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
   LabelAt(this,"DuoLink",23,10,199,41,Mint,21,true);
@@ -141,11 +141,12 @@ public partial class Window:Form {
   line=Add(extra,new TextBox(),4,287,682,28,initial.Message);line.BackColor=Card;line.MaxLength=200;
   LabelAt(extra,"Maximal 200 Zeichen. In der Vorschau wird nichts gesendet.",4,324,680,27,Muted,9);
   bool[] values={initial.Hover,initial.Pick,initial.Ban,initial.Accept,initial.Tray};for(int i=0;i<5;i++)flags[i].Checked=values[i];
+  activeHint=LabelAt(this,"Änderungen gelten ab dem nächsten Start.",22,456,274,46,Muted,9);
   save=Btn(this,"Vorschau speichern",22,462,194,()=>SafeApply(false));
-  start=Btn(this,"Live aktivieren",535,462,183,()=>SafeApply(true));start.ForeColor=Bg;
+  start=Btn(this,"Start",535,462,183,()=>SafeApply(true));start.ForeColor=Bg;
   LabelAt(this,"Aktivität",23,511,220,26,Muted,10,true);
   events=Add(this,new ListBox(),22,542,696,94);events.BackColor=Card;events.BorderStyle=BorderStyle.None;events.HorizontalScrollbar=true;
-  tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Pausieren",(o,e)=>{Pause();Log("Über Tray pausiert");}),new MenuItem("Beenden",(o,e)=>Close())});
+  tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Pause",(o,e)=>{Pause();Log("Über Tray pausiert");}),new MenuItem("Beenden",(o,e)=>Close())});
   tray.DoubleClick+=(o,e)=>OpenWindow();tray.Visible=true;
   Resize+=(o,e)=>{if(WindowState==FormWindowState.Minimized&&flags[4].Checked)Hide();};
   FormClosing+=(o,e)=>{worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
@@ -153,7 +154,7 @@ public partial class Window:Form {
   worker.Status=s=>Ui(()=>status.Text=s);
   worker.Roster=arr=>Ui(()=>{foreach(var b in champs.Concat(backups)){var name=b.Text;b.BeginUpdate();b.Items.Clear();b.Items.AddRange(arr);b.Text=name;b.EndUpdate();}});
   loading=false;Pause();Log("Vorschau · keine automatischen Aktionen");
-  Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
+  if(!testing)Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
   Shown+=(o,e)=>{if(!testing){Updates.Cleanup();CheckUpdate(true);}};
  }
  [STAThread] public static void Main(string[] args){

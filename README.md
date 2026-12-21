@@ -1,4 +1,4 @@
-# DuoLink 1.0.0
+# DuoLink 1.0.1
 
 [**DuoLink.exe für Windows herunterladen**](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/DuoLink.exe)
 
@@ -12,7 +12,7 @@ DuoLink vor der Warteschlange starten. Unter „Duo & Chat“ erscheint die erka
 
 ## Bedienung
 
-Beim Start ist die Vorschau aktiv. Erst „Live aktivieren“ führt die ausgewählten Aktionen aus. Zum Bearbeiten pausieren. Die App läuft minimiert weiter. Rechtsklick auf das Symbol neben der Uhr zum Pausieren oder Beenden. X schließt die App.
+Beim Start ist die Vorschau aktiv. „Start“ aktiviert die gewählten Aktionen direkt, „Pause“ stoppt sie. Alle Felder bleiben lesbar und bearbeitbar. Änderungen während des Betriebs gelten nach „Pause“ und erneutem „Start“. Die App läuft minimiert weiter. Rechtsklick auf das Symbol neben der Uhr zum Pausieren oder Beenden. X schließt die App.
 
 Picks und Bans haben je zwei Backups. Für eine zweite Rolle lassen sich weitere Picks konfigurieren. Bans und Zauber gelten gemeinsam. Prüfe die Auswahl im Client. Auto-Accept ist rollenunabhängig. Insta-Chat sendet bei Aktivierung einmal pro erkannter Championauswahl ans Team. Die lokale League-Verbindung akzeptiert das selbst signierte Zertifikat ausschließlich über 127.0.0.1.
 
