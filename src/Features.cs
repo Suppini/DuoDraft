@@ -20,6 +20,22 @@ public partial class Engine {
   long n;return long.TryParse(d.S("summonerId"),out n)&&n>0?n.ToString():"";
  }
  public bool HasPartner {get{return Partner!=""||partnerSid!="";}}
+ public string PartnerKey {get{return Partner!=""?Partner:partnerSid;}}
+ public static string DisplayName(D d){
+  string name=d.S("gameName"),tag=d.S("tagLine");
+  if(tag=="")tag=d.S("gameTag");
+  if(name=="")name=d.S("summonerName");
+  if(name=="")name=d.S("displayName");
+  return name!=""&&tag!=""&&!name.Contains("#")?name+"#"+tag:name;
+ }
+ public void ResolveName(IClient client){
+  if(!HasPartner||PartnerName.Contains("#"))return;
+  try{
+   var d=client.Call(Partner!=""?"/lol-summoner/v2/summoners/puuid/"+Uri.EscapeDataString(Partner):"/lol-summoner/v1/summoners/"+partnerSid) as D;
+   var name=DisplayName(d);
+   if(name!=""&&Matches(d))PartnerName=name;
+  }catch{}
+ }
  public void Party(D lobby){
   Partner=PartnerName=partnerSid="";
   if(lobby==null)return;
@@ -33,8 +49,7 @@ public partial class Engine {
   if(FriendId(other)!=""&&FriendId(other)==FriendId(mine[0])||Sid(other)!=""&&Sid(other)==Sid(mine[0]))return;
   Partner=FriendId(other);partnerSid=Sid(other);
   if(!HasPartner)return;
-  PartnerName=other.S("gameName");
-  if(PartnerName=="")PartnerName=other.S("summonerName");
+  PartnerName=DisplayName(other);
   if(PartnerName=="")PartnerName="Zweiergruppe erkannt";
  }
  public bool Matches(D sender){

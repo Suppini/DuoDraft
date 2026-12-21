@@ -32,6 +32,48 @@ class Tests:IClient{
   w=new Worker{Config=new Settings{Accept=true},Live=live,Connect=s=>this,Log=s=>{},Status=s=>{},Paused=()=>w.Stop=true,Roster=a=>{}};
   w.Run();Check(posts==expected&&(!(fail||lost)||!w.Live),"Queue live="+live+" reject="+fail+" lost="+lost+" posts="+posts);
  }
+ class DraftMock:IClient {
+  public Worker Owner;
+  public int Step,Selected,Complete,Alternative;
+  public bool Protected,Empty,Manual;
+  public object Call(string path,string method="GET",string body=null){
+   if(path.Contains("champion-summary"))return new object[]{Read("{'id':89,'name':'Leona'}"),Read("{'id':350,'name':'Yuumi'}")};
+   if(path.EndsWith("gameflow-phase")){
+    Step++;
+    if(Step==1)return "Lobby";
+    if(Step==8)return "InProgress";
+    if(Step>=9){Owner.Stop=true;return "EndOfGame";}
+    return "ChampSelect";
+   }
+   if(path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22}]}");
+   if(path.EndsWith("/summoners/22"))return Read("{'summonerId':22,'gameName':'Demo','tagLine':'EUW'}");
+   if(path.EndsWith("gameflow/v1/session"))return Read("{}");
+   if(path.EndsWith("pickable-champion-ids"))return new object[]{350};
+   if(path.Contains("team-builder")&&path.Contains("bannable")){Alternative++;return Empty?null:new object[]{89};}
+   if(path==Engine.Session){
+    var s=Read("{'gameId':77,'localPlayerCellId':2,'myTeam':[{'cellId':2,'assignedPosition':'utility'},{'cellId':3}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':11,'type':'ban','actorCellId':2,'isInProgress':true}]]}");
+    var a=Engine.Actions(s)[0];
+    if(Protected)s.Rows("myTeam").Last()["championPickIntent"]=89;
+    if(Manual)a["championId"]=55;
+    if(Selected>0){a["championId"]=89;s.Rows("myTeam").First()["championId"]=89;}
+    if(Complete>0)a["completed"]=true;
+    return s;
+   }
+   if(path.EndsWith("actions/11")&&method=="PATCH"&&Read(body).N("championId")==89&&Read(body).B("completed"))Selected++;
+   if(path.EndsWith("actions/11/complete")&&method=="POST")Complete++;
+   return null;
+  }
+ }
+ static void BanTest(bool protect,bool empty,bool manual){
+  var mock=new DraftMock{Protected=protect,Empty=empty,Manual=manual};
+  var log=new List<string>();string latest="",last="";
+  var w=new Worker{Config=new Settings(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{latest=now;last=previous;}};
+  mock.Owner=w;w.Run();
+  Check(mock.Alternative==1,"alternate ban list");
+  if(protect||manual)Check(mock.Selected==0&&mock.Complete==0,"protect hover or manual selection");
+  else Check(mock.Selected==1&&mock.Complete==1&&log.Any(s=>s.Contains("Bestätigt · Ban · Leona")),"Leona selected, completed and verified, empty="+empty);
+  Check(last=="Demo#EUW"&&latest!="Demo#EUW","duo name retained after match only for display");
+ }
  static void PracticeRun(){
   var mock=new SoloClient();
   var log=new List<string>();
@@ -134,6 +176,7 @@ class Tests:IClient{
   string temp=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString(),"test.json");
   Window.TestFile(temp);
   PracticeRun();
+  BanTest(false,false,false);BanTest(false,true,false);BanTest(true,false,false);BanTest(false,false,true);
   Application.EnableVisualStyles();
   using(var f=new Window()){
    f.Show();Application.DoEvents();var controls=All(f).ToArray();
@@ -154,13 +197,25 @@ class Tests:IClient{
    Check(s.Accept&&s.Delay[0]==150,"save and reload");
    var worker=(Worker)typeof(Window).GetField("worker",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    worker.Connected=true;
+   Check(controls.OfType<PictureBox>().Count()==9,"all nine champion slots have portraits");
+   Check(controls.OfType<ComboBox>().Count(x=>x.DrawMode==DrawMode.OwnerDrawFixed)==9,"portrait dropdowns");
+   var icons=Environment.GetEnvironmentVariable("DUOLINK_TEST_ICONS");
+   if(!string.IsNullOrEmpty(icons)){
+    worker.Portrait("Yuumi",File.ReadAllBytes(Path.Combine(icons,"icon350.png")));
+    worker.Portrait("Leona",File.ReadAllBytes(Path.Combine(icons,"icon89.png")));
+    worker.Portrait("Janna",File.ReadAllBytes(Path.Combine(icons,"icon40.png")));
+    Application.DoEvents();
+    Check(controls.OfType<PictureBox>().Count(x=>x.Image!=null)==2,"selected champion portraits");
+   }
    worker.Roster(new[]{"Yuumi","Leona","Janna"});Application.DoEvents();
    var toggle=controls.OfType<Button>().Single(b=>b.Text=="Start");
    toggle.PerformClick();Application.DoEvents();
    Check(worker.Live&&toggle.Text=="Pause","start without dialog");
    Check(controls.OfType<Panel>().All(x=>x.Enabled)&&controls.OfType<ComboBox>().All(x=>x.Enabled),"panels and fields enabled in live mode");
    Check(controls.OfType<Label>().Where(x=>x.Visible).All(x=>x.Enabled),"labels enabled in live mode");
-   if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1")System.Threading.Thread.Sleep(2500);
+   if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
+    var box=controls.OfType<ComboBox>().First(x=>x.Text=="Yuumi");box.DroppedDown=true;Application.DoEvents();System.Threading.Thread.Sleep(2500);box.DroppedDown=false;
+   }
    ac.Checked=false;Check(worker.Config.Accept,"pending edits isolated");
    toggle.PerformClick();Check(!worker.Live&&toggle.Text=="Start","pause returns to Start");
    toggle.PerformClick();Check(worker.Live&&!worker.Config.Accept,"restart uses pending changes");

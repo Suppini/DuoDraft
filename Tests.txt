@@ -46,19 +46,34 @@
 46 OK mismatched hash blocked
 47 OK matching hash
 48 OK practice full cycle with confirmation
-49 OK Live offline returns without crash
-50 OK chat field only, no duo input
-51 OK timing panel
-52 OK auto accept off on first launch
-53 OK trim quotes
-54 OK save and reload
-55 OK start without dialog
-56 OK panels and fields enabled in live mode
-57 OK labels enabled in live mode
-58 OK pending edits isolated
-59 OK pause returns to Start
-60 OK restart uses pending changes
-61 OK replace existing settings
-62 OK tray restore
-63 OK tray pause
-64 OK tray exit
+49 OK alternate ban list
+50 OK Leona selected, completed and verified, empty=False
+51 OK duo name retained after match only for display
+52 OK alternate ban list
+53 OK Leona selected, completed and verified, empty=True
+54 OK duo name retained after match only for display
+55 OK alternate ban list
+56 OK protect hover or manual selection
+57 OK duo name retained after match only for display
+58 OK alternate ban list
+59 OK protect hover or manual selection
+60 OK duo name retained after match only for display
+61 OK Live offline returns without crash
+62 OK chat field only, no duo input
+63 OK timing panel
+64 OK auto accept off on first launch
+65 OK trim quotes
+66 OK save and reload
+67 OK all nine champion slots have portraits
+68 OK portrait dropdowns
+69 OK selected champion portraits
+70 OK start without dialog
+71 OK panels and fields enabled in live mode
+72 OK labels enabled in live mode
+73 OK pending edits isolated
+74 OK pause returns to Start
+75 OK restart uses pending changes
+76 OK replace existing settings
+77 OK tray restore
+78 OK tray pause
+79 OK tray exit

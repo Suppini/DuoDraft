@@ -1,4 +1,4 @@
-# DuoLink 1.0.1
+# DuoLink 1.0.2
 
 [**DuoLink.exe für Windows herunterladen**](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/DuoLink.exe)
 
@@ -9,6 +9,13 @@ Die einzelne EXE in einem beschreibbaren Ordner speichern und starten. Sie benö
 DuoLink vor der Warteschlange starten. Unter „Duo & Chat“ erscheint die erkannte Zweiergruppe. Die App ermittelt über die lokale League-Schnittstelle, welcher der zwei Spieler du bist, und merkt sich die Kennung der anderen Person im Arbeitsspeicher. Dein Duo braucht keine App. Eine Eingabe der Riot-ID oder ein Abgleich der Freundesliste ist nicht nötig.
 
 „Automatisch · nur mein Duo“ gilt für Anfragen zum Tausch von Rolle und Pickreihenfolge. Sobald eine andere Person mit dir in der Zweiergruppe ist, zählt deren Kennung. Fehlt im Draft eine eindeutige Zuordnung, bleibt die Anfrage manuell. Das gilt auch bei SoloQ und größeren Gruppen. Ausgehende Anfragen zielen unabhängig davon auf den ersten Pick des Teams.
+
+## Änderungen in 1.0.2
+
+- Die App lädt die Championporträts aus dem lokalen League-Client im Hintergrund. Sie erscheinen in den Listen sowie neben den ausgewählten Picks und Bans.
+- Unter „Duo & Chat“ stehen die aktuelle Zweiergruppe und das Duo des letzten Spiels dieser Sitzung. Die App fragt bei Bedarf den Anzeigenamen des bekannten Lobby-Partners ab. Die Anzeige des letzten Spiels hat keinen Einfluss auf Tauschanfragen.
+- Die Ban-Auswahl nutzt eine zweite Quelle, falls die erste Liste fehlt. Fehlen beide, prüft die App den Draft und überlässt die endgültige Prüfung dem Client. Bei reiner Vorauswahl folgt einmalig eine Bestätigung, sofern Ziel und Aktion weiterhin übereinstimmen. Team-Hover, belegte Champions und eine abweichende manuelle Ban-Auswahl bleiben geschützt.
+- „Gesendet“ zeigt den Versuch an. Erst „Bestätigt“ bedeutet, dass der Client die abgeschlossene Aktion zurückgemeldet hat. Wenn eine Bestätigung fehlt, bitte selbst prüfen.
 
 ## Bedienung
 

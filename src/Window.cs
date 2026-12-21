@@ -77,8 +77,40 @@ public partial class Window:Form {
   }
   Log(live?"Aktiv · Änderungen mit Pause und Start übernehmen":"Vorschau gespeichert");
  }
+ readonly Dictionary<string,Bitmap> faces=new Dictionary<string,Bitmap>(StringComparer.OrdinalIgnoreCase);
+ readonly Dictionary<ComboBox,PictureBox> previews=new Dictionary<ComboBox,PictureBox>();
+ void UpdatePreview(ComboBox b){
+  Bitmap image;faces.TryGetValue(b.Text.Trim(),out image);
+  previews[b].Image=image;
+ }
+ void SetPortrait(string name,byte[] bytes){
+  try{
+   Bitmap icon;
+   using(var ms=new MemoryStream(bytes))using(var img=Image.FromStream(ms))icon=new Bitmap(img,32,32);
+   Bitmap old;faces.TryGetValue(name,out old);faces[name]=icon;
+   foreach(var b in previews.Keys)if(String.Equals(name,b.Text.Trim(),StringComparison.OrdinalIgnoreCase))UpdatePreview(b);
+   if(old!=null)old.Dispose();
+  }catch(ArgumentException){}
+ }
+ void WithPortrait(ComboBox b){
+  var box=Add(b.Parent,new PictureBox(),b.Left,b.Top,27,27);
+  box.SizeMode=PictureBoxSizeMode.Zoom;previews[b]=box;
+  b.Left+=32;b.Width-=32;b.DropDownWidth=Math.Max(218,b.Width);
+  b.DrawMode=DrawMode.OwnerDrawFixed;b.ItemHeight=28;
+  b.MaxDropDownItems=10;b.DropDownHeight=282;
+  b.TextChanged+=(o,a)=>UpdatePreview(b);
+  b.DrawItem+=(o,a)=>{
+   if(a.Index<0||a.Index>=b.Items.Count)return;
+   string name=(string)b.Items[a.Index];
+   bool selected=(a.State&DrawItemState.Selected)!=0;
+   using(var brush=new SolidBrush(selected?Color.FromArgb(78,66,119):Bg))a.Graphics.FillRectangle(brush,a.Bounds);
+   Bitmap image;int h=Math.Min(24,a.Bounds.Height-2);
+   if(h>0&&faces.TryGetValue(name,out image))a.Graphics.DrawImage(image,a.Bounds.X+3,a.Bounds.Y+(a.Bounds.Height-h)/2,h,h);
+   TextRenderer.DrawText(a.Graphics,name,b.Font,new Rectangle(a.Bounds.X+34,a.Bounds.Y,a.Bounds.Width-35,a.Bounds.Height),Ink,TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.SingleLine);
+  };
+ }
  public Window(){
-  Text="DuoLink 1.0.1";Font=new Font("Segoe UI",10);BackColor=Bg;ForeColor=Ink;
+  Text="DuoLink 1.0.2";Font=new Font("Segoe UI",10);BackColor=Bg;ForeColor=Ink;
   AutoScaleMode=AutoScaleMode.None;ClientSize=new Size(740,650);FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
   LabelAt(this,"DuoLink",23,10,199,41,Mint,21,true);
@@ -123,10 +155,11 @@ public partial class Window:Form {
   Btn(options,"Auswählen",553,247,140,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
   flags[4]=Add(options,new CheckBox(),5,302,685,30," Beim Minimieren im Infobereich neben der Uhr weiterlaufen");
   LabelAt(options,"Doppelklick aufs Symbol öffnet das Fenster. X beendet DuoLink.",5,336,685,30,Muted,9);
-  LabelAt(extra,"Dein Duo",4,0,490,28,Mint,11,true);
-  duoStatus=LabelAt(extra,"Warte auf die League-Lobby …",4,31,335,33,Ink);
-  LabelAt(extra,"Erkennung vor dem Draft in der Zweiergruppe",344,31,350,33,Muted,9);
-  worker.Duo=value=>Ui(()=>duoStatus.Text=value);
+  LabelAt(extra,"Aktuelles Duo",4,0,320,26,Mint,11,true);
+  LabelAt(extra,"Letztes Spiel",354,0,329,26,Lilac,11,true);
+  duoStatus=LabelAt(extra,"Warte auf die League-Lobby …",4,28,338,34,Ink);
+  var previous=LabelAt(extra,"Noch kein Duo in dieser Sitzung",354,28,335,34,Ink);
+  worker.Duo=(value,last)=>Ui(()=>{duoStatus.Text=value;previous.Text=last;});
   LabelAt(extra,"Zweitrolle und Picks",4,75,400,27,Lilac,11,true);
   secondary=List(extra,4,109,138,new[]{"Aus","Support","Bot","Mid","Top","Jungle"},initial.Secondary==""?0:Math.Max(0,Array.IndexOf(roles,initial.Secondary)+1));
   for(int i=0;i<3;i++){
@@ -149,6 +182,9 @@ public partial class Window:Form {
   tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Pause",(o,e)=>{Pause();Log("Über Tray pausiert");}),new MenuItem("Beenden",(o,e)=>Close())});
   tray.DoubleClick+=(o,e)=>OpenWindow();tray.Visible=true;
   Resize+=(o,e)=>{if(WindowState==FormWindowState.Minimized&&flags[4].Checked)Hide();};
+  foreach(var b in champs.Concat(backups))WithPortrait(b);
+  worker.Portrait=(name,data)=>Ui(()=>SetPortrait(name,data));
+  FormClosed+=(o,e)=>{foreach(var img in faces.Values)img.Dispose();faces.Clear();};
   FormClosing+=(o,e)=>{worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
   worker.Status=s=>Ui(()=>status.Text=s);

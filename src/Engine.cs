@@ -63,6 +63,9 @@ public class Client : IClient {
   try{
    using(var res=(HttpWebResponse)req.GetResponse()){
     if((int)res.StatusCode>=300)throw new IOException();
+    if(path.StartsWith("/lol-game-data/assets/v1/champion-icons/")){
+     using(var buffer=new MemoryStream()){res.GetResponseStream().CopyTo(buffer);return buffer.ToArray();}
+    }
     var text=new StreamReader(res.GetResponseStream()).ReadToEnd();
     return text.Length==0?null:new JavaScriptSerializer().DeserializeObject(text);
    }
@@ -91,11 +94,12 @@ public class Job {
 public partial class Engine {
  public const string Session="/lol-champ-select/v1/session",Ready="/lol-matchmaking/v1/ready-check";
  public Dictionary<string,int> Names=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+ public bool MissingBanList;
  public HashSet<int> Picks=new HashSet<int>(), Bans=new HashSet<int>();
  public HashSet<string> Done=new HashSet<string>();
  Dictionary<string,long> since=new Dictionary<string,long>();
  public string Game=null;
- public void Reset(){Done.Clear();since.Clear();Picks.Clear();Bans.Clear();Game=null;}
+ public void Reset(){Done.Clear();since.Clear();Picks.Clear();Bans.Clear();MissingBanList=false;Game=null;}
  public bool Due(Job j,long now,int delay){
   if(j==null||Done.Contains(j.Key))return false;
   if(!since.ContainsKey(j.Key))since[j.Key]=now;
@@ -139,7 +143,7 @@ public partial class Engine {
  }
  public IEnumerable<Job> Plan(D s,Settings c){
   var phase=(s["timer"] as D).S("phase");
-  if(phase!="PLANNING"&&phase!="BAN_PICK")yield break;
+  if(phase!="PLANNING"&&phase!="BAN_PICK"&&phase!="BAN")yield break;
   var me=s.N("localPlayerCellId");var team=s.Rows("myTeam").ToArray();
   var own=team.FirstOrDefault(t=>t.N("cellId")==me);
   if(me<0||own==null)yield break;
@@ -148,16 +152,19 @@ public partial class Engine {
   var used=new HashSet<int>(acts.Where(a=>a.B("completed")).Select(a=>a.N("championId")));
   foreach(var t in team)if(t!=own)used.Add(t.N("championId"));
   var protect=new HashSet<int>(team.Select(t=>t.N("championPickIntent")).Concat(c.Picks.Concat(c.OtherPicks).Select(Lookup)));
+  foreach(var t in team.Where(x=>x!=own))protect.Add(t.N("championId"));
+  foreach(var t in acts.Where(x=>x.S("type")=="pick"&&team.Any(m=>m.N("cellId")==x.N("actorCellId"))))protect.Add(t.N("championId"));
   foreach(var a in acts){
    if(!roleOk||a.N("actorCellId")!=me||a.B("completed")||a.N("id")<0)continue;
    bool hover=phase=="PLANNING"&&!(Practice&&a.B("isInProgress")),ban=a.S("type")=="ban";
-   if(!ban&&a.S("type")!="pick")continue;
+   if(!ban&&(phase=="BAN"||a.S("type")!="pick"))continue;
    if(hover?(ban||!c.Hover||a.N("championId")>0):(!a.B("isInProgress")||!(ban?c.Ban:c.Pick)))continue;
    var pool=ban?Bans:Picks;
    var name=(ban?c.Bans:c.Picks).FirstOrDefault(n=>{
-    int i=Lookup(n);return i>0&&(pool.Contains(i)||(Practice&&!ban&&pool.Count==0))&&!used.Contains(i)&&(!ban||!protect.Contains(i));
+    int i=Lookup(n);return i>0&&(pool.Contains(i)||(ban&&MissingBanList)||(Practice&&!ban&&pool.Count==0))&&!used.Contains(i)&&(!ban||!protect.Contains(i));
    });
    if(name==null)continue;
+   if(ban&&a.N("championId")>0&&a.N("championId")!=Lookup(name))continue;
    int champ=Lookup(name),id=a.N("id");
    var kind=hover?"Hover":ban?"Ban":"Pick";
    yield return new Job(kind+id,kind+" · "+name,Session+"/actions/"+id,
