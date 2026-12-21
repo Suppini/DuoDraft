@@ -49,16 +49,16 @@ public class SuggestionPanel:Control {
  protected override void OnMouseMove(MouseEventArgs e){int i=TopRow+(e.Y-2)/Row;if(i>=0&&i<Names.Length&&i!=Selected){Selected=i;Invalidate();}}
  protected override void OnMouseDown(MouseEventArgs e){int i=TopRow+(e.Y-2)/Row;if(e.Button==MouseButtons.Left&&i>=0&&i<Names.Length)Choose(Names[i]);}
  protected override void OnPaint(PaintEventArgs a){
-  var g=a.Graphics;g.Clear(Color.FromArgb(25,27,43));
-  using(var border=new Pen(Color.FromArgb(112,98,158)))g.DrawRectangle(border,0,0,Width-1,Height-1);
-  if(Names.Length==0)TextRenderer.DrawText(g,"Keine Treffer",Font,new Point(11,10),Color.Lavender);
+  var g=a.Graphics;g.Clear(BackColor);
+  using(var border=new Pen(ForeColor))g.DrawRectangle(border,0,0,Width-1,Height-1);
+  if(Names.Length==0)TextRenderer.DrawText(g,"Keine Treffer",Font,new Point(11,10),Window.Contrast(BackColor));
   for(int i=TopRow;i<Math.Min(Names.Length,TopRow+6);i++){
    int y=(i-TopRow)*Row+2;
-   if(i==Selected)using(var b=new SolidBrush(Color.FromArgb(73,61,114)))g.FillRectangle(b,2,y,Width-4,Row);
+   if(i==Selected)using(var b=new SolidBrush(ForeColor))g.FillRectangle(b,2,y,Width-4,Row);
    var icon=Face(Names[i]);
    if(icon!=null)g.DrawImage(icon,8,y+3,28,28);
    else TextRenderer.DrawText(g,Names[i].Substring(0,1),Font,new Point(14,y+8),Color.MediumAquamarine);
-   TextRenderer.DrawText(g,Names[i],Font,new Rectangle(43,y,Width-50,Row),Color.White,TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+   TextRenderer.DrawText(g,Names[i],Font,new Rectangle(43,y,Width-50,Row),Window.Contrast(i==Selected?ForeColor:BackColor),TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
   }
   if(Names.Length>6)g.FillRectangle(Brushes.MediumAquamarine,Width-5,2+TopRow*(Height-4)/Names.Length,3,Math.Max(6,6*(Height-4)/Names.Length));
  }
@@ -79,7 +79,7 @@ public partial class Window {
   previews[b].Image=img;previews[b].Invalidate();
   hints[b].Visible=b.Text.Length==0&&!b.Focused;
   clears[b].Text=b.Text==""?"+":"×";
-  clears[b].ForeColor=b.Text==""?Mint:Muted;
+  clears[b].ForeColor=Readable(b.Text==""?Mint:Muted,Bg);
  }
  void Put(TextBox b,string value){
   writing=true;values[b]=value;b.Text=value;writing=false;UpdatePreview(b);
@@ -96,7 +96,7 @@ public partial class Window {
     Log("Schon ausgewählt · "+value);value=values[b];
    }
   }
-  Put(b,value);b.SelectAll();
+  Put(b,value);b.SelectAll();AutoSave();
  }
  void OpenSearch(TextBox b,bool all){
   if(editing!=null&&editing!=b)FinishSearch();
@@ -108,7 +108,7 @@ public partial class Window {
   if(popup.Bottom>ClientSize.Height-4)popup.Top=pos.Y-popup.Height-4;
   popup.Show();popup.BringToFront();
  }
- static readonly Color Field=Color.FromArgb(50,53,76),FocusField=Color.FromArgb(163,138,237);
+ Color Field=Color.FromArgb(50,53,76),FocusField=Color.FromArgb(163,138,237);
  TextBox Champion(Control parent,int x,int y,int width,string name){
   var shell=Add(parent,new Panel(),x,y,width,32);shell.BackColor=Field;
   var bg=Add(shell,new Panel(),1,1,width-2,30);bg.BackColor=Bg;
@@ -125,7 +125,7 @@ public partial class Window {
   Action open=()=>{b.Focus();b.SelectAll();OpenSearch(b,true);};
   hint.Click+=(o,e)=>open();
   icon.Click+=(o,e)=>open();bg.Click+=(o,e)=>open();
-  clear.Click+=(o,e)=>{if(b.Text==""){open();return;}FinishSearch(null,true);Put(b,"");};
+  clear.Click+=(o,e)=>{if(b.Text==""){open();return;}FinishSearch(null,true);Put(b,"");AutoSave();};
   b.Enter+=(o,e)=>{hint.Hide();if(!loading&&Visible){b.SelectAll();OpenSearch(b,true);}};
   b.MouseDown+=(o,e)=>{hint.Hide();if(!popup.Visible)OpenSearch(b,true);};
   b.MouseUp+=(o,e)=>{if(b.Text==values[b]&&b.SelectionLength==0)b.SelectAll();};

@@ -43,7 +43,7 @@ public class Worker {
  public void Pause(){Live=false;Paused();}
  void Send(Job job,Settings c,int i,long now,bool live){
   if(Config!=c||live!=Live||Stop||!e.Due(job,now,i<0?0:c.Delay[i]))return;
-  if(!live){Log("Vorschau · "+job.Label);return;}
+  if(!live)return;
   try{
    if(!Live||Stop||Config!=c)return;
    client.Call(job.Path,job.Id>=0||job.Key=="spells"?"PATCH":"POST",job.Body);
@@ -164,7 +164,7 @@ public class Worker {
         e.Practice=Engine.IsPractice(lobby.Obj("gameConfig"));
        }
        if(e.Practice)Log("Practice Tool · Rollenfilter aus");
-       if(c.AcceptFriends&&!e.Practice)Log(e.HasPartner?"Duo · "+e.PartnerName:"Kein Duo erkannt · Swaps manuell");
+       if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Duo · "+e.PartnerName:"Kein Duo erkannt · Swaps manuell");
       }
       Verify(s,now);
       var timer=s.Obj("timer").S("phase");
@@ -172,7 +172,7 @@ public class Worker {
       var profile=c.Profile(own.S("assignedPosition"),e.Practice);
       bool roleOk=e.Practice||profile.Role==""||profile.Role==own.S("assignedPosition");
       if(!roleOk)Status("Pick/Ban pausiert · Rolle: "+(own.S("assignedPosition")==""?"keine":own.S("assignedPosition")));
-      if(c.AcceptFriends&&!e.Practice){
+      if((c.AcceptFriends||c.Policy==3)&&!e.Practice){
 
        var incoming=e.Incoming(s,c).FirstOrDefault();
        if(incoming!=null){Send(incoming,c,-1,now,live);}
@@ -202,7 +202,7 @@ public class Worker {
    }catch(Exception ex){
     Phase="";Connected=false;client=null;e.Party(null);ShowDuo();
     if(Live){Pause();Log("Verbindung verloren · Live pausiert");}
-    Status(reason+" · "+Problem(ex));Thread.Sleep(1800);
+    Status(ex is FileNotFoundException||ex is DirectoryNotFoundException?"League offline · Ordner prüfen":reason+" · "+Problem(ex));Thread.Sleep(1800);
    }
   }
  }

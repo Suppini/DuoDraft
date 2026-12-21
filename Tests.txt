@@ -47,56 +47,84 @@
 47 OK matching hash
 48 OK base champion wins over variant
 49 OK base champion regardless of order
-50 OK 16.24 champion catalog
-51 OK search yummi
-52 OK search aatrx
-53 OK search leona
-54 OK search loena
-55 OK search kaisa
-56 OK search cho gath
-57 OK search janan
-58 OK exclude existing picks
-59 OK update installation guard
-60 OK practice full cycle with confirmation
-61 OK alternate ban list
-62 OK Leona selected, completed and verified, empty=False
-63 OK duo name retained after match only for display
-64 OK alternate ban list
-65 OK Leona selected, completed and verified, empty=True
-66 OK duo name retained after match only for display
-67 OK alternate ban list
-68 OK protect hover or manual selection
-69 OK duo name retained after match only for display
-70 OK alternate ban list
-71 OK protect hover or manual selection
-72 OK duo name retained after match only for display
-73 OK Live offline returns without crash
-74 OK chat field only, no duo input
-75 OK timing panel
-76 OK auto accept off on first launch
-77 OK trim quotes
-78 OK save and reload
-79 OK all nine champion slots have portraits
-80 OK custom search boxes
-81 OK selected champion portraits
-82 OK start without dialog
-83 OK panels and fields enabled in live mode
-84 OK labels enabled in live mode
-85 OK suggestions open on focus and exclude bans
-86 OK live search with typo
-87 OK confirmation canonicalizes spelling
-88 OK typed duplicate rejected
-89 OK no install button when current
-90 OK periodic update option
-91 OK bad manifest ignored
-92 OK manual install offered in live mode
-93 OK no update in draft
-94 OK select suggestion by click
-95 OK clear backup
-96 OK pending edits isolated
-97 OK pause returns to Start
-98 OK restart uses pending changes
-99 OK replace existing settings
-100 OK tray restore
-101 OK tray pause
-102 OK tray exit
+50 OK search yummi
+51 OK search aatrx
+52 OK search leona
+53 OK search loena
+54 OK search kaisa
+55 OK search cho gath
+56 OK search janan
+57 OK exclude existing picks
+58 OK update installation guard
+59 OK decline non-duo role and order
+60 OK strict accepts duo champion
+61 OK legacy policy never trades champions
+62 OK decline all
+63 OK unknown duo leaves decisions manual
+64 OK missing sender identity remains manual
+65 OK practice full cycle with confirmation
+66 OK alternate ban list
+67 OK Leona selected, completed and verified, empty=False
+68 OK duo name retained after match only for display
+69 OK alternate ban list
+70 OK Leona selected, completed and verified, empty=True
+71 OK duo name retained after match only for display
+72 OK alternate ban list
+73 OK protect hover or manual selection
+74 OK duo name retained after match only for display
+75 OK alternate ban list
+76 OK protect hover or manual selection
+77 OK duo name retained after match only for display
+78 OK Live offline returns without crash
+79 OK chat field only, no duo input
+80 OK D exhaust F heal autosaved
+81 OK reverse D and F
+82 OK D exhaust F flash
+83 OK timing panel
+84 OK auto accept off on first launch
+85 OK trim quotes
+86 OK save and reload
+87 OK all nine champion slots have portraits
+88 OK custom search boxes
+89 OK start without dialog
+90 OK panels and fields enabled in live mode
+91 OK labels enabled in live mode
+92 OK suggestions open on focus and exclude bans
+93 OK live search with typo
+94 OK confirmation canonicalizes spelling
+95 OK typed duplicate rejected
+96 OK no install button when current
+97 OK periodic update option
+98 OK bad manifest ignored
+99 OK manual install offered in live mode
+100 OK no update in draft
+101 OK select suggestion by click
+102 OK clear backup
+103 OK pending edits isolated
+104 OK pause returns to Start
+105 OK restart uses pending changes
+106 OK create and prevent duplicate names
+107 OK blank profile accept only
+108 OK rename profile
+109 OK no pick or ban required
+110 OK switch pauses and loads top
+111 OK support restores selection
+112 OK theme Klassisch
+113 OK theme Spirit Blossom
+114 OK theme Black Rose
+115 OK theme Wintersegen
+116 OK theme Elderwood
+117 OK custom hex saved
+118 OK ignore invalid hex
+119 OK slider sync
+120 OK restart retains custom profiles
+121 OK restart retains custom theme
+122 OK offline search yu shows both champions
+123 OK offline search yuu
+124 OK 173 offline icons minus occupied ban
+125 OK all nine spell images
+126 OK embedded spell icons
+127 OK replace existing settings
+128 OK tray restore
+129 OK tray pause
+130 OK tray exit

@@ -127,15 +127,20 @@ public partial class Engine {
   rules=rules??new Settings();
   var active=new HashSet<string>();
   var results=new List<Job>();
-  foreach(string type in new[]{"pickOrderSwaps","positionSwaps"}){
+  foreach(string type in new[]{"pickOrderSwaps","positionSwaps","trades"}){
    foreach(var sw in s.Rows(type)){
     if(sw.S("state")!="RECEIVED"||sw.N("id")<0||sw.N("cellId")<0||sw.N("cellId")==s.N("localPlayerCellId"))continue;
     var from=s.Rows("myTeam").Where(t=>t.N("cellId")==sw.N("cellId")).ToArray();
-    if(from.Length!=1||!Trusted(from[0],rules)||s.Rows("myTeam").Count(x=>Matches(x))!=1)continue;
-    bool pick=type=="pickOrderSwaps";
+    if(from.Length!=1)continue;
+    bool rejectAll=rules.Policy==3;
+    if(!rejectAll&&(!rules.AcceptFriends||s.Rows("myTeam").Count(x=>Matches(x))!=1))continue;
+    bool accept=!rejectAll&&Trusted(from[0],rules);
+    if(type=="trades"&&rules.Policy<2)continue;
+    if(!accept&&!rejectAll&&(rules.Policy!=2||!(Partner!=""&&FriendId(from[0])!=""||partnerSid!=""&&Sid(from[0])!="")))continue;
+    string route=type=="trades"?"trades":type=="pickOrderSwaps"?"pick-order-swaps":"position-swaps";
     string k="incoming/"+type+"/"+sw.N("id")+"/"+sw.N("cellId");
     active.Add(k);
-    results.Add(new Job(k,(pick?"Pickplatz":"Rolle")+" · Duo annehmen",Session+(pick?"/pick-order-swaps/":"/position-swaps/")+sw.N("id")+"/accept"));
+    results.Add(new Job(k,(type=="trades"?"Champion":type=="pickOrderSwaps"?"Pickplatz":"Rolle")+(accept?" · Duo annehmen":" · ablehnen"),Session+"/"+route+"/"+sw.N("id")+(accept?"/accept":"/decline")));
    }
   }
   Done.RemoveWhere(k=>k.StartsWith("incoming/")&&!active.Contains(k));

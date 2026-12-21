@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.1.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
 public static class Updates {
- public const string Current="1.1.0";
+ public const string Current="1.2.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -77,7 +77,7 @@ public static class Updates {
    SwapFile(app,Helper,backup);
    try{Process.Start(new ProcessStartInfo(app){UseShellExecute=false});}
    catch{File.Copy(backup,app,true);throw;}
-  }catch{MessageBox.Show("Update fehlgeschlagen. DuoLink erneut öffnen. Die Sicherung liegt unter %LOCALAPPDATA%\\DuoLink\\updates.");}
+  }catch{MessageBox.Show("Update fehlgeschlagen. App erneut öffnen. Die Sicherung liegt unter %LOCALAPPDATA%\\DuoLink\\updates.");}
   return true;
  }
 }
@@ -90,7 +90,7 @@ public partial class Window {
  D available;
  string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
-  var bar=Add(this,new Panel(),22,504,696,46);bar.BackColor=Card;
+  var bar=Add(this,new Panel(),22,541,696,46);bar.BackColor=Card;
   autoCheck=Add(bar,new CheckBox(),10,6,167,34," Check for updates");
   autoCheck.Checked=!File.Exists(preference);
   updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",183,6,234,34,Muted,9);
@@ -119,7 +119,7 @@ public partial class Window {
   updateState.Text=newer?"v"+Updates.Current+" → "+v:"v"+Updates.Current+" · aktuell um "+DateTime.Now.ToString("HH:mm");
   updateState.ForeColor=newer?Mint:Muted;
   update.Left=newer?421:550;update.Width=newer?121:136;
-  installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Bg;
+  installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);
  }
  void CheckUpdate(bool automatic){
   if(checking||installing||automatic&&!autoCheck.Checked)return;
@@ -140,7 +140,7 @@ public partial class Window {
   if(DraftBusy(worker.Phase)){Log("Installation nach Matchannahme und Draft möglich.");return;}
   FinishSearch();
   var m=available;
-  installing=true;start.Enabled=save.Enabled=false;installButton.Text="Lädt …";
+  installing=true;start.Enabled=false;installButton.Text="Lädt …";
   new Thread(()=>{
    byte[] data=null;
    try{data=Updates.Read("DuoLink.exe");}catch{}
@@ -148,9 +148,9 @@ public partial class Window {
     try{
      if(DraftBusy(worker.Phase)){Log("Draft begonnen · Installation verschoben.");return;}
      if(data==null||!Updates.Valid(data,m.S("sha256"))){Log("Download oder Prüfsumme fehlerhaft · erneut prüfen.");return;}
-     FinishSearch();Snapshot().Save(file);Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
+     FinishSearch();Persist(Snapshot());Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
     }catch{Log("Update fehlgeschlagen · Schreibrechte und Verbindung prüfen.");}
-    finally{if(!IsDisposed){installing=false;start.Enabled=save.Enabled=true;installButton.Text="Update now";}}
+    finally{if(!IsDisposed){installing=false;start.Enabled=true;installButton.Text="Update now";}}
    });
   }){IsBackground=true}.Start();
  }

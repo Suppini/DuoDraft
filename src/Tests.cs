@@ -191,6 +191,18 @@ class Tests:IClient{
   }
   Check(!Finder.Find(list,"",new[]{"yuumi","Leona"}).Contains("Yuumi"),"exclude existing picks");
   Check(Window.DraftBusy("ChampSelect")&&Window.DraftBusy("ReadyCheck")&&!Window.DraftBusy("InProgress"),"update installation guard");
+  var strict=new Settings{Policy=2};
+  var trades=Read(@"{'localPlayerCellId':2,'myTeam':[{'cellId':1,'puuid':'friend-1234567'},{'cellId':3,'puuid':'other-12345678'}],
+    'trades':[{'id':11,'cellId':1,'state':'RECEIVED'}],'positionSwaps':[{'id':12,'cellId':3,'state':'RECEIVED'}],
+    'pickOrderSwaps':[{'id':13,'cellId':3,'state':'RECEIVED'}]}");
+  var testDuo=new Engine{Partner="friend-1234567"};
+  Check(testDuo.Incoming(trades,strict).Count(x=>x.Path.EndsWith("/decline"))==2,"decline non-duo role and order");
+  Check(testDuo.Incoming(trades,strict).Any(x=>x.Path.EndsWith("trades/11/accept")),"strict accepts duo champion");
+  Check(!testDuo.Incoming(trades,new Settings()).Any(),"legacy policy never trades champions");
+  Check(new Engine().Incoming(trades,new Settings{Policy=3}).Count(x=>x.Path.EndsWith("/decline"))==3,"decline all");
+  Check(!new Engine().Incoming(trades,strict).Any(),"unknown duo leaves decisions manual");
+  trades.Rows("myTeam").Last().Remove("puuid");
+  Check(testDuo.Incoming(trades,strict).Count()==1,"missing sender identity remains manual");
   PracticeRun();
   BanTest(false,false,false);BanTest(false,true,false);BanTest(true,false,false);BanTest(false,false,true);
   Application.EnableVisualStyles();
@@ -202,12 +214,18 @@ class Tests:IClient{
    controls.OfType<Button>().Single(b=>b.Text.StartsWith("Duo")).PerformClick();Application.DoEvents();
    Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==1,"chat field only, no duo input");
 
+   var spells=controls.OfType<ComboBox>().Where(x=>x.DrawMode==DrawMode.OwnerDrawFixed).OrderBy(x=>x.Left).ToArray();
+   spells[0].SelectedItem="Exhaust";spells[1].SelectedItem="Heal";
+   Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==7,"D exhaust F heal autosaved");
+   controls.OfType<Button>().Single(x=>x.Text=="⇄").PerformClick();
+   Check(Settings.Load(temp).Spell1==7&&Settings.Load(temp).Spell2==3,"reverse D and F");
+   spells[0].SelectedItem="Exhaust";spells[1].SelectedItem="Flash";
+   Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==4,"D exhaust F flash");
    var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Settings"));
    button.PerformClick();Application.DoEvents();
-   var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Length==5&&ts.All(x=>x.Visible),"timing panel");
-   ts[0].Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
-   var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Match automatisch"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
-   controls.OfType<Button>().First(b=>b.Text.StartsWith("Vorschau")).PerformClick();
+   var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Count(x=>x.Visible)==5,"timing panel");
+   ts.First(x=>x.Visible).Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
+   var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
    var s=Settings.Load(temp);
    Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
    Check(s.Accept&&s.Delay[0]==150,"save and reload");
@@ -246,7 +264,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.1.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.2.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -265,10 +283,39 @@ class Tests:IClient{
    toggle.PerformClick();Check(!worker.Live&&toggle.Text=="Start","pause returns to Start");
    toggle.PerformClick();Check(worker.Live&&!worker.Config.Accept,"restart uses pending changes");
    toggle.PerformClick();
+   Check(f.SetName("Only",true)&&!f.SetName("only",true),"create and prevent duplicate names");
+   Check(Settings.Load(temp).Accept&&Settings.Load(temp).Picks.All(x=>x=="")&&!Settings.Load(temp).AcceptFriends,"blank profile accept only");
+   Check(f.SetName("Yuumi only",false),"rename profile");
+   toggle.PerformClick();Check(worker.Live,"no pick or ban required");
+   controls.OfType<Button>().Single(x=>x.Text=="Top").PerformClick();
+   Check(!worker.Live&&Settings.Load(temp).Role=="top","switch pauses and loads top");
+   controls.OfType<Button>().Single(x=>x.Text=="Support").PerformClick();
+   Check(Settings.Load(temp).Picks[0]=="Yuumi"&&Settings.Load(temp).Spell2==4,"support restores selection");
+   controls.OfType<Button>().Single(x=>x.Text=="Design").PerformClick();
+   var scheme=controls.OfType<ComboBox>().Single(x=>x.Items.Contains("Black Rose"));
+   for(int j=0;j<5;j++){scheme.SelectedIndex=j;Check(Settings.Load(temp).Theme==j,"theme "+scheme.Text);}
+   var hex=controls.OfType<TextBox>().Single(x=>x.MaxLength==7);
+   hex.Text="#123ABC";Check(Settings.Load(temp).Custom[2]=="#123ABC","custom hex saved");
+   hex.Text="#ZZ0000";Check(Settings.Load(temp).Custom[2]=="#123ABC","ignore invalid hex");
+   controls.OfType<TrackBar>().First(x=>x.Maximum==255).Value=255;
+   Check(Settings.Load(temp).Custom[2]=="#FF3ABC","slider sync");
+   using(var restored=new Window()){
+    restored.Show();Application.DoEvents();
+    Check(All(restored).OfType<ComboBox>().Any(x=>x.Items.Contains("Yuumi only")),"restart retains custom profiles");
+    Check(All(restored).OfType<TextBox>().Any(x=>x.Text=="#FF3ABC"),"restart retains custom theme");
+    var first=All(restored).OfType<TextBox>().First(x=>x.Text=="Yuumi");first.Focus();first.Text="yu";Application.DoEvents();
+    var found=All(restored).OfType<SuggestionPanel>().Single();
+    Check(found.Names.Contains("Yuumi")&&found.Names.Contains("Yunara"),"offline search yu shows both champions");
+    first.Text="yuu";Check(found.Names.First()=="Yuumi","offline search yuu");
+    first.Text="";Check(found.Names.Length==172&&found.Names.All(n=>found.Face(n)!=null),"173 offline icons minus occupied ban");
+    Check(Engine.SpellNames.Skip(1).All(n=>found.Face(n)!=null),"all nine spell images");
+    Check(All(restored).OfType<SuggestionPanel>().Single().Face("Exhaust")!=null,"embedded spell icons");
+    restored.Close();
+   }
    s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
    var tray=(NotifyIcon)typeof(Window).GetField("tray",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    f.Hide();tray.ContextMenu.MenuItems[0].PerformClick();Application.DoEvents();Check(f.Visible&&tray.Visible,"tray restore");
-   tray.ContextMenu.MenuItems[1].PerformClick();Check(tray.Text.Contains("Vorschau"),"tray pause");
+   tray.ContextMenu.MenuItems[1].PerformClick();Check(tray.Text.Contains("Pausiert"),"tray pause");
    tray.ContextMenu.MenuItems[2].PerformClick();Check(f.IsDisposed,"tray exit");
   }
  }

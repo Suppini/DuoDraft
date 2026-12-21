@@ -1,8 +1,29 @@
-# DuoLink – Versionsverlauf
+# Suppinis Auto Accept Tool (vormals DuoLink) – Versionsverlauf
 
 Die Windows-App wird über den Branch `duolink` verteilt. Die Links führen zum jeweiligen historischen Stand. Die Tests liefen lokal mit simulierten Client-Daten. Sie ersetzen keinen Live-Test unter Windows.
 
 [Zur aktuellen Version und Bedienung](README.md)
+
+## 1.2.0 · 21. Dezember 2026
+
+[Quellcode](src/) · [130 lokale Prüfungen](Tests.txt) · [Version und SHA-256](dist/version.json)
+
+### Neu
+
+- Fünf Rollenprofile und frei benennbare eigene Profile. Ein neues eigenes Profil startet mit Auto-Accept ohne Draft-Aktionen.
+- 173 Offline-Porträts und neun Zauberbilder in der EXE. Zauberplätze D und F mit Tauschknopf.
+- Eigener Reiter „Design“ mit Klassisch, Spirit Blossom, Black Rose, Wintersegen und Elderwood. Persönliche Palette mit Hex-Feld, RGB-Reglern, Farbansicht und automatischer Kontrastanpassung.
+- „Duo annehmen · Rest ablehnen“ und „Alle ablehnen“ für Rollen-, Pickplatz- und Championanfragen. Bei der Duo-Ausnahme bleiben unklare Zuordnungen manuell.
+
+### Geändert und behoben
+
+- DuoLink heißt jetzt Suppinis Auto Accept Tool. Der alte Updatepfad funktioniert weiter. Die aktuelle Konfiguration wird beim ersten Speichern in das passende Profil übernommen.
+- Die Championsuche funktioniert direkt nach dem Öffnen auch ohne League. Leere Listen verhindern den Start anderer Funktionen nicht mehr.
+- Bestätigte Änderungen werden automatisch gespeichert. Neue Aktionen gelten nach Pause und erneutem Start. Profilwechsel pausieren die App.
+
+### Entfallen
+
+- Die Bezeichnung „Vorschau“, die simulierten Aktionen im Pausenprotokoll und „Vorschau speichern“ entfallen. Der Status zeigt jetzt „Pausiert“ oder „Aktiv“.
 
 ## 1.1.0 · 21. Dezember 2026
 
