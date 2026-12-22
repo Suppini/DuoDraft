@@ -34,7 +34,7 @@ class Tests:IClient{
  }
  class DraftMock:IClient {
   public Worker Owner;
-  public int Step,Selected,Complete,Alternative;
+  public int EndPosts;public int Step,Selected,Complete,Alternative;
   public bool Protected,Empty,Manual,Malphite;public int Hovered;
   public object Call(string path,string method="GET",string body=null){
    if(path.Contains("champion-summary"))return new object[]{Read("{'id':54,'name':'Malphite'}"),Read("{'id':89,'name':'Leona'}"),Read("{'id':350,'name':'Yuumi'}")};
@@ -42,10 +42,13 @@ class Tests:IClient{
     Step++;
     if(Step==1)return "Lobby";
     if(Step==8)return "InProgress";
-    if(Step>=9){Owner.Stop=true;return "EndOfGame";}
+    if(Step>=9){Owner.Stop=Step>=11;return "EndOfGame";}
     return "ChampSelect";
    }
    if(path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22}]}");
+   if(path.EndsWith("eog-stats-block"))return Read("{'gameId':77,'multiUserChatId':'result'}");
+   if(path.EndsWith("conversations"))return new object[]{Read("{'id':'result@post'}")};
+   if(method=="POST"&&path.Contains("result%40post")&&body.Contains("gg wp"))EndPosts++;
    if(path.EndsWith("/summoners/22"))return Read("{'summonerId':22,'gameName':'Demo','tagLine':'EUW'}");
    if(path.EndsWith("gameflow/v1/session"))return Read("{}");
    if(path.EndsWith("pickable-champion-ids"))return new object[]{350};
@@ -85,8 +88,9 @@ class Tests:IClient{
  static void BanModeTest(bool confirm){
   var mock=new DraftMock{Malphite=true};
   var log=new List<string>();
-  var w=new Worker{Config=new Settings{Ban=confirm,Bans=new[]{"Malphite","",""}},Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{}};
+  var w=new Worker{Config=new Settings{EndChat=true,EndMessage="gg wp",Ban=confirm,Bans=new[]{"Malphite","",""}},Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{}};
   mock.Owner=w;w.Run();
+  Check(mock.EndPosts==1,"one post-game message across repeated polls");
   Check(log.Any(x=>x.StartsWith("Ban-Phase")),"own active ban identified");
   if(confirm)Check(mock.Hovered==0&&mock.Selected==1&&mock.Complete==1&&log.Any(x=>x=="Bestätigt · Ban · Malphite"),"Malphite confirm plus verification");
   else Check(mock.Hovered==1&&mock.Selected==0&&mock.Complete==0&&log.Any(x=>x=="Bestätigt · Ban-Hover · Malphite"),"Malphite preselect only, no completion");
@@ -187,6 +191,16 @@ class Tests:IClient{
   Check(chat!=null&&chat.Path.Contains("draft")&&e.Due(chat,0,0)&&!e.Due(chat,1,0),"one draft message");
   Check(Engine.ChatJob(duo,session,rooms.Concat(rooms).ToArray())==null,"ambiguous room blocked");
   Check(Engine.ChatJob(duo,Read("{'chatDetails':{'multiUserChatId':'stale'}}"),rooms)==null,"wrong room blocked");
+  var stats=Read("{'gameId':77,'multiUserChatId':'match77'}");
+  var endRooms=new object[]{Read("{'id':'match77@post'}"),Read("{'id':'other@group'}")};
+  duo.EndMessage="gg!";
+  Check(Engine.EndChatJob(duo,"77",stats,endRooms)==null,"post-game default off");
+  duo.EndChat=true;
+  var end=Engine.EndChatJob(duo,"77",stats,endRooms);
+  Check(end!=null&&end.Body.Contains("gg!")&&end.Path.Contains("match77")&&e.Due(end,1,0)&&!e.Due(end,2,0),"one post-game message");
+  Check(Engine.EndChatJob(duo,"76",stats,endRooms)==null,"previous match blocked");
+  Check(Engine.EndChatJob(duo,"77",stats,rooms)==null,"unrelated chat blocked");
+  Check(Engine.EndChatJob(duo,"77",stats,endRooms.Concat(endRooms).ToArray())==null,"ambiguous post-game blocked");
   Check(!Updates.Valid(new byte[]{77,90,1},"000"),"mismatched hash blocked");
   byte[] testFile=File.ReadAllBytes(Application.ExecutablePath);
   using(var sha=System.Security.Cryptography.SHA256.Create())Check(Updates.Valid(testFile,BitConverter.ToString(sha.ComputeHash(testFile)).Replace("-","")),"matching hash");
@@ -236,6 +250,7 @@ class Tests:IClient{
   Application.EnableVisualStyles();
   using(var f=new Window()){
    f.Show();Application.DoEvents();var controls=All(f).ToArray();
+   var chooser=controls.OfType<ComboBox>().Single(x=>x.Name=="Language");Check(chooser.SelectedIndex==1,"default English");chooser.SelectedIndex=0;
    controls.OfType<TextBox>().First(b=>b.Text.Contains("League of Legends")).Text="  "+(char)34+"C:\\Riot Games\\League of Legends"+(char)34+"  ";
    controls.OfType<Button>().Single(b=>b.Text=="Start").PerformClick();
    Check(controls.OfType<ListBox>().Single().Items[0].ToString().Contains("Verbindung warten"),"Live offline returns without crash");
@@ -260,7 +275,7 @@ class Tests:IClient{
    button.PerformClick();Application.DoEvents();
    Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Check for updates")).Visible,"update preferences under settings");
    controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
-   Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==1,"chat page");
+   Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==2,"chat page");
    controls.OfType<Button>().Single(b=>b.Text=="Duo && Tausch").PerformClick();
    Check(controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"duo page");
    controls.OfType<Button>().Single(b=>b.Text=="Timing").PerformClick();
@@ -319,11 +334,15 @@ class Tests:IClient{
    Check(!install.Visible,"no install button when current");
    var languages=controls.OfType<ComboBox>().Single(x=>x.Name=="Language");
    Check(languages.Items.Count==7,"seven supported languages");
-   var message=controls.OfType<TextBox>().Single(x=>x.MaxLength==200);message.Text="Erste Wahl · тест 🐱";
+   var message=controls.OfType<TextBox>().Single(x=>x.Name=="DraftMessage");message.Text="Erste Wahl · тест 🐱";
+   var endText=controls.OfType<TextBox>().Single(x=>x.Name=="EndMessage");endText.Text="gg wp";
+   controls.OfType<CheckBox>().Single(x=>x.Text.Trim()=="Nach dem Spiel").Checked=true;
+   Check(Settings.Load(temp).EndChat&&Settings.Load(temp).EndMessage=="gg wp","save post-game message");
    var oldPolicy=Settings.Load(temp).Policy;
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    Check(controls.OfType<Button>().Any(b=>b.Text==new[]{"Versionsverlauf","Changelog","Sürüm geçmişi","Historique","Historial","История версий","Historia zmian"}[languageIndex])&&controls.OfType<Label>().Any(l=>l.Text.Contains(Updates.Current)&&l.Text!="Version "+Updates.Current),"localized release panel "+cfg.Language);
     Check(cfg.Language==Window.codes[languageIndex]&&cfg.Message==message.Text&&message.Text=="Erste Wahl · тест 🐱"&&cfg.Policy==oldPolicy&&worker.Live,"live language "+cfg.Language);
     Check(controls.OfType<Button>().Any(x=>x.Text==new[]{"Settings","Settings","Ayarlar","Paramètres","Ajustes","Настройки","Ustawienia"}[languageIndex]),"menu "+cfg.Language);
    }
@@ -333,7 +352,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.5.2"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.6.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -366,7 +385,7 @@ class Tests:IClient{
    var scheme=controls.OfType<ComboBox>().Single(x=>x.Items.Contains("Black Rose"));
    for(int j=0;j<5;j++){scheme.SelectedIndex=j;Check(Settings.Load(temp).Theme==j,"theme "+scheme.Text);}
    controls.OfType<Button>().Single(x=>x.Text=="Dark Mode").PerformClick();
-   Check(Settings.Load(temp).Theme==6&&f.BackColor.R==30,"dark mode palette");
+   Check(Settings.Load(temp).Theme==6&&f.BackColor.R==9,"dark mode palette");
    var input=controls.OfType<TextBox>().Single(x=>x.Name=="RGB0");
    input.Text="1234";Check(input.Text=="255"&&Settings.Load(temp).Custom[2].StartsWith("#FF"),"RGB cap and save");
    input.Text="-12";Check(input.Text=="0"&&Settings.Load(temp).Custom[2].StartsWith("#00"),"RGB minimum");

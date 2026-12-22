@@ -4,9 +4,19 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.6.0 · 22 December 2026
+
+[195 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
+
+- Added an optional post-game lobby message with its own switch and text per profile. Existing champion select messages are retained. Results must match the game and a single chat room. Post-game delivery has only been tested with simulated data.
+- Dark Mode now uses near-black backgrounds and neutral grey panels. Other palettes and saved custom colours are unchanged.
+- English is the default when no valid language is saved. Existing selections are respected.
+- Localised the release summary in seven languages and removed the language suffix from the changelog button. Full release notes remain in English.
+- Renamed the current duo heading to “Your duo”.
+
 ## 1.5.1 · 22 December 2026
 
-[179 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
+[179 local checks and release files](https://github.com/Suppini/DuoDraft/tree/f63b3622bef69c7cdd233dad35c53842acf4c32c)
 
 ### Changed
 

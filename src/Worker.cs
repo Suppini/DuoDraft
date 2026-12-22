@@ -53,7 +53,7 @@ public class Worker {
    client.Call(job.Path,job.Id>=0||job.Key=="spells"?"PATCH":"POST",job.Body);
    Log("Gesendet · "+job.Label);
    if(i==1||i==2)pending[job]=now;
-  }catch(Exception ex){if(i==2){Log("Ban abgelehnt · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");return;}if(job.Key=="chat"||job.Key=="spells"){Log(job.Label+" nicht bestätigt · "+Problem(ex)+" · manuell prüfen");return;}Log("Abgelehnt oder unterbrochen · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");Pause();}
+  }catch(Exception ex){if(i==2){Log("Ban abgelehnt · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");return;}if(job.Key=="chat"||job.Key=="endchat"||job.Key=="spells"){Log(job.Label+" nicht bestätigt · "+Problem(ex)+" · manuell prüfen");return;}Log("Abgelehnt oder unterbrochen · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");Pause();}
  }
  void Verify(D session,long now,Settings current){
   foreach(var j in pending.Keys.ToArray()){
@@ -110,6 +110,29 @@ public class Worker {
   if(ex is UnauthorizedAccessException)return "Zugriff auf League-Ordner verweigert";
   return ex.GetType().Name;
  }
+ string postMatch="";
+ bool played;
+ long nextRoomCheck,roomDeadline;
+ void PostGame(Settings c,string phase,long now,bool live){
+  if(phase=="InProgress"){played=true;return;}
+  if(phase=="WaitingForStats"||phase=="PreEndOfGame"||phase=="Reconnect"||phase=="GameStart")return;
+  if(phase!="EndOfGame"||!live||!c.EndChat||!played||String.IsNullOrEmpty(postMatch)){
+   played=false;postMatch="";roomDeadline=nextRoomCheck=0;return;
+  }
+  if(now<nextRoomCheck)return;
+  if(roomDeadline==0)roomDeadline=now+20000;
+  if(now>=roomDeadline){Log("Kein eindeutiger Ergebnis-Chat");postMatch="";return;}
+  nextRoomCheck=now+1000;
+  Job job;
+  try{
+   var stats=client.Call("/lol-end-of-game/v1/eog-stats-block") as D;
+   if(stats.S("gameId")!=postMatch)return;
+   job=Engine.EndChatJob(c,postMatch,stats,client.Call("/lol-chat/v1/conversations"));
+  }catch{return;}
+  if(job==null)return;
+  postMatch=""; // Never retry an uncertain POST, including after a pause.
+  Send(job,c,-1,now,live);
+ }
  public void Run(){
   string path=null,phase=""; long partyAt=-1,chatAt=-1;string sentGame=null;Settings old=null;bool wasLive=false;
   while(!Stop){
@@ -117,7 +140,7 @@ public class Worker {
    try{
     string step="League suchen";
     if(client==null||path!=c.Folder){
-     recordedDraft=false;draftDuo=lastMatch=resolvedId=resolvedName="";e.Party(null);ShowDuo();reason=step;
+     postMatch="";played=false;recordedDraft=false;draftDuo=lastMatch=resolvedId=resolvedName="";e.Party(null);ShowDuo();reason=step;
      client=Connect(c.Folder);path=c.Folder;
      reason="Championliste";
      var names=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
@@ -156,6 +179,7 @@ public class Worker {
     if(phase!=p||old!=c||wasLive!=live){
      e.Reset();pending.Clear();phase=p;old=c;wasLive=live;
     }
+    PostGame(c,p,now,live);
     Status("Verbunden  /  "+p);
     if(p=="ReadyCheck"&&c.Accept){
      var r=client.Call(Engine.Ready) as D;
@@ -180,6 +204,7 @@ public class Worker {
       var timer=s.Obj("timer").S("phase").ToUpperInvariant();
       var own=s.Rows("myTeam").FirstOrDefault(t=>t.N("cellId")==s.N("localPlayerCellId"));
       var profile=c;
+      if(!e.Practice)postMatch=e.Game;
       bool roleOk=e.Practice||profile.Role==""||profile.Role==own.S("assignedPosition");
       if(!roleOk)Status("Pick/Ban pausiert · Rolle: "+(own.S("assignedPosition")==""?"keine":own.S("assignedPosition")));
       if((c.AcceptFriends||c.Policy==3)&&!e.Practice){

@@ -64,7 +64,7 @@ public partial class Window {
   draft=Section("Draft","Championauswahl und Beschwörerzauber",0);
   draftTab=navigation[draft];
   duoPage=Section("Duo && Tausch","Dein Duo und die Regeln für Tauschanfragen",1);
-  chatPage=Section("Chat","Teamnachricht für das ausgewählte Profil",2);
+  chatPage=Section("Chat","Nachrichten für dieses Profil",2);
   timing=Section("Timing","Verzögerungen für alle Profile",3);
   options=Section("Settings","League-Ordner, Infobereich und Updates",4);
   design=Section("Design","Farben für die gesamte App",5);
@@ -94,7 +94,7 @@ public partial class Window {
   spell1=SpellList(20,initial.Spell1,"D");spell2=SpellList(408,initial.Spell2,"F");
   Btn(spellCard,"⇄",326,61,68,ExchangeSpells).AccessibleName="Zauber tauschen";
   var who=CardAt(duoPage,0,0,720,124);
-  LabelAt(who,"Aktuelles Duo",22,16,320,31,Mint,12,true);
+  LabelAt(who,"Dein Duo",22,16,320,31,Mint,12,true);
   LabelAt(who,"Letztes Spiel",380,16,310,31,Lilac,12,true);
   duoStatus=LabelAt(who,"Warte auf die League-Lobby …",22,55,331,42,Ink,11);
   previousDuo=LabelAt(who,"Noch kein Duo in dieser Sitzung",380,55,321,42,Ink,11);
@@ -105,13 +105,19 @@ public partial class Window {
   LabelAt(row,"Eingehende Anfragen",22,95,282,42,Ink,11,true);
   trust=List(row,322,96,374,new[]{"Manuell","Duo annehmen · Rest manuell","Duo annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
   LabelAt(row,"Die Duo-Erkennung nutzt die Zweiergruppe aus deiner Lobby.",22,163,675,44,Muted);
-  var chatBox=CardAt(chatPage,0,0,720,234);
-  chat=Add(chatBox,new CheckBox(),24,18,656,48,"  Insta-Chat aktivieren");chat.Checked=initial.Chat;
-  LabelAt(chatBox,"Einmal pro Championauswahl an dein Team senden",24,76,666,31,Muted);
-  line=Add(chatBox,new TextBox(),24,118,670,34,initial.Message);line.BackColor=Bg;line.MaxLength=200;
-  var count=LabelAt(chatBox,"",24,165,650,32,Muted);
-  Action updateCount=()=>count.Text=line.Text.Length+" / 200 "+T("Zeichen");redrawLanguage.Add(updateCount);
-  line.TextChanged+=(o,e)=>updateCount();updateCount();
+  for(int i=0;i<2;i++){
+   bool end=i==1;
+   var box=CardAt(chatPage,0,234*i,720,214);
+   var enabled=Add(box,new CheckBox(),24,12,660,43,end?"  Nach dem Spiel":"  Zu Beginn der Championauswahl");
+   enabled.Checked=end?initial.EndChat:initial.Chat;
+   LabelAt(box,end?"Einmal in der Ergebnislobby. Auch Gegner können mitlesen.":"Einmal pro Championauswahl an dein Team senden",24,57,670,36,Muted);
+   var input=Add(box,new TextBox(),24,104,670,34,end?initial.EndMessage:initial.Message);
+   input.Name=end?"EndMessage":"DraftMessage";input.BackColor=Bg;input.MaxLength=200;
+   if(end){endLine=input;endChat=enabled;}else{line=input;chat=enabled;}
+   var count=LabelAt(box,"",24,153,650,32,Muted);
+   Action updateCount=()=>count.Text=input.Text.Length+" / 200 "+T("Zeichen");
+   redrawLanguage.Add(updateCount);input.TextChanged+=(o,e)=>updateCount();updateCount();
+  }
   string[] names={"Hover","Lock-in","Ban","Tauschanfrage","Match annehmen"};
   var delays=CardAt(timing,0,0,720,414);
   for(int i=0;i<5;i++){

@@ -46,7 +46,7 @@ public partial class Window {
    }
   }
   firstLaunch=!testing&&!File.Exists(file)&&!File.Exists(preference);
-  lang=firstLaunch?1:Math.Max(0,Array.IndexOf(codes,initial.Language));
+  lang=Array.IndexOf(codes,initial.Language);if(lang<0)lang=1;
  }
  string T(string s){
   string[] row;
@@ -81,9 +81,10 @@ public partial class Window {
   language=List(bar,303,18,393,languages,lang);language.Name="Language";
   language.SelectedIndexChanged+=(o,e)=>{if(!loading&&language.SelectedIndex>=0){lang=language.SelectedIndex;RenderLanguage();AutoSave();}};
   var news=CardAt(options,0,359,720,88);
-  LabelAt(news,"Neu in 1.5.1",20,5,423,28,Lilac,10,true);
-  LabelAt(news,"Ban-Einstellungen gelten sofort. Ohne Haken nur Vorauswahl.",20,32,454,48,Ink,9);
-  Btn(news,"Versionsverlauf (EN)",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
+  var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
+  redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
+  LabelAt(news,"Zwei Chatnachrichten und ein dunklerer Dark Mode.",20,32,454,48,Ink,9);
+  Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  void RenderStatus(){
   status.Text=MessageText(currentStatus).Replace("Verbunden  /  ",T("Verbunden")+"  /  ");

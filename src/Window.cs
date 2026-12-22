@@ -16,7 +16,7 @@ public partial class Window:Form {
  NotifyIcon tray=new NotifyIcon();
  Panel draft,options,logs;
  ComboBox trust,spell1,spell2;
- CheckBox chat;TextBox line;Label duoStatus;
+ CheckBox chat,endChat;TextBox line,endLine;Label duoStatus;
 
  Button update;
  Label activeHint;
@@ -70,7 +70,7 @@ public partial class Window:Form {
  Settings Snapshot(){
   return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),Role=ProfileRole,Swap=swap.SelectedIndex,AcceptFriends=trust.SelectedIndex!=0,Policy=trust.SelectedIndex,
    Secondary=profiles[selected].Secondary,OtherPicks=profiles[selected].OtherPicks,
-   Spell1=Engine.SpellIds[spell1.SelectedIndex],Spell2=Engine.SpellIds[spell2.SelectedIndex],Chat=chat.Checked,Message=line.Text.Trim(),
+   Spell1=Engine.SpellIds[spell1.SelectedIndex],Spell2=Engine.SpellIds[spell2.SelectedIndex],Chat=chat.Checked,Message=line.Text.Trim(),EndChat=endChat.Checked,EndMessage=endLine.Text.Trim(),
    Picks=champs.Take(3).Select(b=>b.Text.Trim()).ToArray(),Bans=champs.Skip(3).Select(b=>values[b]).ToArray(),
    Hover=flags[0].Checked,Pick=flags[1].Checked,Ban=flags[2].Checked,Accept=flags[3].Checked,Tray=flags[4].Checked,Delay=times.Select(t=>t.Value*50).ToArray()};
  }
@@ -84,7 +84,7 @@ public partial class Window:Form {
   if(c.Folder.Length==0){Log("Bitte einen lokalen League-Ordner wählen.");return;}
   if(live){
    if(!worker.Connected||worker.Config.Folder!=c.Folder){Log("League starten und auf Verbindung warten.");return;}
-   if(c.Chat&&c.Message==""){Log("Bitte einen Chattext eintragen.");return;}
+   if((c.Chat&&c.Message=="")||(c.EndChat&&c.EndMessage=="")){Log("Bitte einen Chattext eintragen.");return;}
    if(c.Spell1>0&&c.Spell1==c.Spell2){Log("Bitte zwei verschiedene Spells wählen.");return;}
    if(champs.Any(b=>b.Text.Trim()!=""&&!roster.Contains(b.Text.Trim()))){Log("Champion aus der Liste wählen.");return;}
   }

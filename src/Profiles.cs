@@ -72,9 +72,9 @@ public partial class Window {
   UpdateProfiles();
   customProfiles.SelectedIndexChanged+=(o,e)=>{if(!loading&&customProfiles.SelectedIndex>=0)Switch(customProfiles.SelectedIndex);};
   foreach(var x in new[]{swap,trust})x.SelectedIndexChanged+=(o,e)=>AutoSave();
-  foreach(var x in flags.Concat(new[]{chat}))x.CheckedChanged+=(o,e)=>AutoSave();
+  foreach(var x in flags.Concat(new[]{chat,endChat}))x.CheckedChanged+=(o,e)=>AutoSave();
   foreach(var x in times)x.ValueChanged+=(o,e)=>AutoSave();
-  line.TextChanged+=(o,e)=>AutoSave();folder.TextChanged+=(o,e)=>AutoSave();
+  endLine.TextChanged+=(o,e)=>AutoSave();line.TextChanged+=(o,e)=>AutoSave();folder.TextChanged+=(o,e)=>AutoSave();
   foreach(var x in new[]{spell1,spell2})x.SelectedIndexChanged+=(o,e)=>{
    if(loading||exchanging)return;
    if(spell1.SelectedIndex>0&&spell1.SelectedIndex==spell2.SelectedIndex){
@@ -101,7 +101,7 @@ public partial class Window {
    for(int i=0;i<3;i++){Put(champs[i],c.Picks[i]);Put(champs[i+3],c.Bans[i]);}
    swap.SelectedIndex=c.Swap;trust.SelectedIndex=PolicyIndex(c);
    flags[0].Checked=c.Hover;flags[1].Checked=c.Pick;flags[2].Checked=c.Ban;flags[3].Checked=c.Accept;
-   line.Text=c.Message;chat.Checked=c.Chat;
+   line.Text=c.Message;chat.Checked=c.Chat;endLine.Text=c.EndMessage;endChat.Checked=c.EndChat;
    spell1.SelectedIndex=Math.Max(0,Array.IndexOf(Engine.SpellIds,c.Spell1));
    spell2.SelectedIndex=Math.Max(0,Array.IndexOf(Engine.SpellIds,c.Spell2));
    UpdateProfiles();

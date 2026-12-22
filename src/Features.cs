@@ -4,10 +4,10 @@ using System.Collections.Generic;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 public partial class Settings {
- public string Secondary="",Message="";
+ public string Secondary="",Message="",EndMessage="";
  public string[] OtherPicks={"","",""};
  public int Spell1,Spell2;
- public bool Chat;
+ public bool Chat,EndChat;
 }
 public partial class Engine {
  public string Partner="",PartnerName="";
@@ -61,6 +61,19 @@ public partial class Engine {
   int a=c.Spell1==0?own.N("spell1Id"):c.Spell1,b=c.Spell2==0?own.N("spell2Id"):c.Spell2;
   if(a<1||b<1||a==b||a==own.N("spell1Id")&&b==own.N("spell2Id"))return null;
   return new Job("spells","Summoner Spells",Session+"/my-selection",new JavaScriptSerializer().Serialize(new{spell1Id=a,spell2Id=b}));
+ }
+ public static Job EndChatJob(Settings c,string match,D stats,object rooms){
+  if(!c.EndChat||String.IsNullOrWhiteSpace(c.EndMessage)||c.EndMessage.Length>200)return null;
+  if(String.IsNullOrEmpty(match)||match=="0"||stats.S("gameId")!=match||stats.B("invalid"))return null;
+  string id=stats.S("multiUserChatId");
+  if(String.IsNullOrWhiteSpace(id)||id.StartsWith("@"))return null;
+  var candidates=Data.Rows(rooms).Where(r=>{
+   string jid=r.S("id");
+   return jid.Contains("@")&&!jid.EndsWith("@")&&!jid.Contains("/")&&
+    (id.Contains("@")?jid==id:jid.Split('@')[0]==id);
+  }).ToArray();
+  if(candidates.Length!=1)return null;
+  return new Job("endchat","Spielende-Chat","/lol-chat/v1/conversations/"+Uri.EscapeDataString(candidates[0].S("id"))+"/messages",new JavaScriptSerializer().Serialize(new{body=c.EndMessage,type="chat"}));
  }
  public static Job ChatJob(Settings c,D s,object rooms){
   if(!c.Chat||String.IsNullOrWhiteSpace(c.Message)||c.Message.Length>200)return null;

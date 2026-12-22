@@ -15,7 +15,7 @@ Championauswahl und Beschwörerzauber|Champions and summoner spells|Şampiyonlar
 Duo && Tausch|Duo && swaps|Duo ve takas|Duo et échanges|Dúo y cambios|Дуо и обмен|Duet i zamiany
 Dein Duo und die Regeln für Tauschanfragen|Your duo and swap preferences|Duo arkadaşın ve takas tercihlerin|Ton duo et les règles d’échange|Tu dúo y las reglas de intercambio|Твой напарник и правила обмена|Twój duet i zasady zamian
 Chat|Chat|Sohbet|Chat|Chat|Чат|Czat
-Teamnachricht für das ausgewählte Profil|Team message for this profile|Bu profilin takım mesajı|Message d’équipe de ce profil|Mensaje de equipo de este perfil|Сообщение команде для этого профиля|Wiadomość do drużyny dla tego profilu
+Nachrichten für dieses Profil|Messages for this profile|Bu profilin mesajları|Messages de ce profil|Mensajes de este perfil|Сообщения профиля|Wiadomości dla tego profilu
 Timing|Timing|Zamanlama|Délais|Tiempos|Задержки|Opóźnienia
 Verzögerungen für alle Profile|Delays for all profiles|Tüm profiller için gecikmeler|Délais pour tous les profils|Tiempos para todos los perfiles|Задержки для всех профилей|Opóźnienia dla wszystkich profili
 Settings|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
@@ -45,7 +45,7 @@ Lock-in|Lock in|Kilitle|Valider|Confirmar|Закрепить|Zatwierdź
 Ban automatisch bestätigen|Confirm ban automatically|Yasaklamayı otomatik onayla|Confirmer le ban automatiquement|Confirmar bloqueo automáticamente|Подтверждать бан автоматически|Automatycznie zatwierdź blokadę
 Beschwörerzauber|Summoner spells|Sihirdar büyüleri|Sorts d’invocateur|Hechizos de invocador|Заклинания призывателя|Czary przywoływacza
 Unverändert|Keep current|Değiştirme|Conserver|Sin cambios|Без изменений|Bez zmian
-Aktuelles Duo|Current duo|Şu anki duo|Duo actuel|Dúo actual|Текущий напарник|Obecny duet
+Dein Duo|Your duo|Duo arkadaşın|Ton duo|Tu dúo|Твой напарник|Twój duet
 Letztes Spiel|Last match|Son maç|Dernière partie|Última partida|Прошлая игра|Ostatnia gra
 Warte auf die League-Lobby …|Waiting for lobby …|Lobi bekleniyor …|En attente du salon …|Esperando la sala …|Ожидание лобби …|Oczekiwanie na lobby …
 Noch kein Duo in dieser Sitzung|No duo yet this session|Bu oturumda henüz duo yok|Aucun duo pour cette session|Sin dúo en esta sesión|В этом сеансе дуо ещё не было|Brak duetu w tej sesji
@@ -61,7 +61,7 @@ Duo annehmen · Rest manuell|Accept duo · others manual|Duo kabul · diğerleri
 Duo annehmen · Rest ablehnen|Accept duo · decline others|Duo kabul · diğerlerini reddet|Accepter le duo · refuser le reste|Aceptar dúo · rechazar el resto|Принять дуо · отклонить остальных|Przyjmij duet · odrzuć pozostałe
 Alle ablehnen|Decline all|Tümünü reddet|Tout refuser|Rechazar todo|Отклонить все|Odrzuć wszystkie
 Die Duo-Erkennung nutzt die Zweiergruppe aus deiner Lobby.|Your duo is identified from your two-person lobby.|Duo arkadaşın iki kişilik lobiden belirlenir.|Ton duo est identifié dans ton salon à deux.|Tu dúo se identifica en la sala de dos jugadores.|Напарник определяется в лобби из двух игроков.|Duet wykrywamy w dwuosobowym lobby.
-Insta-Chat aktivieren|Enable instant chat|Hızlı sohbeti aç|Activer le message automatique|Activar mensaje automático|Автосообщение в чат|Włącz automatyczną wiadomość
+Zu Beginn der Championauswahl|At the start of champion select|Şampiyon seçimi başladığında|Au début de la sélection|Al empezar la selección|В начале выбора чемпионов|Na początku wyboru bohaterów
 Einmal pro Championauswahl an dein Team senden|Send once to your team during champion select|Şampiyon seçiminde takıma bir kez gönder|Envoyer une fois à l’équipe pendant la sélection|Enviar al equipo una vez durante la selección|Отправить команде один раз при выборе чемпионов|Wyślij drużynie raz podczas wyboru bohatera
 Zeichen|characters|karakter|caractères|caracteres|знаков|znaków
 Tauschanfrage|Swap request|Takas isteği|Échange|Intercambio|Запрос обмена|Prośba o zamianę
@@ -174,10 +174,15 @@ keine|none|yok|aucun|ninguno|нет|brak
 nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без подтверждения|brak potwierdzenia
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
-Neu in 1.5.1|New in 1.5.1|1.5.1 yenilikleri|Nouveautés 1.5.1|Novedades 1.5.1|Новое в 1.5.1|Nowości 1.5.1
-Ban-Einstellungen gelten sofort. Ohne Haken nur Vorauswahl.|Ban changes apply immediately. Untick to hover only.|Yasak ayarları anında geçerli. İşaretsizse sadece ön seçim.|Réglages de ban immédiats. Décoche pour présélectionner.|Cambios de bloqueo inmediatos. Desmarca para preseleccionar.|Изменения бана сразу активны. Без галочки только выбор.|Zmiany blokady działają od razu. Odznacz, aby tylko wskazać.
-Versionsverlauf (EN)|Changelog (EN)|Sürüm geçmişi (EN)|Historique (EN)|Historial (EN)|История версий (EN)|Historia zmian (EN)
+Neu in {0}|New in {0}|{0} yenilikleri|Nouveautés {0}|Novedades {0}|Новое в {0}|Nowości {0}
+Zwei Chatnachrichten und ein dunklerer Dark Mode.|Two chat messages and a darker theme.|İki sohbet mesajı ve daha koyu tema.|Deux messages et un thème plus sombre.|Dos mensajes y un tema más oscuro.|Два сообщения и более тёмная тема.|Dwie wiadomości i ciemniejszy motyw.
+Versionsverlauf|Changelog|Sürüm geçmişi|Historique|Historial|История версий|Historia zmian
 Ohne Haken nur vorauswählen|Untick to hover only|İşaretsizse sadece ön seçim|Décoché : présélection seule|Sin marcar solo preselecciona|Без галочки только выбор|Bez zaznaczenia tylko wskazanie
 Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne
 Ban-Phase|Ban phase|Yasaklama aşaması|Phase de ban|Fase de bloqueo|Стадия банов|Faza blokowania
 Keine aktive Ban-Aktion erkannt|No active ban detected|Aktif yasaklama bulunamadı|Aucun ban actif détecté|No se detectó bloqueo activo|Активный бан не найден|Brak aktywnej blokady
+Nach dem Spiel|After the game|Maçtan sonra|Après la partie|Después de la partida|После игры|Po grze
+Einmal in der Ergebnislobby. Auch Gegner können mitlesen.|Once in the post-game lobby. Opponents may see it too.|Maç sonu lobisinde bir kez. Rakiplerin de görebilir.|Une fois dans le salon de fin. Les adversaires peuvent le lire.|Una vez en la sala final. Los rivales también pueden leerlo.|Один раз в лобби после игры. Соперники тоже могут прочесть.|Raz w poczekalni po grze. Rywale też mogą to przeczytać.
+Draft-Chat|Draft chat|Seçim sohbeti|Chat de sélection|Chat de selección|Чат выбора|Czat wyboru
+Spielende-Chat|Post-game chat|Maç sonu sohbeti|Chat de fin de partie|Chat de fin de partida|Чат после игры|Czat po grze
+Kein eindeutiger Ergebnis-Chat|No matching post-game chat|Maç sonu sohbeti bulunamadı|Salon de fin introuvable|No se encontró el chat final|Чат после игры не найден|Nie znaleziono czatu po grze

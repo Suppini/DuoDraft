@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.5.1
+# Suppinis Auto Accept Tool 1.6.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -8,7 +8,7 @@ Save the single EXE in a writable folder and run it with .NET Framework 4.8. The
 
 ## Getting started
 
-1. On a fresh installation, choose a language. English (UK) is selected initially. Existing installations without a saved language keep German. You can switch between English, German, Turkish, French, Spanish, Russian and Polish in Settings at any time.
+1. On a fresh installation, choose a language. English (UK) is selected initially. English also applies if no valid preference is saved. Existing language choices are preserved. You can switch between English, German, Turkish, French, Spanish, Russian and Polish in Settings at any time.
 2. Launch League and pick a profile in the left sidebar. The app starts paused. Use **+ New** for a profile with only Auto-Accept enabled.
 3. Review your settings and press **Start** when connected. The Auto-Accept switch controls match acceptance for the profile. Start and Pause control all automation.
 
@@ -20,7 +20,7 @@ The app saves confirmed changes locally. The ban list and its confirmation check
 | --- | --- |
 | Draft | Picks, bans, two backups each, summoner spells |
 | Duo & swaps | Current and previous duo, outgoing and incoming requests |
-| Chat | Optional team message, sent once per champion select |
+| Chat | Independent messages for champion select and the post-game lobby |
 | Timing | Delays for all profiles |
 | Settings | Language, League folder, tray, updates and release notes |
 | Appearance | Six presets including dark mode, plus a custom palette |
@@ -48,6 +48,12 @@ Open the app before joining the queue. Your partner needs no app. The client ide
 | Decline all | Decline all three types, including requests from your partner. |
 
 Optional outgoing requests target first pick. Client restrictions still apply.
+
+### Chat
+
+Each profile has two optional messages, up to 200 characters each. The first is for your team when champion select opens. The second is for the results lobby and may be visible to opponents. Neither writes to the in-game chat.
+
+For post-game delivery the running app must observe champion select and the game in progress. It looks for a unique conversation matching the results for that game for up to 20 seconds. If the client omits the room ID or you leave the lobby early, delivery may be skipped. No other conversation is used as a fallback. There is no automatic retry after a send attempt.
 
 ### Appearance and logs
 

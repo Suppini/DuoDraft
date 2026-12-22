@@ -14,7 +14,7 @@ public partial class Window {
   new[]{"#110C13","#291722","#FF6889","#EEC99A","#FFF3EC"},
   new[]{"#081728","#112D44","#72D4FF","#F8CD82","#ECFAFF"},
   new[]{"#081D1C","#163634","#84E8AE","#FCD883","#E7FFF3"},
-  new[]{"#1E1F22","#2B2D31","#9EA9FF","#72DBAD","#E3E5E8"}
+  new[]{"#090909","#171717","#BFB2FC","#78DDC0","#EEEEEE"}
  };
  readonly string[] schemeNames={"Klassisch","Spirit Blossom","Black Rose","Wintersegen","Elderwood","Eigene Farben","Dark Mode"};
  ComboBox scheme,part;
@@ -87,7 +87,7 @@ public partial class Window {
   try{
    var palette=theme==5?custom:themes[theme==6?5:theme];scheme.SelectedIndex=theme;
    Bg=ColorOf(palette[0]);Card=ColorOf(palette[1]);Lilac=ColorOf(palette[2]);Mint=ColorOf(palette[3]);Ink=ColorOf(palette[4]);
-   Muted=Readable(Mix(Ink,Bg,22),Bg);Field=Mix(Card,Contrast(Card),16);FocusField=Lilac;
+   Muted=Readable(Mix(Ink,Bg,22),Bg);Field=Mix(Card,Contrast(Card),theme==6?8:16);FocusField=Lilac;
    PaintTree(this);((AcceptToggle)flags[3]).Track=Mint;Page(currentPage);UpdateProfiles();
    popup.BackColor=Card;popup.ForeColor=Lilac;
    start.BackColor=worker.Live?Mint:Lilac;start.ForeColor=Contrast(start.BackColor);
