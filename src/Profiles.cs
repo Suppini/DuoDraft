@@ -21,7 +21,7 @@ public partial class Window {
  int selected;
  string ProfileRole {get{return selected<5?lanes[selected]:profiles[selected].Role??"";}}
  ComboBox customProfiles;
- Button rename;
+ Button rename,addProfile;
  bool exchanging;
  int PolicyIndex(Settings c){return c.Policy>=0&&c.Policy<=3?c.Policy:c.AcceptFriends?1:0;}
  Settings Empty(string roleName){
@@ -40,24 +40,24 @@ public partial class Window {
  void Persist(Settings c){
   var copy=c.CopyForProfile();
   profiles[selected]=copy;
-  c.Profiles=profiles;c.Titles=titles;c.SelectedProfile=selected;c.Theme=theme;c.Custom=custom;
+  c.Language=codes[lang];c.Profiles=profiles;c.Titles=titles;c.SelectedProfile=selected;c.Theme=theme;c.Custom=custom;
   c.Save(file);
  }
  bool AutoSave(){
   if(loading||events==null)return true;
   try{
    var c=Snapshot();Persist(c);
-   if(!worker.Live){if(worker.Config==null||worker.Config.Folder!=c.Folder)worker.Config=c;activeHint.Text="Automatisch gespeichert";}
-   else activeHint.Text="Gespeichert · aktiv nach Pause und Start";
+   if(!worker.Live){if(worker.Config==null||worker.Config.Folder!=c.Folder)worker.Config=c;activeHint.Text=MessageText(saveInfo="Automatisch gespeichert");}
+   else activeHint.Text=MessageText(saveInfo="Gespeichert · aktiv nach Pause und Start");
    return true;
-  }catch(Exception ex){activeHint.Text="Speichern fehlgeschlagen · Ordner prüfen";Log("Speichern · "+ex.GetType().Name);return false;}
+  }catch(Exception ex){activeHint.Text=MessageText(saveInfo="Speichern fehlgeschlagen · Ordner prüfen");Log("Speichern · "+ex.GetType().Name);return false;}
  }
  void BuildProfiles(){
   LabelAt(rail,"PROFIL",20,compact?80:95,180,25,Muted,9,true);
   customProfiles=List(rail,18,compact?109:124,185,titles.ToArray(),selected);
   customProfiles.Name="ProfileSelector";
   customProfiles.DropDownWidth=265;
-  Btn(rail,"+ Neu",18,compact?150:168,70,()=>NameDialog(true));
+  addProfile=Btn(rail,"+ Neu",18,compact?150:168,70,()=>NameDialog(true));
   rename=Btn(rail,"Name",96,compact?150:168,107,()=>NameDialog(false));
   rename.AccessibleName="Profil umbenennen";
   UpdateProfiles();
@@ -80,7 +80,7 @@ public partial class Window {
   if(!customProfiles.Items.Cast<string>().SequenceEqual(titles)){
    customProfiles.Items.Clear();customProfiles.Items.AddRange(titles.ToArray());
   }
-  customProfiles.SelectedIndex=selected;rename.Visible=selected>=5;rail.Controls.OfType<Button>().Single(b=>b.Text=="+ Neu").Width=selected>=5?70:185;
+  customProfiles.SelectedIndex=selected;rename.Visible=selected>=5;addProfile.Width=selected>=5?70:185;
   loading=prev;
  }
  void Switch(int index){
@@ -107,11 +107,11 @@ public partial class Window {
   return true;
  }
  void NameDialog(bool create){
-  using(var f=new Form{Text=create?"Profil erstellen":"Profil umbenennen",Font=Font,BackColor=Card,ClientSize=new Size(340,150),FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,MinimizeBox=false}){
-   var msg=LabelAt(f,"Profilname · bis zu 24 Zeichen",16,6,310,30,Ink);
+  using(var f=new Form{Text=T(create?"Profil erstellen":"Profil umbenennen"),Font=Font,BackColor=Card,ClientSize=new Size(340,150),FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,MinimizeBox=false}){
+   var msg=LabelAt(f,T("Profilname · bis zu 24 Zeichen"),16,6,310,30,Ink);
    var input=Add(f,new TextBox(),16,42,308,30,create?"":titles[selected]);input.BackColor=Bg;input.MaxLength=24;
-   f.AcceptButton=Btn(f,create?"Erstellen":"Umbenennen",172,84,152,()=>{if(SetName(input.Text,create))f.Close();else msg.Text="Bitte einen freien Namen wählen.";});
-   f.CancelButton=Btn(f,"Abbrechen",16,84,139,()=>f.Close());f.ShowDialog(this);
+   f.AcceptButton=Btn(f,T(create?"Erstellen":"Umbenennen"),172,84,152,()=>{if(SetName(input.Text,create))f.Close();else msg.Text=T("Bitte einen freien Namen wählen.");});
+   f.CancelButton=Btn(f,T("Abbrechen"),16,84,139,()=>f.Close());f.ShowDialog(this);
   }
  }
  void LoadIcons(){
@@ -130,7 +130,7 @@ public partial class Window {
    using(var brush=new SolidBrush(bg))e.Graphics.FillRectangle(brush,e.Bounds);
    var name=Engine.SpellNames[e.Index];var face=Face(name);int size=Math.Min(32,Math.Max(1,Math.Min(e.Bounds.Height,list.Height-4)-4));
    if(face!=null)e.Graphics.DrawImage(face,e.Bounds.Left+4,e.Bounds.Top+2,size,size);
-   TextRenderer.DrawText(e.Graphics,name,Font,new Rectangle(e.Bounds.Left+46,e.Bounds.Top,e.Bounds.Width-47,size+4),Contrast(bg),TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
+   TextRenderer.DrawText(e.Graphics,T(name),Font,new Rectangle(e.Bounds.Left+46,e.Bounds.Top,e.Bounds.Width-47,size+4),Contrast(bg),TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
   };
   return list;
  }

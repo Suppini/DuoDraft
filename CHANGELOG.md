@@ -1,140 +1,130 @@
-# Suppinis Auto Accept Tool (vormals DuoLink) – Versionsverlauf
+# Suppinis Auto Accept Tool · Changelog
 
-Die Windows-App wird über den Branch `duolink` verteilt. Die Links führen zum jeweiligen historischen Stand. Die Tests liefen lokal mit simulierten Client-Daten. Sie ersetzen keinen Live-Test unter Windows.
+[Download and instructions](README.md) · [Current source](src/)
 
-[Zur aktuellen Version und Bedienung](README.md)
+The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
-## 1.4.0 · 22. Dezember 2026
+## 1.5.0 · 22 December 2026
 
-[Quellcode](src/) · [152 lokale Prüfungen](Tests.txt) · [Version und SHA-256](dist/version.json) · [Beispielansicht](Draft.png)
+[169 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
 
-### Neu
+### Added
 
-- Linke Seitenleiste mit Symbolen und sieben Bereichen. Profil, Auto-Accept, Start/Pause und Verbindungsstatus bleiben beim Wechsel erreichbar.
-- Größere Oberfläche mit 1000 × 754 Pixeln im Inhaltsbereich und einer kompakteren Variante mit 658 Pixeln Höhe für niedrigere Bildschirme.
-- Eigene Seiten für Duo & Tausch, Chat und Timing. Der Chat zeigt die Zahl der verwendeten Zeichen an.
+- First-launch language picker with English (UK) selected for new installs. Existing installations without a language preference keep German.
+- Switch between German, English, Turkish, French, Spanish, Russian and Polish in Settings. The choice applies immediately across profiles and persists on restart.
+- Localised release summary in Settings with a link to this English changelog.
 
-### Geändert
+### Changed
 
-- Championfelder sind 46 statt 32 Pixel hoch. Vorschläge, Bilder und Schaltflächen erhalten mehr Platz. D und F bleiben auf der Startseite.
-- Die Updateprüfung liegt unter Settings. „Update now“ erscheint bei einer neuen Version weiterhin auf jeder Seite.
+- A larger clickable switch replaces the small Auto-Accept checkbox. Start and Pause still control all automation.
+- Session logs can be displayed in the new language after switching. Profile names, chat messages and champion selections are preserved.
+- Project instructions, portrait notes and all earlier release notes are now in English.
 
-### Entfallen
+## 1.4.0 · 22 December 2026
 
-- Die horizontale Reiterleiste und die dauerhaft sichtbare Updateleiste entfallen. Die Aktionen im League-Client und die gespeicherten Profile bleiben unverändert.
+[Source](https://github.com/Suppini/DuoDraft/tree/3ea7e0ac25a1de19f086068d47096d7e07438ddf) · [Changes](https://github.com/Suppini/DuoDraft/commit/3ea7e0ac25a1de19f086068d47096d7e07438ddf) · [152 local checks](https://github.com/Suppini/DuoDraft/blob/3ea7e0ac25a1de19f086068d47096d7e07438ddf/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/3ea7e0ac25a1de19f086068d47096d7e07438ddf/dist/version.json)
 
-## 1.3.0 · 21. Dezember 2026
+### Added
 
-[Quellcode](https://github.com/Suppini/DuoDraft/tree/cff6202bf781f86ee783e2394c8d3a53388361af/src/) · [140 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/cff6202bf781f86ee783e2394c8d3a53388361af/Tests.txt) · [Version und SHA-256](https://github.com/Suppini/DuoDraft/blob/cff6202bf781f86ee783e2394c8d3a53388361af/dist/version.json)
+- An icon sidebar separates seven pages. Profile, Auto-Accept, Start/Pause and connection status stay visible when changing pages.
+- A 1000 × 754 content area with a compact 658-pixel height on shorter screens.
+- Dedicated Duo & swaps, Chat and Timing pages. Chat now shows a character counter.
 
-### Neu
+### Changed and removed
 
-- „Logs“ zeigt bis zu 300 Meldungen der Sitzung. Die Auswahl lässt sich per Strg+C oder Knopf kopieren. „Alles kopieren“ übernimmt den gesamten Verlauf. Die App-Version steht jeweils am Anfang.
-- Verbindungsfehler erscheinen im Protokoll. Identische aufeinanderfolgende Verbindungsfehler werden zusammengefasst. Die jüngste Meldung unter der Updateleiste öffnet die Logs.
-- Dark Mode mit anthrazitfarbenen Flächen. RGB-Zahlen sind anklickbar und synchron mit den Reglern. Eingaben unter 0 oder über 255 werden auf die nächste Grenze gesetzt.
+- Champion fields grew from 32 to 46 pixels high. Suggestions, portraits and buttons gained more space. D and F remain on Draft.
+- The sidebar replaced the horizontal tabs. The permanent update bar moved to Settings. Update now remains available across pages when a new version is offered. Profiles and game actions stayed unchanged.
 
-### Geändert
+## 1.3.0 · 21 December 2026
 
-- Ein Profilmenü oben links bündelt alle fünf Rollen und eigene Profile. Auto-Accept ist auf jeder Seite erreichbar.
-- D und F, Zaubertausch und Duo-Anzeige stehen direkt im Draft. Chat-Schalter und Nachricht sind unter Settings.
-- Bei Standardprofilen folgt der Rollenfilter jetzt dem Profilnamen, auch wenn vorher eine abweichende Hauptrolle gewählt war. Alte eigene Profile behalten ihre Rollenzuordnung.
+[Source](https://github.com/Suppini/DuoDraft/tree/cff6202bf781f86ee783e2394c8d3a53388361af) · [Changes](https://github.com/Suppini/DuoDraft/commit/cff6202bf781f86ee783e2394c8d3a53388361af) · [140 local checks](https://github.com/Suppini/DuoDraft/blob/cff6202bf781f86ee783e2394c8d3a53388361af/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/cff6202bf781f86ee783e2394c8d3a53388361af/dist/version.json)
 
-### Entfallen
+### Added
 
-- Die separate Hauptrollen-Auswahl, der Reiter „Duo & Chat“ und die Hex-Erklärungen entfallen.
-- Die Zweitrolle ist deaktiviert. Ihre bisherigen Daten bleiben lokal erhalten, beeinflussen aber weder Picks noch Bans oder Zauber.
+- Logs keeps 300 session messages. Copy selected rows with Ctrl+C or a button, or copy all with the app version. Click the latest message to open Logs.
+- Repeated connection errors are grouped. Added a dark charcoal theme and editable RGB values clamped to 0–255.
 
-## 1.2.0 · 21. Dezember 2026
+### Changed and removed
 
-[Quellcode](https://github.com/Suppini/DuoDraft/tree/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/src/) · [130 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/Tests.txt) · [Version und SHA-256](https://github.com/Suppini/DuoDraft/blob/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/dist/version.json)
+- A single profile menu replaced the row of profiles. Auto-Accept remains accessible on every page.
+- D, F, the spell swap button and duo status moved to Draft. Chat moved to Settings.
+- Standard profiles now use their named role even if the old role selection differed. Custom profiles retain saved filters. Removed the separate main-role selector, Duo & Chat tab and hex instructions.
+- Disabled secondary roles. Saved secondary data remains local and no longer affects picks, bans or spells.
 
-### Neu
+## 1.2.0 · 21 December 2026
 
-- Fünf Rollenprofile und frei benennbare eigene Profile. Ein neues eigenes Profil startet mit Auto-Accept ohne Draft-Aktionen.
-- 173 Offline-Porträts und neun Zauberbilder in der EXE. Zauberplätze D und F mit Tauschknopf.
-- Eigener Reiter „Design“ mit Klassisch, Spirit Blossom, Black Rose, Wintersegen und Elderwood. Persönliche Palette mit Hex-Feld, RGB-Reglern, Farbansicht und automatischer Kontrastanpassung.
-- „Duo annehmen · Rest ablehnen“ und „Alle ablehnen“ für Rollen-, Pickplatz- und Championanfragen. Bei der Duo-Ausnahme bleiben unklare Zuordnungen manuell.
+[Source](https://github.com/Suppini/DuoDraft/tree/3e1d1625e0a425a8e76ca703ee78b4445c87ec59) · [Changes](https://github.com/Suppini/DuoDraft/commit/3e1d1625e0a425a8e76ca703ee78b4445c87ec59) · [130 local checks](https://github.com/Suppini/DuoDraft/blob/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/3e1d1625e0a425a8e76ca703ee78b4445c87ec59/dist/version.json)
 
-### Geändert und behoben
+### Added
 
-- DuoLink heißt jetzt Suppinis Auto Accept Tool. Der alte Updatepfad funktioniert weiter. Die aktuelle Konfiguration wird beim ersten Speichern in das passende Profil übernommen.
-- Die Championsuche funktioniert direkt nach dem Öffnen auch ohne League. Leere Listen verhindern den Start anderer Funktionen nicht mehr.
-- Bestätigte Änderungen werden automatisch gespeichert. Neue Aktionen gelten nach Pause und erneutem Start. Profilwechsel pausieren die App.
+- Five role profiles and custom names. New custom profiles enable Auto-Accept alone.
+- Embedded 173 offline portraits and nine spell icons. Added D and F labels and a swap button.
+- Appearance presets for Classic, Spirit Blossom, Black Rose, Winterblessed and Elderwood. Added a custom palette with hex input, RGB sliders, colour preview and automatic text contrast.
+- Two new policies for role, pick order and champion swaps. Accept duo and decline others leaves ambiguous requests manual. Decline all includes the duo.
 
-### Entfallen
+### Changed and removed
 
-- Die Bezeichnung „Vorschau“, die simulierten Aktionen im Pausenprotokoll und „Vorschau speichern“ entfallen. Der Status zeigt jetzt „Pausiert“ oder „Aktiv“.
+- Renamed DuoLink to Suppinis Auto Accept Tool and retained the original update path. Existing settings migrate to the corresponding profile.
+- Fixed offline search and allowed other actions to run when pick or ban lists are empty.
+- Confirmed edits save automatically. Pause and start again to apply changes. Switching profiles pauses the app.
+- Paused and Active replaced preview terminology. Removed simulated actions from the paused log and the Save preview button.
 
-## 1.1.0 · 21. Dezember 2026
+## 1.1.0 · 21 December 2026
 
-[Quellcode](https://github.com/Suppini/DuoDraft/tree/84ea336e1675aac00e8e98aaebea691a72f6efc3) · [Änderungen](https://github.com/Suppini/DuoDraft/commit/84ea336e1675aac00e8e98aaebea691a72f6efc3) · [102 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/84ea336e1675aac00e8e98aaebea691a72f6efc3/Tests.txt) · [Version und SHA-256 der EXE](https://github.com/Suppini/DuoDraft/blob/84ea336e1675aac00e8e98aaebea691a72f6efc3/dist/version.json)
+[Source](https://github.com/Suppini/DuoDraft/tree/84ea336e1675aac00e8e98aaebea691a72f6efc3) · [Changes](https://github.com/Suppini/DuoDraft/commit/84ea336e1675aac00e8e98aaebea691a72f6efc3) · [102 local checks](https://github.com/Suppini/DuoDraft/blob/84ea336e1675aac00e8e98aaebea691a72f6efc3/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/84ea336e1675aac00e8e98aaebea691a72f6efc3/dist/version.json)
 
-### Neu
+### Added
 
-- Alle neun Championfelder zeigen eine dunkle Vorschlagsliste mit Bildern. Ein Klick ins Feld oder Tippen öffnet die Suche. Sie toleriert Tippfehler, Leerzeichen und fehlende Apostrophe.
-- Klick oder Enter bestätigt die Auswahl, die Pfeiltasten wechseln den Treffer. Esc verwirft die Suche, × leert das Feld.
-- Die Updateleiste ist in allen Reitern sichtbar. „Check for updates“ speichert die Einstellung und prüft beim Start sowie alle fünf Minuten, auch minimiert. „Jetzt prüfen“ startet eine einzelne Suche.
-- „Update now“ erscheint bei einer neueren Version. Ein Klick startet die Installation. Während Matchannahme und Championwahl bleibt sie gesperrt. Die App speichert die Einstellungen und startet nach dem Update in der Vorschau neu.
+- All nine fields opened dark portrait suggestions on click or typing. Search tolerated typos, spaces and missing apostrophes. Arrow keys navigated results. Enter or click confirmed, Esc cancelled and × cleared the slot.
+- The update bar appeared on every page. Automatic checks ran at launch and every five minutes, even in the tray. Check now ran a single check.
+- Update now installed an offered update in one click, saved settings and restarted in preview. Ready checks and drafts blocked installation.
 
-### Geändert und behoben
+### Changed and removed
 
-- Die Reiter zeigen kurze Erklärungen. „Timing & Ordner“ heißt jetzt „Settings“.
-- Jeder Champion ist nur einmal über Hauptrolle, Zweitrolle und Bans hinweg wählbar. Bei alten Doppelbelegungen bleibt der erste Eintrag erhalten. Bitte nach dem Update die übrigen Plätze prüfen.
-- 88 gleichnamige Varianten konnten die reguläre Champion-ID überschreiben. Die App filtert sie aus. Bei 80 Varianten wich auch das Porträt ab. [Alle betroffenen Champions](Portraits.md)
+- Added tab descriptions and renamed Timing & folder to Settings. Enforced unique champions across picks, bans and secondary picks. Existing duplicates retained only their first occurrence.
+- Filtered 88 same-name variants that could overwrite regular IDs. Of these, 80 had different portraits. [Full comparison](Portraits.md)
+- Replaced white autocomplete lists and the old Updates button. Checking for updates no longer required pausing.
 
-### Entfallen
+### Known issue
 
-- Die weißen Standardvorschläge der Championfelder und der separate „Updates“-Knopf wurden ersetzt. Für die reine Updateprüfung ist keine Pause mehr nötig.
+Launching with League closed left suggestions empty until the client supplied data. Fixed in 1.2.0.
 
-### Bekannte Einschränkung
+## 1.0.2 · 21 December 2026
 
-Beim Start mit geschlossenem League-Client fehlen die Championvorschläge, bis der Client die Daten liefert.
+[Source](https://github.com/Suppini/DuoDraft/tree/5fa94523ad853fc67f847a3d5283cb2325f86f6b) · [Changes](https://github.com/Suppini/DuoDraft/commit/5fa94523ad853fc67f847a3d5283cb2325f86f6b) · [79 local checks](https://github.com/Suppini/DuoDraft/blob/5fa94523ad853fc67f847a3d5283cb2325f86f6b/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/5fa94523ad853fc67f847a3d5283cb2325f86f6b/dist/version.json)
 
-## 1.0.2 · 21. Dezember 2026
+### Added
 
-[Quellcode](https://github.com/Suppini/DuoDraft/tree/5fa94523ad853fc67f847a3d5283cb2325f86f6b) · [Änderungen](https://github.com/Suppini/DuoDraft/commit/5fa94523ad853fc67f847a3d5283cb2325f86f6b) · [79 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/5fa94523ad853fc67f847a3d5283cb2325f86f6b/Tests.txt) · [Version und SHA-256 der EXE](https://github.com/Suppini/DuoDraft/blob/5fa94523ad853fc67f847a3d5283cb2325f86f6b/dist/version.json)
+- Loaded portraits from the local client in the background and displayed them in lists and selected fields.
+- Duo & Chat showed the current duo and the previous match partner, with display-name lookup. The previous partner was for display only.
 
-### Neu
+### Fixed
 
-- Porträts aus dem lokalen League-Client erscheinen in der Auswahlliste und neben Picks und Bans. Sie laden im Hintergrund.
-- „Duo & Chat“ zeigt die aktuelle Zweiergruppe und das Duo des letzten Spiels dieser Sitzung. Die App kann den Anzeigenamen nachladen. Das letzte Duo dient nur der Anzeige.
+- A missing ban list now triggers an alternate lookup. If both lists are missing, draft data guides the attempt and the client performs final validation.
+- A preselected ban gets one confirmation retry if the target and action still match. Team hovers, occupied picks and different manual bans are protected.
+- Logs distinguish attempts from confirmed picks and bans. No standalone feature was removed.
 
-### Geändert und behoben
+## 1.0.1 · 21 December 2026
 
-- Fehlt die erste Liste verfügbarer Bans, fragt DuoLink eine zweite Quelle ab. Fehlen beide, prüft die App den Draft und überlässt die endgültige Prüfung dem Client.
-- Bei einer bloßen Vorauswahl versucht die App einmal nachzubestätigen, solange Aktion und Ziel noch passen. Sie schützt Team-Hover, belegte Champions und eine abweichende manuelle Ban-Auswahl.
-- Das Protokoll trennt „Gesendet“ und „Bestätigt“. Erst die Rückmeldung des Clients bestätigt den Abschluss eines Picks oder Bans.
+[Source](https://github.com/Suppini/DuoDraft/tree/39a96220004882c3a42fc9ae382c359fe730f3fe) · [Changes](https://github.com/Suppini/DuoDraft/commit/39a96220004882c3a42fc9ae382c359fe730f3fe) · [64 local checks](https://github.com/Suppini/DuoDraft/blob/39a96220004882c3a42fc9ae382c359fe730f3fe/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/39a96220004882c3a42fc9ae382c359fe730f3fe/dist/version.json)
 
-### Entfallen
+### Changed and removed
 
-Keine eigenständige Funktion entfernt. Eine fehlende erste Ban-Liste allein beendet den Ban-Versuch nicht mehr.
+- One Start/Pause button replaced the earlier live controls. Fields and labels remain readable and editable while running. Pause and restart to apply pending settings.
+- Removed the activation dialogue and dimmed controls. Windows SmartScreen warnings may still appear.
 
-## 1.0.1 · 21. Dezember 2026
+## 1.0.0 · 21 December 2026
 
-[Quellcode](https://github.com/Suppini/DuoDraft/tree/39a96220004882c3a42fc9ae382c359fe730f3fe) · [Änderungen](https://github.com/Suppini/DuoDraft/commit/39a96220004882c3a42fc9ae382c359fe730f3fe) · [64 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/39a96220004882c3a42fc9ae382c359fe730f3fe/Tests.txt) · [Version und SHA-256 der EXE](https://github.com/Suppini/DuoDraft/blob/39a96220004882c3a42fc9ae382c359fe730f3fe/dist/version.json)
+[Source](https://github.com/Suppini/DuoDraft/tree/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c) · [Changes](https://github.com/Suppini/DuoDraft/commit/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c) · [58 local checks](https://github.com/Suppini/DuoDraft/blob/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c/dist/version.json)
 
-### Geändert und behoben
+### Initial release
 
-- Ein gemeinsamer Knopf wechselt direkt zwischen „Start“ und „Pause“.
-- Beschriftungen und Felder bleiben während des Betriebs lesbar und bearbeitbar. Änderungen an der laufenden Konfiguration gelten nach Pause und erneutem Start.
+- A standalone Windows EXE for .NET Framework 4.8 with local configuration, preview and live modes, activity log and tray controls for pause and exit.
+- Optional role-independent Auto-Accept, initially off.
+- Hover, lock-in and automatic bans with two backup choices each. Separate secondary picks with shared bans and spells. Practice mode skips the role filter.
+- Adjustable delays, League folder, two summoner spells and one optional team message per champion select.
+- Automatic two-person lobby detection without entering a name. Request first pick for role or order. Auto-accept only for an identified duo, otherwise leave requests manual.
+- Startup and manual update checks, confirmation before installation, SHA-256 verification, backup and restart.
 
-### Entfallen
+This was the first DuoLink release. The older Duo Draft project has a separate history.
 
-- Die Bezeichnungen „Live aktivieren“ und „Pausieren“, das Abdunkeln der Eingabefelder und der Bestätigungsdialog beim Aktivieren wurden entfernt. Die separate Windows-SmartScreen-Warnung kann weiterhin erscheinen.
-
-## 1.0.0 · 21. Dezember 2026
-
-[Quellcode](https://github.com/Suppini/DuoDraft/tree/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c) · [Änderungen](https://github.com/Suppini/DuoDraft/commit/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c) · [58 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c/Tests.txt) · [Version und SHA-256 der EXE](https://github.com/Suppini/DuoDraft/blob/a2c2f75b14e2ccd9b34cd25fbe80b5056182240c/dist/version.json)
-
-### Erste Version
-
-- Einzelne Windows-EXE für .NET Framework 4.8 mit lokaler Konfiguration, Vorschau, Live-Modus, Aktivitätsprotokoll und Betrieb im Infobereich. Über das Symbol lässt sich die App pausieren oder beenden.
-- Rollenunabhängige automatische Matchannahme, beim ersten Start ausgeschaltet.
-- Hover, Lock-in und automatische Ban-Bestätigung mit jeweils bis zu zwei Ersatzchampions für Picks und Bans. Eigene Picks für die Zweitrolle, gemeinsame Bans und Zauber. Im Übungsmodus entfällt der Rollenfilter.
-- Einstellbare Verzögerungen und League-Ordner, zwei Beschwörerzauber und eine optionale Teamnachricht pro erkannter Championauswahl.
-- Automatische Erkennung einer Zweiergruppe vor dem Draft ohne Namenseingabe. Anfragen für Rolle oder Pickreihenfolge können an den First Pick gehen. Automatische Annahme nur für das eindeutig erkannte Duo, sonst bleibt die Entscheidung manuell.
-- Updateprüfung beim Start und über „Updates“. Nach manueller Bestätigung prüft die App die SHA-256-Prüfsumme, sichert die bisherige Datei und startet neu.
-
-### Entfallen
-
-Erste DuoLink-Version. Das ältere Projekt Duo Draft hat einen eigenen Versionsverlauf.

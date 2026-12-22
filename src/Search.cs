@@ -34,6 +34,7 @@ public static class Finder {
  }
 }
 public class SuggestionPanel:Control {
+ public string EmptyText="Keine Treffer";
  public const int Row=42;
  public int Selected,TopRow;
  public string[] Names=new string[0];
@@ -51,7 +52,7 @@ public class SuggestionPanel:Control {
  protected override void OnPaint(PaintEventArgs a){
   var g=a.Graphics;g.Clear(BackColor);
   using(var border=new Pen(ForeColor))g.DrawRectangle(border,0,0,Width-1,Height-1);
-  if(Names.Length==0)TextRenderer.DrawText(g,"Keine Treffer",Font,new Point(11,10),Window.Contrast(BackColor));
+  if(Names.Length==0)TextRenderer.DrawText(g,EmptyText,Font,new Point(11,10),Window.Contrast(BackColor));
   for(int i=TopRow;i<Math.Min(Names.Length,TopRow+6);i++){
    int y=(i-TopRow)*Row+2;
    if(i==Selected)using(var b=new SolidBrush(ForeColor))g.FillRectangle(b,2,y,Width-4,Row);

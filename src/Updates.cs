@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.5.0.0")]
 public static class Updates {
- public const string Current="1.4.0";
+ public const string Current="1.5.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -90,12 +90,12 @@ public partial class Window {
  D available;
  string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
-  var bar=CardAt(options,0,236,720,180);
-  LabelAt(bar,"Updates",22,12,300,38,Ink,13,true);
-  autoCheck=Add(bar,new CheckBox(),22,57,465,44,"  Check for updates");
+  var bar=CardAt(options,0,239,720,108);
+  LabelAt(bar,"Updates",22,7,160,36,Ink,13,true);
+  autoCheck=Add(bar,new CheckBox(),22,52,481,42,"  Check for updates");
   autoCheck.Checked=!File.Exists(preference);
-  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",22,113,654,38,Muted,10);
-  update=Btn(bar,"Jetzt prüfen",527,56,170,()=>CheckUpdate(false));
+  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",190,7,312,35,Muted,10);
+  update=Btn(bar,"Jetzt prüfen",516,33,186,()=>CheckUpdate(false));
   installButton=Btn(this,"Update now",800,height-55,170,InstallOffered);
   installButton.Visible=false;
   timer.Tick+=(o,e)=>CheckUpdate(true);
@@ -106,9 +106,9 @@ public partial class Window {
    }catch{Log("Update-Einstellung konnte nicht gespeichert werden.");}
    timer.Enabled=autoCheck.Checked&&!testing;
    if(autoCheck.Checked&&!testing)CheckUpdate(true);
-   else if(available==null)updateState.Text="v"+Updates.Current+(autoCheck.Checked?" · alle 5 Min.":" · manuelle Prüfung");
+   else if(available==null){updateInfo=autoCheck.Checked?"alle 5 Min.":"manuelle Prüfung";RenderUpdates();}
   };
-  if(!autoCheck.Checked)updateState.Text="v"+Updates.Current+" · manuelle Prüfung";
+  if(!autoCheck.Checked)updateInfo="manuelle Prüfung";
   timer.Enabled=autoCheck.Checked&&!testing;
  }
  internal void Offer(D m){
@@ -116,21 +116,21 @@ public partial class Window {
   if(v>new Version(Updates.Current)&&!System.Text.RegularExpressions.Regex.IsMatch(m.S("sha256"),"^[a-fA-F0-9]{64}$"))throw new IOException();
   available=v>new Version(Updates.Current)?m:null;
   bool newer=available!=null;
-  updateState.Text=newer?"v"+Updates.Current+" → "+v:"v"+Updates.Current+" · aktuell um "+DateTime.Now.ToString("HH:mm");
+  updateInfo="aktuell um "+DateTime.Now.ToString("HH:mm");RenderUpdates();
   updateState.ForeColor=newer?Mint:Muted;
 
   installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);
  }
  void CheckUpdate(bool automatic){
   if(checking||installing||automatic&&!autoCheck.Checked)return;
-  checking=true;update.Text="Prüfe …";
+  checking=true;update.Text=T("Prüfe …");
   new Thread(()=>{
    D m=null;
    try{m=Updates.Manifest(Updates.Read("version.json"));}catch{}
    Ui(()=>{
-    checking=false;update.Text="Jetzt prüfen";
+    checking=false;update.Text=T("Jetzt prüfen");
     try{if(m==null)throw new IOException();Offer(m);}
-    catch{if(available==null)updateState.Text="v"+Updates.Current+" · offline";if(!automatic)Log("Updateprüfung fehlgeschlagen · bitte später erneut versuchen.");}
+    catch{if(available==null){updateInfo="offline";RenderUpdates();}if(!automatic)Log("Updateprüfung fehlgeschlagen · bitte später erneut versuchen.");}
    });
   }){IsBackground=true}.Start();
  }
@@ -140,7 +140,7 @@ public partial class Window {
   if(DraftBusy(worker.Phase)){Log("Installation nach Matchannahme und Draft möglich.");return;}
   FinishSearch();
   var m=available;
-  installing=true;start.Enabled=false;installButton.Text="Lädt …";
+  installing=true;start.Enabled=false;installButton.Text=T("Lädt …");
   new Thread(()=>{
    byte[] data=null;
    try{data=Updates.Read("DuoLink.exe");}catch{}
@@ -150,7 +150,7 @@ public partial class Window {
      if(data==null||!Updates.Valid(data,m.S("sha256"))){Log("Download oder Prüfsumme fehlerhaft · erneut prüfen.");return;}
      FinishSearch();Persist(Snapshot());Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
     }catch{Log("Update fehlgeschlagen · Schreibrechte und Verbindung prüfen.");}
-    finally{if(!IsDisposed){installing=false;start.Enabled=true;installButton.Text="Update now";}}
+    finally{if(!IsDisposed){installing=false;start.Enabled=true;installButton.Text=T("Update now");}}
    });
   }){IsBackground=true}.Start();
  }

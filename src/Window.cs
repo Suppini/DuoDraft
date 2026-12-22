@@ -43,24 +43,26 @@ public partial class Window:Form {
   var b=Add(p,new ComboBox(),x,y,w,28);b.BackColor=Bg;b.FlatStyle=FlatStyle.Flat;b.DropDownStyle=ComboBoxStyle.DropDownList;b.Font=new Font("Segoe UI",12);b.Items.AddRange(data);b.SelectedIndex=index;return b;
  }
  void Ui(Action a){if(!IsDisposed&&IsHandleCreated)try{BeginInvoke(a);}catch(InvalidOperationException){}}
+ readonly List<string> rawLog=new List<string>();
  void Log(string text){
-  string entry=DateTime.Now.ToString("HH:mm:ss")+"    "+text;
+  string prefix=DateTime.Now.ToString("HH:mm:ss")+"    ";rawLog.Insert(0,prefix+text);if(rawLog.Count>300)rawLog.RemoveAt(300);
+  string entry=prefix+MessageText(text);
   events.Items.Insert(0,entry);if(events.Items.Count>300)events.Items.RemoveAt(300);
   recent.Text=entry;
  }
  void CopyLog(bool all){
   var rows=all?events.Items.Cast<string>():events.SelectedItems.Cast<string>();
   var text=String.Join(Environment.NewLine,rows.ToArray());
-  if(text==""){copyStatus.Text="Bitte zuerst eine Meldung auswählen.";return;}
+  if(text==""){copyStatus.Text=T("Bitte zuerst eine Meldung auswählen.");return;}
   try{
    Clipboard.SetText(Brand+" "+Updates.Current+Environment.NewLine+text);
-   copyStatus.Text="Kopiert · vor dem Teilen auf Namen prüfen.";
-  }catch(System.Runtime.InteropServices.ExternalException){copyStatus.Text="Zwischenablage belegt · erneut versuchen.";}
+   copyStatus.Text=T("Kopiert · vor dem Teilen auf Namen prüfen.");
+  }catch(System.Runtime.InteropServices.ExternalException){copyStatus.Text=T("Zwischenablage belegt · erneut versuchen.");}
  }
  void OpenWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
  void Pause(){
-  worker.Live=false;mode.Text="PAUSIERT";mode.ForeColor=Readable(Lilac,Bg);start.Text="Start";start.BackColor=Lilac;
-  tray.Text=Brand+" · Pausiert";start.ForeColor=Contrast(Lilac);activeHint.Text="Automatisch gespeichert";
+  worker.Live=false;mode.Text=T("PAUSIERT");mode.ForeColor=Readable(Lilac,Bg);start.Text=T("Start");start.BackColor=Lilac;
+  tray.Text=Brand+" · "+T("Pausiert");start.ForeColor=Contrast(Lilac);activeHint.Text=MessageText(saveInfo="Automatisch gespeichert");
  }
  void SafeApply(bool live){
   try{Apply(live);}catch(Exception ex){Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
@@ -89,8 +91,8 @@ public partial class Window:Form {
   try{Persist(c);}catch(Exception ex){Log("Speichern fehlgeschlagen · "+ex.GetType().Name);return;}
   worker.Config=c;
   if(live){
-   worker.Live=true;mode.Text="AKTIV";mode.ForeColor=Readable(Mint,Bg);start.Text="Pause";start.BackColor=Mint;
-   tray.Text=Brand+" · Aktiv";start.ForeColor=Contrast(Mint);activeHint.Text="Aktiv · Änderungen nach Pause und Start";
+   worker.Live=true;mode.Text=T("AKTIV");mode.ForeColor=Readable(Mint,Bg);start.Text=T("Pause");start.BackColor=Mint;
+   tray.Text=Brand+" · "+T("Aktiv");start.ForeColor=Contrast(Mint);activeHint.Text=MessageText(saveInfo="Aktiv · Änderungen nach Pause und Start");
   }
   Log(live?"Aktiv · Änderungen mit Pause und Start übernehmen":"Gespeichert");
  }
@@ -105,7 +107,7 @@ public partial class Window:Form {
   }catch(ArgumentException){}
  }
  public Window(){
-  InitProfiles();Text=Brand+" "+Updates.Current;Font=new Font("Segoe UI",11);BackColor=Bg;ForeColor=Ink;
+  InitProfiles();ReadLanguage();Text=Brand+" "+Updates.Current;Font=new Font("Segoe UI",11);BackColor=Bg;ForeColor=Ink;
   AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
   CreateLayout();ConfigurePages();
@@ -129,10 +131,11 @@ public partial class Window:Form {
   FormClosed+=(o,e)=>{foreach(var img in faces.Values)img.Dispose();faces.Clear();};
   FormClosing+=(o,e)=>{FinishSearch();timer.Stop();worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
-  worker.Status=s=>Ui(()=>status.Text=s);
+  worker.Status=s=>Ui(()=>{currentStatus=s;RenderStatus();});
   worker.Roster=arr=>Ui(()=>SetRoster(arr));
   ActiveControl=draftTab;
-  LoadIcons();BuildProfiles();loading=false;Pause();RefreshDesign();Log("Pausiert · keine automatischen Aktionen");
+  LoadIcons();BuildProfiles();BindLanguage(this);loading=false;Pause();RefreshDesign();RenderLanguage();Log("Pausiert · keine automatischen Aktionen");
+  if(firstLaunch)Shown+=(o,e)=>FirstLanguage();
   if(!testing)Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
   Shown+=(o,e)=>{if(!testing){Updates.Cleanup();if(autoCheck.Checked)CheckUpdate(true);}};
  }

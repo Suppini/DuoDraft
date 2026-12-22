@@ -45,7 +45,7 @@ public partial class Window {
    pair.Key.Visible=on;b.BackColor=on?Lilac:Card;b.ForeColor=on?Contrast(Lilac):Readable(Ink,Card);
    b.FlatAppearance.MouseOverBackColor=on?Lilac:Mix(Card,Contrast(Card),9);
   }
-  heading.Text=navigation[show].Text;detail.Text=captions[show];
+  heading.Text=navigation[show].Text;detail.Text=T(captions[show]);
  }
  void CreateLayout(){
   var area=Screen.FromPoint(Cursor.Position).WorkingArea;
@@ -54,10 +54,10 @@ public partial class Window {
   rail=CardAt(this,0,0,222,height);
   LabelAt(rail,"Suppinis",22,13,190,37,Mint,19,true);
   LabelAt(rail,"Auto Accept Tool",24,49,185,24,Muted,10);
-  heading=LabelAt(this,"",250,compact?10:21,330,43,Ink,22,true);
-  detail=LabelAt(this,"",252,compact?57:73,434,30,Muted,10);
-  flags[3]=Add(this,new CheckBox(),626,compact?15:26,166,46,"  Auto-Accept");
-  flags[3].Font=new Font("Segoe UI",11,FontStyle.Bold);flags[3].ForeColor=Mint;
+  heading=LabelAt(this,"",250,compact?10:21,299,43,Ink,22,true);
+  detail=LabelAt(this,"",252,compact?69:82,495,25,Muted,10);
+  flags[3]=Add(this,new AcceptToggle(),556,compact?10:21,228,56,"Auto-Accept");
+  flags[3].Font=new Font("Segoe UI",11,FontStyle.Bold);flags[3].ForeColor=Mint;flags[3].BackColor=Card;
   start=Btn(this,"Start",800,compact?14:25,170,()=>SafeApply(true));start.Height=48;
   start.Font=new Font("Segoe UI",12,FontStyle.Bold);
   mode=LabelAt(this,"PAUSIERT",804,compact?64:78,162,22,Lilac,9,true);mode.TextAlign=ContentAlignment.MiddleCenter;
@@ -94,8 +94,8 @@ public partial class Window {
   LabelAt(who,"Aktuelles Duo",22,16,320,31,Mint,12,true);
   LabelAt(who,"Letztes Spiel",380,16,310,31,Lilac,12,true);
   duoStatus=LabelAt(who,"Warte auf die League-Lobby …",22,55,331,42,Ink,11);
-  var previous=LabelAt(who,"Noch kein Duo in dieser Sitzung",380,55,321,42,Ink,11);
-  worker.Duo=(value,last)=>Ui(()=>{duoStatus.Text=value;previous.Text=last;});
+  previousDuo=LabelAt(who,"Noch kein Duo in dieser Sitzung",380,55,321,42,Ink,11);
+  worker.Duo=(value,last)=>Ui(()=>{currentDuo=value;pastDuo=last;RenderStatus();});
   var row=CardAt(duoPage,0,143,720,236);
   LabelAt(row,"Anfrage an First Pick",22,20,280,42,Ink,11,true);
   swap=List(row,322,22,374,new[]{"Aus","Pickreihenfolge","Rolle"},initial.Swap);
@@ -107,7 +107,7 @@ public partial class Window {
   LabelAt(chatBox,"Einmal pro Championauswahl an dein Team senden",24,76,666,31,Muted);
   line=Add(chatBox,new TextBox(),24,118,670,34,initial.Message);line.BackColor=Bg;line.MaxLength=200;
   var count=LabelAt(chatBox,"",24,165,650,32,Muted);
-  Action updateCount=()=>count.Text=line.Text.Length+" / 200 Zeichen";
+  Action updateCount=()=>count.Text=line.Text.Length+" / 200 "+T("Zeichen");redrawLanguage.Add(updateCount);
   line.TextChanged+=(o,e)=>updateCount();updateCount();
   string[] names={"Hover","Lock-in","Ban","Tauschanfrage","Match annehmen"};
   var delays=CardAt(timing,0,0,720,414);
@@ -115,12 +115,12 @@ public partial class Window {
    LabelAt(delays,names[i],20,21+i*77,163,40,Ink,11);
    var l=LabelAt(delays,"",601,21+i*77,114,40,Lilac,11,true);
    var t=times[i]=Add(delays,new TrackBar(),183,20+i*77,400,44);t.Maximum=100;t.TickStyle=TickStyle.None;t.Value=initial.Delay[i]/50;
-   Action updateDelay=()=>l.Text=t.Value==0?"Sofort":(t.Value*50)+" ms";t.ValueChanged+=(o,e)=>updateDelay();updateDelay();
+   Action updateDelay=()=>l.Text=t.Value==0?T("Sofort"):(t.Value*50)+" ms";redrawLanguage.Add(updateDelay);t.ValueChanged+=(o,e)=>updateDelay();updateDelay();
   }
-  var general=CardAt(options,0,0,720,215);
-  LabelAt(general,"League-Ordner",22,13,430,36,Ink,13,true);
-  folder=Add(general,new TextBox(),22,70,509,31,initial.Folder);folder.BackColor=Bg;
-  Btn(general,"Auswählen",549,60,149,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
-  flags[4]=Add(general,new CheckBox(),22,135,675,46,"  Beim Minimieren im Infobereich weiterlaufen");
+  LanguagePage();var general=CardAt(options,0,82,720,145);
+  LabelAt(general,"League-Ordner",22,4,430,31,Ink,13,true);
+  folder=Add(general,new TextBox(),22,47,509,31,initial.Folder);folder.BackColor=Bg;
+  Btn(general,"Auswählen",549,38,149,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
+  flags[4]=Add(general,new CheckBox(),22,90,675,43,"  Beim Minimieren im Infobereich weiterlaufen");
  }
 }

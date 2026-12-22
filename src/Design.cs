@@ -40,7 +40,7 @@ public partial class Window {
   preview=LabelAt(design,"",146,181,139,32,Ink,10,true);preview.TextAlign=ContentAlignment.MiddleCenter;
   colorHint=LabelAt(design,"",6,217,310,30,Muted,9);
   for(int i=0;i<3;i++){
-   LabelAt(design,new[]{"Rot","Grün","Blau"}[i],318,48+i*83,62,32,Ink);
+   LabelAt(design,new[]{"Rot","Grün","Blau"}[i],300,48+i*83,86,32,Ink,9);
    int channel=i;
    var field=levels[i]=Add(design,new TextBox(),639,50+i*83,76,30);
    field.Name="RGB"+i;field.MaxLength=16;field.BackColor=Card;field.TextAlign=HorizontalAlignment.Center;
@@ -57,17 +57,17 @@ public partial class Window {
    };
    field.Leave+=(o,e)=>{syncing=true;field.Text=rgb[channel].Value.ToString();syncing=false;};
    field.KeyDown+=(o,e)=>{if(e.KeyCode==Keys.Enter){rgb[channel].Focus();e.SuppressKeyPress=true;}};
-   var bar=rgb[i]=Add(design,new TrackBar(),373,46+i*83,250,40);bar.TickStyle=TickStyle.None;bar.Maximum=255;
+   var bar=rgb[i]=Add(design,new TrackBar(),386,46+i*83,237,40);bar.TickStyle=TickStyle.None;bar.Maximum=255;
    bar.ValueChanged+=(o,e)=>{if(!syncing)EditColor(Color.FromArgb(rgb[0].Value,rgb[1].Value,rgb[2].Value),true);};
   }
   Btn(design,"Dark Mode",6,278,180,()=>scheme.SelectedIndex=6);
 
   Btn(design,"Eigene Farben zurücksetzen",6,347,287,()=>{custom=(string[])themes[0].Clone();theme=5;RefreshDesign();AutoSave();});
   scheme.SelectedIndexChanged+=(o,e)=>{if(!syncing){theme=scheme.SelectedIndex;RefreshDesign();AutoSave();}};
-  part.SelectedIndexChanged+=(o,e)=>RefreshDesign();
+  part.SelectedIndexChanged+=(o,e)=>{if(!syncing)RefreshDesign();};
   hex.TextChanged+=(o,e)=>{
    if(syncing)return;var s=hex.Text.StartsWith("#")?hex.Text:"#"+hex.Text;
-   if(ValidHex(s))EditColor(ColorOf(s),false);else colorHint.Text="Bitte sechs Hex-Ziffern eingeben.";
+   if(ValidHex(s))EditColor(ColorOf(s),false);else colorHint.Text=T("Bitte sechs Hex-Ziffern eingeben.");
   };
   hex.Leave+=(o,e)=>RefreshDesign();
  }
@@ -88,7 +88,7 @@ public partial class Window {
    var palette=theme==5?custom:themes[theme==6?5:theme];scheme.SelectedIndex=theme;
    Bg=ColorOf(palette[0]);Card=ColorOf(palette[1]);Lilac=ColorOf(palette[2]);Mint=ColorOf(palette[3]);Ink=ColorOf(palette[4]);
    Muted=Readable(Mix(Ink,Bg,22),Bg);Field=Mix(Card,Contrast(Card),16);FocusField=Lilac;
-   PaintTree(this);Page(currentPage);UpdateProfiles();
+   PaintTree(this);((AcceptToggle)flags[3]).Track=Mint;Page(currentPage);UpdateProfiles();
    popup.BackColor=Card;popup.ForeColor=Lilac;
    start.BackColor=worker.Live?Mint:Lilac;start.ForeColor=Contrast(start.BackColor);
    mode.ForeColor=Readable(start.BackColor,Bg);installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);

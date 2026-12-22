@@ -111,42 +111,59 @@
 111 OK confirmation canonicalizes spelling
 112 OK typed duplicate rejected
 113 OK no install button when current
-114 OK periodic update option
-115 OK bad manifest ignored
-116 OK manual install offered in live mode
-117 OK no update in draft
-118 OK select suggestion by click
-119 OK clear backup
-120 OK pending edits isolated
-121 OK pause returns to Start
-122 OK restart uses pending changes
-123 OK create and prevent duplicate names
-124 OK blank profile accept only
-125 OK rename profile
-126 OK no pick or ban required
-127 OK all profiles in one dropdown
-128 OK switch pauses and loads top
-129 OK support restores selection
-130 OK theme Klassisch
-131 OK theme Spirit Blossom
-132 OK theme Black Rose
-133 OK theme Wintersegen
-134 OK theme Elderwood
-135 OK dark mode palette
-136 OK RGB cap and save
-137 OK RGB minimum
-138 OK RGB manual entry
-139 OK custom hex saved
-140 OK ignore invalid hex
-141 OK slider sync
-142 OK restart retains custom profiles
-143 OK restart retains custom theme
-144 OK offline search yu shows both champions
-145 OK offline search yuu
-146 OK 173 offline icons minus occupied ban
-147 OK all nine spell images
-148 OK embedded spell icons
-149 OK replace existing settings
-150 OK tray restore
-151 OK tray pause
-152 OK tray exit
+114 OK seven supported languages
+115 OK live language GB
+116 OK menu GB
+117 OK live language TR
+118 OK menu TR
+119 OK live language FR
+120 OK menu FR
+121 OK live language ES
+122 OK menu ES
+123 OK live language RU
+124 OK menu RU
+125 OK live language PL
+126 OK menu PL
+127 OK live language DE
+128 OK menu DE
+129 OK large auto-accept switch
+130 OK periodic update option
+131 OK bad manifest ignored
+132 OK manual install offered in live mode
+133 OK no update in draft
+134 OK select suggestion by click
+135 OK clear backup
+136 OK pending edits isolated
+137 OK pause returns to Start
+138 OK restart uses pending changes
+139 OK create and prevent duplicate names
+140 OK blank profile accept only
+141 OK rename profile
+142 OK no pick or ban required
+143 OK all profiles in one dropdown
+144 OK switch pauses and loads top
+145 OK support restores selection
+146 OK theme Klassisch
+147 OK theme Spirit Blossom
+148 OK theme Black Rose
+149 OK theme Wintersegen
+150 OK theme Elderwood
+151 OK dark mode palette
+152 OK RGB cap and save
+153 OK RGB minimum
+154 OK RGB manual entry
+155 OK custom hex saved
+156 OK ignore invalid hex
+157 OK slider sync
+158 OK restore Russian
+159 OK restart retains custom profiles
+160 OK restart retains custom theme
+161 OK offline search yu shows both champions
+162 OK offline search yuu
+163 OK 173 offline icons minus occupied ban
+164 OK all nine spell images
+165 OK embedded spell icons
+166 OK replace existing settings
+167 OK tray restore
+168 OK tray pause (Russian)
+169 OK tray exit

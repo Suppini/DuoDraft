@@ -1,70 +1,72 @@
-# Suppinis Auto Accept Tool 1.4.0
+# Suppinis Auto Accept Tool 1.5.0
 
-[**Suppinis-Auto-Accept-Tool.exe für Windows herunterladen**](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe)
+[Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
-Die einzelne EXE in einem beschreibbaren Ordner speichern und starten. Sie benötigt .NET Framework 4.8. Die Anwendung ist unsigniert. Sicherheitswarnungen nicht umgehen. Automatisierte Aktionen können eine Kontosperre zur Folge haben. Keine Freigabe durch Riot.
+Save the single EXE in a writable folder and run it with .NET Framework 4.8. The app is unsigned. Respect Windows security warnings. Riot Games does not endorse this project. Automating client actions may result in account suspension.
 
-[**Versionsverlauf mit Neuerungen, Fehlerkorrekturen und entfernten Funktionen**](CHANGELOG.md)
+![Draft in dark mode with sample settings](Draft.png)
 
-![Draft im Dark Mode mit Beispielprofil](Draft.png)
+## Getting started
+
+1. On a fresh installation, choose a language. English (UK) is selected initially. Existing installations without a saved language keep German. You can switch between English, German, Turkish, French, Spanish, Russian and Polish in Settings at any time.
+2. Launch League and pick a profile in the left sidebar. The app starts paused. Use **+ New** for a profile with only Auto-Accept enabled.
+3. Review your settings and press **Start** when connected. The Auto-Accept switch controls match acceptance for the profile. Start and Pause control all automation.
+
+The app saves confirmed changes locally. Pause and start again to apply changes to running actions. Switching profiles pauses automation. Changing the display language takes effect immediately and preserves your own text.
 
 ## Navigation
 
-Das Profil bleibt links oben, Auto-Accept und Start/Pause bleiben rechts oben. Auf niedrigeren Bildschirmen nutzt die App eine kompaktere Ansicht.
-
-| Bereich | Inhalt |
+| Page | Controls |
 | --- | --- |
-| Draft | Picks und Bans mit Ersatzchampions sowie D und F |
-| Duo & Tausch | Aktuelles Duo, letztes Spiel und Tauschanfragen |
-| Chat | Automatische Teamnachricht für das aktive Profil |
-| Timing | Verzögerungen für alle Profile |
-| Settings | League-Ordner, Infobereich und Updateprüfung |
-| Design | Farbschema und eigene Palette |
-| Logs | Meldungen ansehen und kopieren |
+| Draft | Picks, bans, two backups each, summoner spells |
+| Duo & swaps | Current and previous duo, outgoing and incoming requests |
+| Chat | Optional team message, sent once per champion select |
+| Timing | Delays for all profiles |
+| Settings | Language, League folder, tray, updates and release notes |
+| Appearance | Six presets including dark mode, plus a custom palette |
+| Logs | Up to 300 entries from this session |
 
-## Start und Profile
+### Profiles and draft
 
-Beim Öffnen ist die App pausiert. Wähle dein Profil, schalte Auto-Accept ein und klicke nach der Verbindung mit League auf „Start“. Beim Minimieren läuft die App weiter. Rechtsklick auf das Symbol neben der Uhr zum Pausieren oder Beenden. X schließt die App.
+The five standard profiles filter picks, bans and spells by assigned role. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. Use Rename to change a custom profile name.
 
-- Im Profilmenü oben links findest du Top, Jungle, Mid, ADC, Support und eigene Profile. „+ Neu“ erstellt ein eigenes Profil für alle Rollen mit Auto-Accept als einziger aktiver Aktion. Eigene Profile lassen sich umbenennen. Ein Wechsel pausiert die App.
-- Bei den fünf festen Profilen bestimmt der Profilname die Rolle für Hover, Picks, Bans und Zauber. Beispiel: Im Support-Profil bleiben diese Aktionen bei einer Zuteilung als ADC aus. Auto-Accept ist rollenunabhängig. Im Übungsmodus entfällt der Rollenfilter. Bei älteren eigenen Profilen bleibt eine gespeicherte Rollenzuordnung wirksam.
-- Bestätigte Eingaben werden lokal gespeichert. Geänderte Aktionen im laufenden Betrieb gelten nach Pause und erneutem Start. Design, League-Ordner, Verzögerungen, Updateprüfung und Infobereich gelten profilübergreifend.
-- Leere Pick- oder Ban-Listen lösen keine entsprechende Aktion aus. Für reines Auto-Accept eignet sich ein neues eigenes Profil. Für reines Bannen kannst du darin Auto-Accept abwählen, einen Ban wählen und die automatische Bestätigung eingeschaltet lassen.
-- Championbilder und Suche sind auch ohne laufenden Client verfügbar. Bei einer Verbindung liefert der Client die aktuelle Auswahl. Jeder Champion kann pro Profil nur einmal gewählt werden.
-- Im Reiter „Draft“ findest du die Zauber. Unter „Chat“ kannst du den Insta-Chat pro Profil aktivieren und deine Nachricht bearbeiten. D steht für den linken, F für den rechten Platz bei Standardbelegung. ⇄ vertauscht die Zauber. „Unverändert“ behält die aktuelle Belegung des Platzes bei. Gleiche Zauber werden nicht gesendet.
-- „Design“ bietet sechs Farbschemata einschließlich Dark Mode und eine eigene Palette. Wähle ein Element, gib sechs Hex-Ziffern ein oder nutze die RGB-Regler und die Zahlenfelder daneben (0 bis 255). Das Bearbeiten einer Vorlage ersetzt die bisherige eigene Palette. Die Schriftfarbe passt sich bei geringem Kontrast an.
+Empty pick or ban lists skip the corresponding action. For bans alone, create a custom profile, turn off Auto-Accept, choose a ban and enable automatic confirmation. Champion search works offline. The client supplies current data when connected. A champion can only occupy one slot in a profile.
 
-## Logs
+D and F represent the left and right spell slots with default key bindings. Use ⇄ to swap them. Keep current leaves a slot unchanged. Duplicate spells are skipped.
 
-Die letzte Meldung unten öffnet per Klick den Reiter „Logs“. Bis zu 300 Einträge dieser Sitzung stehen dort zur Verfügung. Markiere eine oder mehrere Zeilen und drücke Strg+C oder wähle „Alles kopieren“. Der kopierte Text enthält die App-Version. Prüfe vor dem Teilen, ob du Duo- oder Profilnamen entfernen möchtest. Die App verschickt das Protokoll nicht automatisch.
+### Duo and swaps
 
-## Tauschanfragen
+Open the app before joining the queue. Your partner needs no app. The client identifies the other member of a two-person lobby without typing a name. The last match display never authorises a swap.
 
-Öffne die App vor der Warteschlange. Sie erkennt die Zweiergruppe über die lokale League-Schnittstelle. Dein Partner benötigt keine App. Das angezeigte Duo des letzten Spiels dient nur der Information.
-
-| Eingehende Anfragen | Verhalten |
+| Incoming policy | Behaviour |
 | --- | --- |
-| Manuell | Du entscheidest selbst. |
-| Duo annehmen · Rest manuell | Wie bisher nur Rolle und Pickreihenfolge des Duos annehmen. Championtausch bleibt manuell. |
-| Duo annehmen · Rest ablehnen | Auch Championtausch. Bei eindeutig zugeordnetem Duo werden dessen Anfragen angenommen und eindeutig fremde abgelehnt. Bei fehlender Zuordnung bleibt die Entscheidung manuell, auch in der Soloqueue. |
-| Alle ablehnen | Alle drei Arten einschließlich Anfragen des Duos ablehnen. |
+| Manual | Handle all requests yourself. |
+| Accept duo · others manual | Accept role and pick order requests only from the identified partner. Champion swaps remain manual. |
+| Accept duo · decline others | Also covers champions. Accept the identified partner and decline other identified players. Ambiguous requests remain manual, including when no duo is known. |
+| Decline all | Decline all three types, including requests from your partner. |
 
-Ausgehende Anfragen gehen bei Aktivierung an den First Pick. Sperrzeiten des Clients bleiben bestehen.
+Optional outgoing requests target first pick. Client restrictions still apply.
 
-## Updates
+### Appearance and logs
 
-Unter „Settings“ findest du die Updateprüfung. „Check for updates“ prüft den öffentlichen Branch duolink beim Start und alle fünf Minuten, auch im Infobereich. „Jetzt prüfen“ ist jederzeit verfügbar. Bei einer neueren Version erscheint „Update now“ auf jeder Seite. Erst dieser Klick lädt die neue EXE. Während Matchannahme und Draft bleibt die Installation gesperrt. Die App speichert die Einstellungen, prüft den SHA-256-Wert aus dist/version.json und startet pausiert neu. Kein GitHub-Konto oder zusätzliches Programm erforderlich. Die Prüfsumme ist keine unabhängige Signatur. Schreibberechtigte des Repositorys können auch die Updates verändern. Einstellungen und Sicherung liegen unter %LOCALAPPDATA%\\DuoLink. Persönliche Einstellungen werden nicht an GitHub gesendet.
+Language, colours, delays, League folder, tray and update preferences apply across profiles. Choose an element and use a six-digit hex value, RGB sliders or number fields (0–255). Editing a preset overwrites the custom palette. Text colours adjust for contrast.
 
-## Entwicklung
+Click the latest message to open Logs. Select rows and press Ctrl+C or use Copy all. Copied messages include the app version. Review names before sharing. Logs are never sent automatically.
 
-Build in src mit dem C#-Compiler für .NET Framework 4.8 und UTF-8-Quellen erstellen.
+### Updates
 
-    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs /resource:Portraits.bin,Portraits.bin
+Check for updates runs on launch and every five minutes, even in the tray. Check now runs a single check. Update now appears across all pages when a newer version is available. You choose when to install. Installation is blocked during ready checks and champion select. The app verifies the SHA-256 digest, keeps a backup and restarts paused.
 
-Für Tests Tests.cs ergänzen und /main:Tests /target:exe /out:Tests.exe verwenden. Tests.txt dokumentiert lokale Tests unter Mono mit simulierten Client-Daten. Ein echter Windows-Neustart nach einem Update und das Verhalten im laufenden League-Client wurden nicht verifiziert.
+The digest comes from the same public GitHub branch as the EXE. Anyone with write access could change both. The digest does not establish publisher identity. Preferences and backups remain in %LOCALAPPDATA%\DuoLink. No GitHub account is required.
 
-## Kompatibilität und Bilder
+## Building
 
-Die Pfade für Updates und lokale Einstellungen bleiben unter dem früheren Namen DuoLink bestehen. Beide EXE-Dateien in dist enthalten denselben Build. Bei der Veröffentlichung beide Pfade und die Prüfsumme gemeinsam aktualisieren.
+From src, use the .NET Framework 4.8 C# compiler with UTF-8 input.
 
-Portraits.bin enthält verkleinerte Champion- und Zauberbilder aus [Riot Data Dragon 16.24.1](https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json). Bilder © Riot Games. Dieses unabhängige Projekt wird von Riot Games weder unterstützt noch betrieben.
+    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
+
+For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records local checks under Mono using simulated client data. Live League behaviour and the complete Windows update restart were not tested.
+
+## Compatibility and artwork
+
+Keep the legacy DuoLink paths for existing updaters. Publish both EXE names and the new digest together on the duolink branch. Portraits.bin contains resized champion and spell images from [Riot Data Dragon 16.24.1](https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json). Artwork © Riot Games. This project is independent of Riot Games.

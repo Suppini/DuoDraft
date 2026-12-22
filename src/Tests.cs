@@ -283,12 +283,23 @@ class Tests:IClient{
    var install=controls.OfType<Button>().Single(x=>x.Text=="Update now");
    f.Offer(new D{{"version",Updates.Current}});
    Check(!install.Visible,"no install button when current");
+   var languages=controls.OfType<ComboBox>().Single(x=>x.Name=="Language");
+   Check(languages.Items.Count==7,"seven supported languages");
+   var message=controls.OfType<TextBox>().Single(x=>x.MaxLength==200);message.Text="Erste Wahl · тест 🐱";
+   var oldPolicy=Settings.Load(temp).Policy;
+   foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
+    languages.SelectedIndex=languageIndex;Application.DoEvents();
+    var cfg=Settings.Load(temp);
+    Check(cfg.Language==Window.codes[languageIndex]&&cfg.Message==message.Text&&message.Text=="Erste Wahl · тест 🐱"&&cfg.Policy==oldPolicy&&worker.Live,"live language "+cfg.Language);
+    Check(controls.OfType<Button>().Any(x=>x.Text==new[]{"Settings","Settings","Ayarlar","Paramètres","Ajustes","Настройки","Ustawienia"}[languageIndex]),"menu "+cfg.Language);
+   }
+   Check(ac is AcceptToggle&&ac.Width>=220,"large auto-accept switch");
    var cb=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Check for updates"));
    Check(cb.Checked&&!cb.Visible,"periodic update option");
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.4.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.5.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -331,8 +342,10 @@ class Tests:IClient{
    hex.Text="#ZZ0000";Check(Settings.Load(temp).Custom[2]=="#123ABC","ignore invalid hex");
    controls.OfType<TrackBar>().First(x=>x.Maximum==255).Value=255;
    Check(Settings.Load(temp).Custom[2]=="#FF3ABC","slider sync");
+   languages.SelectedIndex=5;
    using(var restored=new Window()){
     restored.Show();Application.DoEvents();
+    Check(All(restored).OfType<ComboBox>().Single(x=>x.Name=="Language").SelectedIndex==5,"restore Russian");
     Check(All(restored).OfType<ComboBox>().Any(x=>x.Items.Contains("Yuumi only")),"restart retains custom profiles");
     Check(All(restored).OfType<TextBox>().Any(x=>x.Text=="#FF3ABC"),"restart retains custom theme");
     var first=All(restored).OfType<TextBox>().First(x=>x.Text=="Yuumi");first.Focus();first.Text="yu";Application.DoEvents();
@@ -347,7 +360,7 @@ class Tests:IClient{
    s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
    var tray=(NotifyIcon)typeof(Window).GetField("tray",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    f.Hide();tray.ContextMenu.MenuItems[0].PerformClick();Application.DoEvents();Check(f.Visible&&tray.Visible,"tray restore");
-   tray.ContextMenu.MenuItems[1].PerformClick();Check(tray.Text.Contains("Pausiert"),"tray pause");
+   tray.ContextMenu.MenuItems[1].PerformClick();Check(tray.Text.Contains("Пауза"),"tray pause (Russian)");
    tray.ContextMenu.MenuItems[2].PerformClick();Check(f.IsDisposed,"tray exit");
   }
  }

@@ -1,14 +1,14 @@
-# Championporträts und IDs · 1.1.0
+# Champion portraits and IDs · 1.1.0
 
-Verglichen wurden alle 173 regulären Einträge aus [Riot Data Dragon 16.24.1](https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json) mit dem [Client-Katalog bei CommunityDragon](https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json). Dieser Katalog ist eine Momentaufnahme. Die Daten deiner lokalen Installation können je nach Patch abweichen.
+We compared all 173 regular entries in [Riot Data Dragon 16.24.1](https://ddragon.leagueoflegends.com/cdn/16.24.1/data/en_US/champion.json) with a snapshot of the [CommunityDragon client catalogue](https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/champion-summary.json). Your installed patch may differ.
 
-Der Katalog enthält zusätzlich 88 gleichnamige Jade-Varianten. Bis 1.0.2 konnte der letzte Eintrag eines Namens die reguläre ID überschreiben. Das betraf auch Picks und Bans. DuoLink blendet diese Varianten nun aus. Die Porträts werden weiterhin aus dem installierten League-Client geladen.
+The catalogue included 88 additional Jade variants with matching names. Through 1.0.2, the last entry could overwrite the regular ID for a pick or ban. Version 1.1.0 excluded those variants while loading portraits from the installed client.
 
-Für den Vergleich wurden die RGB-Werte der 128 × 128 Pixel großen Porträts direkt verglichen. Alle 173 regulären Clientbilder entsprachen dem jeweiligen Riot-Porträt bis auf minimale Farbabweichungen (mittlere absolute Abweichung unter 0,02 auf einer Skala von 0 bis 255). Bei den 80 abweichenden Varianten lag sie über 38. Das belegt einen Bildunterschied, aber nicht das Alter jedes Bildes.
+We compared RGB values at 128 × 128 pixels. All regular portraits matched the Riot images closely, with mean absolute differences below 0.02 on a 0–255 scale. For 80 variants the difference exceeded 38. This demonstrates a visual difference but does not establish which image was older.
 
-## 80 abweichende Porträts
+## 80 different portraits
 
-| Champion | Reguläre ID | Ausgeschlossene Variante |
+| Champion | Regular ID | Excluded variant |
 |---|---:|---:|
 | Aatrox | 266 | 60266 |
 | Ahri | 103 | 60103 |
@@ -91,9 +91,9 @@ Für den Vergleich wurden die RGB-Werte der 128 × 128 Pixel großen Porträts d
 | Yorick | 83 | 60083 |
 | Zilean | 26 | 60026 |
 
-## 8 identische Porträts mit abweichender ID
+## 8 matching portraits with different IDs
 
-| Champion | Reguläre ID | Ausgeschlossene Variante |
+| Champion | Regular ID | Excluded variant |
 |---|---:|---:|
 | Elise | 60 | 60060 |
 | Fizz | 105 | 60105 |
