@@ -230,10 +230,25 @@ class Tests:IClient{
    Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==4,"D exhaust F flash");
    var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Settings"));
    button.PerformClick();Application.DoEvents();
-   Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==1,"chat under settings");
+   Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Check for updates")).Visible,"update preferences under settings");
+   controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
+   Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==1,"chat page");
+   controls.OfType<Button>().Single(b=>b.Text=="Duo && Tausch").PerformClick();
+   Check(controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"duo page");
+   controls.OfType<Button>().Single(b=>b.Text=="Timing").PerformClick();
+
    Check(!controls.Any(x=>x.Text=="Hauptrolle"||x.Text.Contains("Zweitrolle")),"no redundant role inputs");
    var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Count(x=>x.Visible)==5,"timing panel");
    ts.First(x=>x.Visible).Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
+   Check(controls.OfType<TextBox>().Where(x=>x.MaxLength==35).All(x=>x.Parent.Height>=44),"larger champion fields");
+   Check(controls.OfType<Button>().Where(x=>x.Visible).All(x=>x.Height>=44),"large click targets");
+   Check(!controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"draft separated from swaps");
+   var sticky=controls.OfType<Button>().Single(b=>b.Text=="Start");
+   var profile=controls.OfType<ComboBox>().Single(b=>b.Name=="ProfileSelector");
+   foreach(string tab in new[]{"Duo && Tausch","Timing","Settings","Chat","Design","Logs","Draft"}){
+    controls.OfType<Button>().Single(x=>x.Text==tab).PerformClick();
+    Check(profile.Visible&&sticky.Visible&&controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept")).Visible,"fixed controls on "+tab);
+   }
    var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
    var s=Settings.Load(temp);
    Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
@@ -269,11 +284,11 @@ class Tests:IClient{
    f.Offer(new D{{"version",Updates.Current}});
    Check(!install.Visible,"no install button when current");
    var cb=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Check for updates"));
-   Check(cb.Checked&&cb.Visible,"periodic update option");
+   Check(cb.Checked&&!cb.Visible,"periodic update option");
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.3.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.4.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

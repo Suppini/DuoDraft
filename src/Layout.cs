@@ -1,0 +1,126 @@
+using System;
+using System.Drawing;
+using System.Windows.Forms;
+using System.Collections.Generic;
+
+public partial class Window {
+ Panel rail,duoPage,chatPage,timing,spellCard;
+ Label heading;
+ bool compact;
+ int height,pageY;
+ readonly Dictionary<Panel,Button> navigation=new Dictionary<Panel,Button>();
+ readonly Dictionary<Panel,string> captions=new Dictionary<Panel,string>();
+ Panel CardAt(Control parent,int x,int y,int w,int h){
+  var card=Add(parent,new Panel(),x,y,w,h);card.BackColor=Card;return card;
+ }
+ Panel Section(string name,string hint,int index){
+  var p=Add(this,new Panel(),250,pageY,720,448);p.Visible=false;
+  int pitch=compact?49:56;
+  var b=Btn(rail,name,14,(compact?207:232)+pitch*index+(index>=4?16:0),194,()=>Page(p));
+  b.Height=pitch-5;b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(43,0,0,0);
+  b.Paint+=(o,a)=>DrawSymbol(a.Graphics,b,index);
+  navigation.Add(p,b);captions.Add(p,hint);
+  return p;
+ }
+ static void DrawSymbol(Graphics g,Button b,int index){
+  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  g.TranslateTransform(15,b.Height/2-9);
+  using(var pen=new Pen(b.ForeColor,1.65f)){
+   switch(index){
+    case 0:for(int n=0;n<4;n++)g.DrawRectangle(pen,n%2*11,n/2*11,7,7);break;
+    case 1:g.DrawLine(pen,0,5,18,5);g.DrawLines(pen,new[]{new Point(13,0),new Point(18,5),new Point(13,10)});g.DrawLine(pen,0,14,18,14);g.DrawLines(pen,new[]{new Point(5,9),new Point(0,14),new Point(5,19)});break;
+    case 2:g.DrawPolygon(pen,new[]{new Point(0,1),new Point(18,1),new Point(18,14),new Point(8,14),new Point(2,18),new Point(2,14),new Point(0,14)});g.DrawLine(pen,4,7,14,7);break;
+    case 3:g.DrawEllipse(pen,0,0,18,18);g.DrawLines(pen,new[]{new Point(9,3),new Point(9,9),new Point(14,12)});break;
+    case 4:for(int n=0;n<3;n++){int y=n*7+2,x=n==1?11:3;g.DrawLine(pen,0,y,x,y);g.DrawEllipse(pen,x,y-2,4,4);g.DrawLine(pen,x+4,y,18,y);}break;
+    case 5:g.DrawEllipse(pen,0,3,14,14);g.DrawEllipse(pen,6,0,12,12);break;
+    default:for(int n=0;n<3;n++){g.DrawLine(pen,0,n*7+2,2,n*7+2);g.DrawLine(pen,6,n*7+2,18,n*7+2);}break;
+   }
+  }
+  g.ResetTransform();
+ }
+ void Page(Panel show){
+  FinishSearch();currentPage=show;
+  foreach(var pair in navigation){
+   var b=pair.Value;bool on=pair.Key==show;
+   pair.Key.Visible=on;b.BackColor=on?Lilac:Card;b.ForeColor=on?Contrast(Lilac):Readable(Ink,Card);
+   b.FlatAppearance.MouseOverBackColor=on?Lilac:Mix(Card,Contrast(Card),9);
+  }
+  heading.Text=navigation[show].Text;detail.Text=captions[show];
+ }
+ void CreateLayout(){
+  var area=Screen.FromPoint(Cursor.Position).WorkingArea;
+  compact=area.Height<820;height=compact?658:754;pageY=compact?107:138;
+  AutoScroll=true;ClientSize=new Size(Math.Min(1000,area.Width-20),Math.Min(height,area.Height-54));
+  rail=CardAt(this,0,0,222,height);
+  LabelAt(rail,"Suppinis",22,13,190,37,Mint,19,true);
+  LabelAt(rail,"Auto Accept Tool",24,49,185,24,Muted,10);
+  heading=LabelAt(this,"",250,compact?10:21,330,43,Ink,22,true);
+  detail=LabelAt(this,"",252,compact?57:73,434,30,Muted,10);
+  flags[3]=Add(this,new CheckBox(),626,compact?15:26,166,46,"  Auto-Accept");
+  flags[3].Font=new Font("Segoe UI",11,FontStyle.Bold);flags[3].ForeColor=Mint;
+  start=Btn(this,"Start",800,compact?14:25,170,()=>SafeApply(true));start.Height=48;
+  start.Font=new Font("Segoe UI",12,FontStyle.Bold);
+  mode=LabelAt(this,"PAUSIERT",804,compact?64:78,162,22,Lilac,9,true);mode.TextAlign=ContentAlignment.MiddleCenter;
+  draft=Section("Draft","Championauswahl und Beschwörerzauber",0);
+  draftTab=navigation[draft];
+  duoPage=Section("Duo && Tausch","Dein Duo und die Regeln für Tauschanfragen",1);
+  chatPage=Section("Chat","Teamnachricht für das ausgewählte Profil",2);
+  timing=Section("Timing","Verzögerungen für alle Profile",3);
+  options=Section("Settings","League-Ordner, Infobereich und Updates",4);
+  design=Section("Design","Farben für die gesamte App",5);
+  logs=Section("Logs","Die letzten 300 Meldungen dieser Sitzung",6);
+  status=LabelAt(this,"Verbinde …",250,height-91,350,34,Mint,10,true);
+  activeHint=LabelAt(this,"",605,height-91,365,34,Muted,9);activeHint.TextAlign=ContentAlignment.MiddleRight;
+  recent=LabelAt(this,"",250,height-54,540,40,Muted,10);recent.Cursor=Cursors.Hand;recent.Click+=(o,e)=>Page(logs);
+  LabelAt(rail,"Version "+Updates.Current,25,height-49,182,32,Muted,9);
+  BuildDesign();BuildUpdates();Page(draft);
+ }
+ void ConfigurePages(){
+  for(int i=0;i<2;i++){
+   var card=CardAt(draft,i*370,0,350,290);
+   LabelAt(card,i==0?"Picks":"Bans",19,12,240,34,i==0?Lilac:Color.FromArgb(255,157,175),15,true);
+   for(int j=0;j<3;j++){
+    LabelAt(card,j==0?"Erste Wahl":"Ersatz "+j,18,58+j*58,92,42,Muted,10);
+    champs[i*3+j]=Champion(card,110,56+j*58,224,(i==0?initial.Picks:initial.Bans)[j]);
+   }
+   if(i==0){flags[0]=Add(card,new CheckBox(),20,233,140,41,"  Hover");flags[1]=Add(card,new CheckBox(),178,233,152,41,"  Lock-in");}
+   else flags[2]=Add(card,new CheckBox(),20,233,313,41,"  Ban automatisch bestätigen");
+  }
+  spellCard=CardAt(draft,0,308,720,132);
+  LabelAt(spellCard,"Beschwörerzauber",19,11,410,34,Ink,13,true);
+  spell1=SpellList(20,initial.Spell1,"D");spell2=SpellList(408,initial.Spell2,"F");
+  Btn(spellCard,"⇄",326,61,68,ExchangeSpells).AccessibleName="Zauber tauschen";
+  var who=CardAt(duoPage,0,0,720,124);
+  LabelAt(who,"Aktuelles Duo",22,16,320,31,Mint,12,true);
+  LabelAt(who,"Letztes Spiel",380,16,310,31,Lilac,12,true);
+  duoStatus=LabelAt(who,"Warte auf die League-Lobby …",22,55,331,42,Ink,11);
+  var previous=LabelAt(who,"Noch kein Duo in dieser Sitzung",380,55,321,42,Ink,11);
+  worker.Duo=(value,last)=>Ui(()=>{duoStatus.Text=value;previous.Text=last;});
+  var row=CardAt(duoPage,0,143,720,236);
+  LabelAt(row,"Anfrage an First Pick",22,20,280,42,Ink,11,true);
+  swap=List(row,322,22,374,new[]{"Aus","Pickreihenfolge","Rolle"},initial.Swap);
+  LabelAt(row,"Eingehende Anfragen",22,95,282,42,Ink,11,true);
+  trust=List(row,322,96,374,new[]{"Manuell","Duo annehmen · Rest manuell","Duo annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
+  LabelAt(row,"Die Duo-Erkennung nutzt die Zweiergruppe aus deiner Lobby.",22,163,675,44,Muted);
+  var chatBox=CardAt(chatPage,0,0,720,234);
+  chat=Add(chatBox,new CheckBox(),24,18,656,48,"  Insta-Chat aktivieren");chat.Checked=initial.Chat;
+  LabelAt(chatBox,"Einmal pro Championauswahl an dein Team senden",24,76,666,31,Muted);
+  line=Add(chatBox,new TextBox(),24,118,670,34,initial.Message);line.BackColor=Bg;line.MaxLength=200;
+  var count=LabelAt(chatBox,"",24,165,650,32,Muted);
+  Action updateCount=()=>count.Text=line.Text.Length+" / 200 Zeichen";
+  line.TextChanged+=(o,e)=>updateCount();updateCount();
+  string[] names={"Hover","Lock-in","Ban","Tauschanfrage","Match annehmen"};
+  var delays=CardAt(timing,0,0,720,414);
+  for(int i=0;i<5;i++){
+   LabelAt(delays,names[i],20,21+i*77,163,40,Ink,11);
+   var l=LabelAt(delays,"",601,21+i*77,114,40,Lilac,11,true);
+   var t=times[i]=Add(delays,new TrackBar(),183,20+i*77,400,44);t.Maximum=100;t.TickStyle=TickStyle.None;t.Value=initial.Delay[i]/50;
+   Action updateDelay=()=>l.Text=t.Value==0?"Sofort":(t.Value*50)+" ms";t.ValueChanged+=(o,e)=>updateDelay();updateDelay();
+  }
+  var general=CardAt(options,0,0,720,215);
+  LabelAt(general,"League-Ordner",22,13,430,36,Ink,13,true);
+  folder=Add(general,new TextBox(),22,70,509,31,initial.Folder);folder.BackColor=Bg;
+  Btn(general,"Auswählen",549,60,149,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
+  flags[4]=Add(general,new CheckBox(),22,135,675,46,"  Beim Minimieren im Infobereich weiterlaufen");
+ }
+}

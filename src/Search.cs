@@ -34,7 +34,7 @@ public static class Finder {
  }
 }
 public class SuggestionPanel:Control {
- public const int Row=34;
+ public const int Row=42;
  public int Selected,TopRow;
  public string[] Names=new string[0];
  public Action<string> Choose;
@@ -56,7 +56,7 @@ public class SuggestionPanel:Control {
    int y=(i-TopRow)*Row+2;
    if(i==Selected)using(var b=new SolidBrush(ForeColor))g.FillRectangle(b,2,y,Width-4,Row);
    var icon=Face(Names[i]);
-   if(icon!=null)g.DrawImage(icon,8,y+3,28,28);
+   if(icon!=null)g.DrawImage(icon,8,y+5,32,32);
    else TextRenderer.DrawText(g,Names[i].Substring(0,1),Font,new Point(14,y+8),Color.MediumAquamarine);
    TextRenderer.DrawText(g,Names[i],Font,new Rectangle(43,y,Width-50,Row),Window.Contrast(i==Selected?ForeColor:BackColor),TextFormatFlags.NoPrefix|TextFormatFlags.VerticalCenter|TextFormatFlags.SingleLine|TextFormatFlags.EndEllipsis);
   }
@@ -104,19 +104,19 @@ public partial class Window {
   var names=Finder.Find(roster,all?"":b.Text,values.Where(x=>x.Key!=b).Select(x=>x.Value));
   popup.Set(names);popup.Width=Math.Max(234,b.Parent.Width);
   var pos=PointToClient(b.Parent.PointToScreen(Point.Empty));
-  popup.Location=new Point(Math.Min(pos.X,ClientSize.Width-popup.Width-12),pos.Y+36);
+  popup.Location=new Point(Math.Min(pos.X,ClientSize.Width-popup.Width-12),pos.Y+50);
   if(popup.Bottom>ClientSize.Height-4)popup.Top=pos.Y-popup.Height-4;
   popup.Show();popup.BringToFront();
  }
  Color Field=Color.FromArgb(50,53,76),FocusField=Color.FromArgb(163,138,237);
  TextBox Champion(Control parent,int x,int y,int width,string name){
-  var shell=Add(parent,new Panel(),x,y,width,32);shell.BackColor=Field;
-  var bg=Add(shell,new Panel(),1,1,width-2,30);bg.BackColor=Bg;
-  var icon=Add(shell,new PictureBox(),3,3,26,26);icon.BackColor=Bg;icon.SizeMode=PictureBoxSizeMode.Zoom;
-  var b=Add(shell,new TextBox(),35,7,width-63,20);b.BorderStyle=BorderStyle.None;b.BackColor=Bg;b.MaxLength=35;
-  var clear=LabelAt(shell,"+",width-26,1,25,30,Mint,13);clear.TextAlign=ContentAlignment.MiddleCenter;clear.BackColor=Bg;clear.Cursor=Cursors.Hand;
+  var shell=Add(parent,new Panel(),x,y,width,46);shell.BackColor=Field;
+  var bg=Add(shell,new Panel(),1,1,width-2,44);bg.BackColor=Bg;
+  var icon=Add(shell,new PictureBox(),6,7,32,32);icon.BackColor=Bg;icon.SizeMode=PictureBoxSizeMode.Zoom;
+  var b=Add(shell,new TextBox(),45,12,width-86,24);b.BorderStyle=BorderStyle.None;b.BackColor=Bg;b.MaxLength=35;
+  var clear=LabelAt(shell,"+",width-38,1,37,44,Mint,13);clear.TextAlign=ContentAlignment.MiddleCenter;clear.BackColor=Bg;clear.Cursor=Cursors.Hand;
   b.BringToFront();clear.BringToFront();icon.BringToFront();
-  var hint=LabelAt(shell,"Suchen …",35,2,width-63,28,Color.FromArgb(146,149,175),9);
+  var hint=LabelAt(shell,"Suchen …",45,2,width-87,41,Color.FromArgb(146,149,175),9);
   hint.BackColor=Bg;hint.Cursor=Cursors.IBeam;hints[b]=hint;hint.BringToFront();
   previews[b]=icon;clears[b]=clear;
   icon.Paint+=(o,a)=>{if(icon.Image==null){var t=b.Text.Trim();TextRenderer.DrawText(a.Graphics,t.Length==0?"•":t.Substring(0,1),Font,icon.ClientRectangle,Muted,TextFormatFlags.HorizontalCenter|TextFormatFlags.VerticalCenter);}};

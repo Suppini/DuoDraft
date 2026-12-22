@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
 public static class Updates {
- public const string Current="1.3.0";
+ public const string Current="1.4.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -90,14 +90,14 @@ public partial class Window {
  D available;
  string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
-  var bar=Add(this,new Panel(),22,593,696,46);bar.BackColor=Card;
-  autoCheck=Add(bar,new CheckBox(),10,6,167,34," Check for updates");
+  var bar=CardAt(options,0,236,720,180);
+  LabelAt(bar,"Updates",22,12,300,38,Ink,13,true);
+  autoCheck=Add(bar,new CheckBox(),22,57,465,44,"  Check for updates");
   autoCheck.Checked=!File.Exists(preference);
-  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",183,6,234,34,Muted,9);
-  update=Btn(bar,"Jetzt prüfen",421,5,121,()=>CheckUpdate(false));
-  installButton=Btn(bar,"Update now",550,5,136,InstallOffered);
+  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",22,113,654,38,Muted,10);
+  update=Btn(bar,"Jetzt prüfen",527,56,170,()=>CheckUpdate(false));
+  installButton=Btn(this,"Update now",800,height-55,170,InstallOffered);
   installButton.Visible=false;
-  update.Left=550;update.Width=136;
   timer.Tick+=(o,e)=>CheckUpdate(true);
   autoCheck.CheckedChanged+=(o,e)=>{
    if(!testing)try{
@@ -118,7 +118,7 @@ public partial class Window {
   bool newer=available!=null;
   updateState.Text=newer?"v"+Updates.Current+" → "+v:"v"+Updates.Current+" · aktuell um "+DateTime.Now.ToString("HH:mm");
   updateState.ForeColor=newer?Mint:Muted;
-  update.Left=newer?421:550;update.Width=newer?121:136;
+
   installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);
  }
  void CheckUpdate(bool automatic){

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Windows.Forms;
 public partial class Window {
  Panel design,currentPage;
- Button designTab;
+
  int theme;
  string[] custom={"#10111B","#1E2031","#BFA9FF","#75E5C7","#EFF0FF"};
  readonly string[][] themes={
@@ -32,19 +32,17 @@ public partial class Window {
  static Color Readable(Color text,Color bg){double a=Lum(text)+.05,b=Lum(bg)+.05;return Math.Max(a/b,b/a)>=4.5?text:Contrast(bg);}
  static Color Mix(Color a,Color b,int amount){return Color.FromArgb((a.R*(100-amount)+b.R*amount)/100,(a.G*(100-amount)+b.G*amount)/100,(a.B*(100-amount)+b.B*amount)/100);}
  void BuildDesign(){
-  design=Add(this,new Panel(),22,122,696,371);
-  designTab=Btn(this,"Design",632,12,86,()=>Page(design));
   LabelAt(design,"Farbschema",6,4,260,32,Lilac,13,true);
   scheme=List(design,6,46,279,schemeNames,theme);
   LabelAt(design,"Farbe bearbeiten",6,96,270,24,Ink,10,true);
   part=List(design,6,130,279,new[]{"Hintergrund","Flächen","Auswahl","Akzent","Text"},2);
-  hex=Add(design,new TextBox(),6,184,126,30);hex.BackColor=Card;hex.MaxLength=7;
+  hex=Add(design,new TextBox(),6,186,126,30);hex.BackColor=Card;hex.MaxLength=7;
   preview=LabelAt(design,"",146,181,139,32,Ink,10,true);preview.TextAlign=ContentAlignment.MiddleCenter;
   colorHint=LabelAt(design,"",6,217,310,30,Muted,9);
   for(int i=0;i<3;i++){
-   LabelAt(design,new[]{"Rot","Grün","Blau"}[i],318,48+i*70,62,32,Ink);
+   LabelAt(design,new[]{"Rot","Grün","Blau"}[i],318,48+i*83,62,32,Ink);
    int channel=i;
-   var field=levels[i]=Add(design,new TextBox(),640,50+i*70,54,30);
+   var field=levels[i]=Add(design,new TextBox(),639,50+i*83,76,30);
    field.Name="RGB"+i;field.MaxLength=16;field.BackColor=Card;field.TextAlign=HorizontalAlignment.Center;
    field.Click+=(o,e)=>field.SelectAll();
    field.KeyPress+=(o,e)=>{if(!char.IsControl(e.KeyChar)&&!char.IsDigit(e.KeyChar)&&e.KeyChar!='-')e.Handled=true;};
@@ -59,12 +57,12 @@ public partial class Window {
    };
    field.Leave+=(o,e)=>{syncing=true;field.Text=rgb[channel].Value.ToString();syncing=false;};
    field.KeyDown+=(o,e)=>{if(e.KeyCode==Keys.Enter){rgb[channel].Focus();e.SuppressKeyPress=true;}};
-   var bar=rgb[i]=Add(design,new TrackBar(),373,46+i*70,267,40);bar.TickStyle=TickStyle.None;bar.Maximum=255;
+   var bar=rgb[i]=Add(design,new TrackBar(),373,46+i*83,250,40);bar.TickStyle=TickStyle.None;bar.Maximum=255;
    bar.ValueChanged+=(o,e)=>{if(!syncing)EditColor(Color.FromArgb(rgb[0].Value,rgb[1].Value,rgb[2].Value),true);};
   }
-  Btn(design,"Dark Mode",6,260,150,()=>scheme.SelectedIndex=6);
+  Btn(design,"Dark Mode",6,278,180,()=>scheme.SelectedIndex=6);
 
-  Btn(design,"Eigene Farben zurücksetzen",6,324,245,()=>{custom=(string[])themes[0].Clone();theme=5;RefreshDesign();AutoSave();});
+  Btn(design,"Eigene Farben zurücksetzen",6,347,287,()=>{custom=(string[])themes[0].Clone();theme=5;RefreshDesign();AutoSave();});
   scheme.SelectedIndexChanged+=(o,e)=>{if(!syncing){theme=scheme.SelectedIndex;RefreshDesign();AutoSave();}};
   part.SelectedIndexChanged+=(o,e)=>RefreshDesign();
   hex.TextChanged+=(o,e)=>{

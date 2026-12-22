@@ -4,9 +4,28 @@ Die Windows-App wird über den Branch `duolink` verteilt. Die Links führen zum 
 
 [Zur aktuellen Version und Bedienung](README.md)
 
+## 1.4.0 · 22. Dezember 2026
+
+[Quellcode](src/) · [152 lokale Prüfungen](Tests.txt) · [Version und SHA-256](dist/version.json) · [Beispielansicht](Draft.png)
+
+### Neu
+
+- Linke Seitenleiste mit Symbolen und sieben Bereichen. Profil, Auto-Accept, Start/Pause und Verbindungsstatus bleiben beim Wechsel erreichbar.
+- Größere Oberfläche mit 1000 × 754 Pixeln im Inhaltsbereich und einer kompakteren Variante mit 658 Pixeln Höhe für niedrigere Bildschirme.
+- Eigene Seiten für Duo & Tausch, Chat und Timing. Der Chat zeigt die Zahl der verwendeten Zeichen an.
+
+### Geändert
+
+- Championfelder sind 46 statt 32 Pixel hoch. Vorschläge, Bilder und Schaltflächen erhalten mehr Platz. D und F bleiben auf der Startseite.
+- Die Updateprüfung liegt unter Settings. „Update now“ erscheint bei einer neuen Version weiterhin auf jeder Seite.
+
+### Entfallen
+
+- Die horizontale Reiterleiste und die dauerhaft sichtbare Updateleiste entfallen. Die Aktionen im League-Client und die gespeicherten Profile bleiben unverändert.
+
 ## 1.3.0 · 21. Dezember 2026
 
-[Quellcode](src/) · [140 lokale Prüfungen](Tests.txt) · [Version und SHA-256](dist/version.json)
+[Quellcode](https://github.com/Suppini/DuoDraft/tree/cff6202bf781f86ee783e2394c8d3a53388361af/src/) · [140 lokale Prüfungen](https://github.com/Suppini/DuoDraft/blob/cff6202bf781f86ee783e2394c8d3a53388361af/Tests.txt) · [Version und SHA-256](https://github.com/Suppini/DuoDraft/blob/cff6202bf781f86ee783e2394c8d3a53388361af/dist/version.json)
 
 ### Neu
 
