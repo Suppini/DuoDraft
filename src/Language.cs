@@ -41,7 +41,7 @@ public partial class Window {
    string row;
    while((row=r.ReadLine())!=null){
     if(row.Length==0)continue;
-    var parts=row.Split('|');if(parts.Length!=7||parts.Any(String.IsNullOrWhiteSpace))throw new InvalidDataException(row);
+    var parts=row.Split(new char[]{'|'});if(parts.Length!=7||parts.Any(String.IsNullOrWhiteSpace))throw new InvalidDataException(row);
     words.Add(parts[0],parts);
    }
   }
@@ -51,7 +51,7 @@ public partial class Window {
  string T(string s){
   string[] row;
   if(s==null||lang==0)return s??"";
-  if(words.TryGetValue(s.Trim(),out row))return s.Substring(0,s.Length-s.TrimStart().Length)+row[lang];
+  if(words.TryGetValue(s.Trim(),out row))return s.Substring(0,s.Length-s.TrimStart(new char[0]).Length)+row[lang];
   return s;
  }
  string MessageText(string s){
@@ -83,7 +83,7 @@ public partial class Window {
   var news=CardAt(options,0,359,720,88);
   var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Zwei Chatnachrichten und ein dunklerer Dark Mode.",20,32,454,48,Ink,9);
+  LabelAt(news,"Startfehler nach dem Update behoben.",20,32,454,48,Ink,9);
   Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  void RenderStatus(){

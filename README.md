@@ -1,6 +1,8 @@
-# Suppinis Auto Accept Tool 1.6.0
+# Suppinis Auto Accept Tool 1.6.1
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
+
+If 1.6.0 closes immediately, download the fixed EXE above and run it directly. Keep the existing DuoLink settings directory.
 
 Save the single EXE in a writable folder and run it with .NET Framework 4.8. The app is unsigned. Respect Windows security warnings. Riot Games does not endorse this project. Automating client actions may result in account suspension.
 
@@ -69,7 +71,7 @@ The digest comes from the same public GitHub branch as the EXE. Anyone with writ
 
 ## Building
 
-From src, use the .NET Framework 4.8 C# compiler with UTF-8 input.
+From src, target the .NET Framework 4.8 reference assemblies explicitly. Use UTF-8 input. Never ship a build against the Mono runtime libraries. On Mono use -nostdlib -noconfig and explicit references to the Microsoft.NETFramework.ReferenceAssemblies.net48 DLLs for both the app and tests. Smoke-test the actual release executable with an existing profile before publishing.
 
     csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
 

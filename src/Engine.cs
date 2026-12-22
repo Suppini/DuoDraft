@@ -48,7 +48,7 @@ public class Client : IClient {
   if(String.IsNullOrEmpty(folder)||folder.StartsWith(@"\\"))throw new IOException();
   string[] p;
   using(var stream=new FileStream(Path.Combine(folder,"lockfile"),FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
-  using(var input=new StreamReader(stream))p=input.ReadToEnd().Trim().Split(':');
+  using(var input=new StreamReader(stream))p=input.ReadToEnd().Trim().Split(new char[]{':'});
   if(p.Length!=5||p[4]!="https"||!int.TryParse(p[2],out port)||port<1||port>65535)throw new IOException();
   auth="Basic "+Convert.ToBase64String(Encoding.UTF8.GetBytes("riot:"+p[3]));
  }

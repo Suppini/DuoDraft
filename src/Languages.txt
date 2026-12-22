@@ -175,7 +175,7 @@ nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без п�
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
 Neu in {0}|New in {0}|{0} yenilikleri|Nouveautés {0}|Novedades {0}|Новое в {0}|Nowości {0}
-Zwei Chatnachrichten und ein dunklerer Dark Mode.|Two chat messages and a darker theme.|İki sohbet mesajı ve daha koyu tema.|Deux messages et un thème plus sombre.|Dos mensajes y un tema más oscuro.|Два сообщения и более тёмная тема.|Dwie wiadomości i ciemniejszy motyw.
+Startfehler nach dem Update behoben.|Fixed a startup crash after updating.|Güncelleme sonrası açılış hatası giderildi.|Correction du démarrage après mise à jour.|Corregido un fallo al iniciar tras actualizar.|Исправлен сбой запуска после обновления.|Naprawiono błąd uruchamiania po aktualizacji.
 Versionsverlauf|Changelog|Sürüm geçmişi|Historique|Historial|История версий|Historia zmian
 Ohne Haken nur vorauswählen|Untick to hover only|İşaretsizse sadece ön seçim|Décoché : présélection seule|Sin marcar solo preselecciona|Без галочки только выбор|Bez zaznaczenia tylko wskazanie
 Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne

@@ -70,7 +70,7 @@ public partial class Engine {
   var candidates=Data.Rows(rooms).Where(r=>{
    string jid=r.S("id");
    return jid.Contains("@")&&!jid.EndsWith("@")&&!jid.Contains("/")&&
-    (id.Contains("@")?jid==id:jid.Split('@')[0]==id);
+    (id.Contains("@")?jid==id:jid.Split(new char[]{'@'})[0]==id);
   }).ToArray();
   if(candidates.Length!=1)return null;
   return new Job("endchat","Spielende-Chat","/lol-chat/v1/conversations/"+Uri.EscapeDataString(candidates[0].S("id"))+"/messages",new JavaScriptSerializer().Serialize(new{body=c.EndMessage,type="chat"}));
@@ -79,7 +79,7 @@ public partial class Engine {
   if(!c.Chat||String.IsNullOrWhiteSpace(c.Message)||c.Message.Length>200)return null;
   var id=s.Obj("chatDetails").S("multiUserChatId");
   var candidates=Data.Rows(rooms).Where(r=>r.S("type").Equals("championSelect",StringComparison.OrdinalIgnoreCase)&&r.S("id")!=""&&
-   (id==""||r.S("id").Split('@')[0]==id.Split('@')[0])).ToArray();
+   (id==""||r.S("id").Split(new char[]{'@'})[0]==id.Split(new char[]{'@'})[0])).ToArray();
   if(candidates.Length!=1)return null;
   var room=candidates[0].S("id");
   if(!room.Contains("@")||room.Contains("/"))return null;

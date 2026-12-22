@@ -4,6 +4,12 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.6.1 · 22 December 2026
+
+- Fixed a startup crash in 1.6.0 caused by incompatible string method overloads. Rebuilt both Windows downloads against the Microsoft .NET Framework 4.8 reference assemblies.
+- If the previous version cannot open, download the new EXE directly. No settings reset is required.
+- Verified 195 local checks and launched the release executable with a saved German profile under Mono. Native Windows startup and the full Windows updater restart still need confirmation.
+
 ## 1.6.0 · 22 December 2026
 
 [195 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)

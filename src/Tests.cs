@@ -218,7 +218,7 @@ class Tests:IClient{
   }
   var list=new[]{"Aatrox","Ahri","Akali","Leona","Yuumi","Kai'Sa","Cho'Gath","Janna"};
   foreach(var pair in new[]{"yummi|Yuumi","aatrx|Aatrox","leona|Leona","loena|Leona","kaisa|Kai'Sa","cho gath|Cho'Gath","janan|Janna"}){
-   var parts=pair.Split('|');Check(Finder.Find(map.Count==173?map.Keys.ToArray():list,parts[0],new string[0]).First()==parts[1],"search "+parts[0]);
+   var parts=pair.Split(new char[]{'|'});Check(Finder.Find(map.Count==173?map.Keys.ToArray():list,parts[0],new string[0]).First()==parts[1],"search "+parts[0]);
   }
   Check(!Finder.Find(list,"",new[]{"yuumi","Leona"}).Contains("Yuumi"),"exclude existing picks");
   Check(Window.DraftBusy("ChampSelect")&&Window.DraftBusy("ReadyCheck")&&!Window.DraftBusy("InProgress"),"update installation guard");
@@ -352,7 +352,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.6.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.6.2"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
