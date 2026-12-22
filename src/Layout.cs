@@ -84,7 +84,10 @@ public partial class Window {
     champs[i*3+j]=Champion(card,110,56+j*58,224,(i==0?initial.Picks:initial.Bans)[j]);
    }
    if(i==0){flags[0]=Add(card,new CheckBox(),20,233,140,41,"  Hover");flags[1]=Add(card,new CheckBox(),178,233,152,41,"  Lock-in");}
-   else flags[2]=Add(card,new CheckBox(),20,233,313,41,"  Ban automatisch bestätigen");
+   else {
+    flags[2]=Add(card,new CheckBox(),20,221,320,36,"  Ban automatisch bestätigen");
+    LabelAt(card,"Ohne Haken nur vorauswählen",20,256,320,26,Muted,9);
+   }
   }
   spellCard=CardAt(draft,0,308,720,132);
   LabelAt(spellCard,"Beschwörerzauber",19,11,410,34,Ink,13,true);

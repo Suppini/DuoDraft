@@ -174,6 +174,10 @@ keine|none|yok|aucun|ninguno|нет|brak
 nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без подтверждения|brak potwierdzenia
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
-Neu in 1.5.0|New in 1.5.0|1.5.0 yenilikleri|Nouveautés 1.5.0|Novedades 1.5.0|Новое в 1.5.0|Nowości 1.5.0
-Sieben Sprachen und größerer Auto-Accept-Schalter.|Seven languages and a larger Auto-Accept switch.|Yedi dil ve daha büyük otomatik kabul düğmesi.|Sept langues et un bouton Auto-Accept agrandi.|Siete idiomas y un botón de autoaceptación más grande.|Семь языков и увеличенный переключатель автоприёма.|Siedem języków i większy przełącznik autoakceptacji.
+Neu in 1.5.1|New in 1.5.1|1.5.1 yenilikleri|Nouveautés 1.5.1|Novedades 1.5.1|Новое в 1.5.1|Nowości 1.5.1
+Ban-Einstellungen gelten sofort. Ohne Haken nur Vorauswahl.|Ban changes apply immediately. Untick to hover only.|Yasak ayarları anında geçerli. İşaretsizse sadece ön seçim.|Réglages de ban immédiats. Décoche pour présélectionner.|Cambios de bloqueo inmediatos. Desmarca para preseleccionar.|Изменения бана сразу активны. Без галочки только выбор.|Zmiany blokady działają od razu. Odznacz, aby tylko wskazać.
 Versionsverlauf (EN)|Changelog (EN)|Sürüm geçmişi (EN)|Historique (EN)|Historial (EN)|История версий (EN)|Historia zmian (EN)
+Ohne Haken nur vorauswählen|Untick to hover only|İşaretsizse sadece ön seçim|Décoché : présélection seule|Sin marcar solo preselecciona|Без галочки только выбор|Bez zaznaczenia tylko wskazanie
+Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne
+Ban-Phase|Ban phase|Yasaklama aşaması|Phase de ban|Fase de bloqueo|Стадия банов|Faza blokowania
+Keine aktive Ban-Aktion erkannt|No active ban detected|Aktif yasaklama bulunamadı|Aucun ban actif détecté|No se detectó bloqueo activo|Активный бан не найден|Brak aktywnej blokady

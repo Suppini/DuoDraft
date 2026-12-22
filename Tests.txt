@@ -62,108 +62,118 @@
 62 OK decline all
 63 OK unknown duo leaves decisions manual
 64 OK missing sender identity remains manual
-65 OK practice full cycle with confirmation
-66 OK alternate ban list
-67 OK Leona selected, completed and verified, empty=False
-68 OK duo name retained after match only for display
-69 OK alternate ban list
-70 OK Leona selected, completed and verified, empty=True
-71 OK duo name retained after match only for display
-72 OK alternate ban list
-73 OK protect hover or manual selection
-74 OK duo name retained after match only for display
-75 OK alternate ban list
-76 OK protect hover or manual selection
-77 OK duo name retained after match only for display
-78 OK Live offline returns without crash
-79 OK log tab
-80 OK copy log selection with version
-81 OK copy full log
-82 OK both spells on draft
-83 OK D exhaust F heal autosaved
-84 OK reverse D and F
-85 OK D exhaust F flash
-86 OK update preferences under settings
-87 OK chat page
-88 OK duo page
-89 OK no redundant role inputs
-90 OK timing panel
-91 OK larger champion fields
-92 OK large click targets
-93 OK draft separated from swaps
-94 OK fixed controls on Duo && Tausch
-95 OK fixed controls on Timing
-96 OK fixed controls on Settings
-97 OK fixed controls on Chat
-98 OK fixed controls on Design
-99 OK fixed controls on Logs
-100 OK fixed controls on Draft
-101 OK auto accept off on first launch
-102 OK trim quotes
-103 OK save and reload
-104 OK six champion slots have portraits
-105 OK custom search boxes
-106 OK start without dialog
-107 OK panels and fields enabled in live mode
-108 OK labels enabled in live mode
-109 OK suggestions open on focus and exclude bans
-110 OK live search with typo
-111 OK confirmation canonicalizes spelling
-112 OK typed duplicate rejected
-113 OK no install button when current
-114 OK seven supported languages
-115 OK live language GB
-116 OK menu GB
-117 OK live language TR
-118 OK menu TR
-119 OK live language FR
-120 OK menu FR
-121 OK live language ES
-122 OK menu ES
-123 OK live language RU
-124 OK menu RU
-125 OK live language PL
-126 OK menu PL
-127 OK live language DE
-128 OK menu DE
-129 OK large auto-accept switch
-130 OK periodic update option
-131 OK bad manifest ignored
-132 OK manual install offered in live mode
-133 OK no update in draft
-134 OK select suggestion by click
-135 OK clear backup
-136 OK pending edits isolated
-137 OK pause returns to Start
-138 OK restart uses pending changes
-139 OK create and prevent duplicate names
-140 OK blank profile accept only
-141 OK rename profile
-142 OK no pick or ban required
-143 OK all profiles in one dropdown
-144 OK switch pauses and loads top
-145 OK support restores selection
-146 OK theme Klassisch
-147 OK theme Spirit Blossom
-148 OK theme Black Rose
-149 OK theme Wintersegen
-150 OK theme Elderwood
-151 OK dark mode palette
-152 OK RGB cap and save
-153 OK RGB minimum
-154 OK RGB manual entry
-155 OK custom hex saved
-156 OK ignore invalid hex
-157 OK slider sync
-158 OK restore Russian
-159 OK restart retains custom profiles
-160 OK restart retains custom theme
-161 OK offline search yu shows both champions
-162 OK offline search yuu
-163 OK 173 offline icons minus occupied ban
-164 OK all nine spell images
-165 OK embedded spell icons
-166 OK replace existing settings
-167 OK tray restore
-168 OK tray pause (Russian)
-169 OK tray exit
+65 OK own active ban identified
+66 OK Malphite preselect only, no completion
+67 OK own active ban identified
+68 OK Malphite confirm plus verification
+69 OK ban phase without progress property
+70 OK inactive ban stays manual
+71 OK no ban in planning
+72 OK empty ban list disables preselection
+73 OK practice full cycle with confirmation
+74 OK alternate ban list
+75 OK Leona selected, completed and verified, empty=False
+76 OK duo name retained after match only for display
+77 OK alternate ban list
+78 OK Leona selected, completed and verified, empty=True
+79 OK duo name retained after match only for display
+80 OK alternate ban list
+81 OK protect hover or manual selection
+82 OK duo name retained after match only for display
+83 OK alternate ban list
+84 OK protect hover or manual selection
+85 OK duo name retained after match only for display
+86 OK Live offline returns without crash
+87 OK log tab
+88 OK copy log selection with version
+89 OK copy full log
+90 OK both spells on draft
+91 OK D exhaust F heal autosaved
+92 OK reverse D and F
+93 OK D exhaust F flash
+94 OK update preferences under settings
+95 OK chat page
+96 OK duo page
+97 OK no redundant role inputs
+98 OK timing panel
+99 OK larger champion fields
+100 OK large click targets
+101 OK draft separated from swaps
+102 OK fixed controls on Duo && Tausch
+103 OK fixed controls on Timing
+104 OK fixed controls on Settings
+105 OK fixed controls on Chat
+106 OK fixed controls on Design
+107 OK fixed controls on Logs
+108 OK fixed controls on Draft
+109 OK auto accept off on first launch
+110 OK trim quotes
+111 OK save and reload
+112 OK six champion slots have portraits
+113 OK custom search boxes
+114 OK start without dialog
+115 OK uncheck while active without draft reset
+116 OK recheck while active without draft reset
+117 OK panels and fields enabled in live mode
+118 OK labels enabled in live mode
+119 OK suggestions open on focus and exclude bans
+120 OK live search with typo
+121 OK confirmation canonicalizes spelling
+122 OK typed duplicate rejected
+123 OK no install button when current
+124 OK seven supported languages
+125 OK live language GB
+126 OK menu GB
+127 OK live language TR
+128 OK menu TR
+129 OK live language FR
+130 OK menu FR
+131 OK live language ES
+132 OK menu ES
+133 OK live language RU
+134 OK menu RU
+135 OK live language PL
+136 OK menu PL
+137 OK live language DE
+138 OK menu DE
+139 OK large auto-accept switch
+140 OK periodic update option
+141 OK bad manifest ignored
+142 OK manual install offered in live mode
+143 OK no update in draft
+144 OK select suggestion by click
+145 OK clear backup
+146 OK pending edits isolated
+147 OK pause returns to Start
+148 OK restart uses pending changes
+149 OK create and prevent duplicate names
+150 OK blank profile accept only
+151 OK rename profile
+152 OK no pick or ban required
+153 OK all profiles in one dropdown
+154 OK switch pauses and loads top
+155 OK support restores selection
+156 OK theme Klassisch
+157 OK theme Spirit Blossom
+158 OK theme Black Rose
+159 OK theme Wintersegen
+160 OK theme Elderwood
+161 OK dark mode palette
+162 OK RGB cap and save
+163 OK RGB minimum
+164 OK RGB manual entry
+165 OK custom hex saved
+166 OK ignore invalid hex
+167 OK slider sync
+168 OK restore Russian
+169 OK restart retains custom profiles
+170 OK restart retains custom theme
+171 OK offline search yu shows both champions
+172 OK offline search yuu
+173 OK 173 offline icons minus occupied ban
+174 OK all nine spell images
+175 OK embedded spell icons
+176 OK replace existing settings
+177 OK tray restore
+178 OK tray pause (Russian)
+179 OK tray exit

@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.5.0
+# Suppinis Auto Accept Tool 1.5.1
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -12,7 +12,7 @@ Save the single EXE in a writable folder and run it with .NET Framework 4.8. The
 2. Launch League and pick a profile in the left sidebar. The app starts paused. Use **+ New** for a profile with only Auto-Accept enabled.
 3. Review your settings and press **Start** when connected. The Auto-Accept switch controls match acceptance for the profile. Start and Pause control all automation.
 
-The app saves confirmed changes locally. Pause and start again to apply changes to running actions. Switching profiles pauses automation. Changing the display language takes effect immediately and preserves your own text.
+The app saves confirmed changes locally. The ban list and its confirmation checkbox apply immediately to upcoming ban actions. Pause and start again to apply other changes to running actions. Switching profiles pauses automation. Changing the display language takes effect immediately and preserves your own text.
 
 ## Navigation
 
@@ -29,6 +29,8 @@ The app saves confirmed changes locally. Pause and start again to apply changes 
 ### Profiles and draft
 
 The five standard profiles filter picks, bans and spells by assigned role. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. Use Rename to change a custom profile name.
+
+**Ban controls changed in 1.5.1.** With at least one target and automatic confirmation off, the app now preselects a ban and leaves confirmation to you. With automatic confirmation on, it requests a confirmed ban. To disable both, clear all three ban slots. Changes cannot undo an action already sent to League.
 
 Empty pick or ban lists skip the corresponding action. For bans alone, create a custom profile, turn off Auto-Accept, choose a ban and enable automatic confirmation. Champion search works offline. The client supplies current data when connected. A champion can only occupy one slot in a profile.
 

@@ -4,9 +4,24 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.5.1 · 22 December 2026
+
+[179 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
+
+### Changed
+
+- With automatic confirmation off, a configured ban now preselects the champion without confirming. Clear all three slots to disable ban actions. The old checkbox behaviour that skipped preselection has been removed.
+- The ban list and confirmation setting apply to upcoming actions without restarting the current draft. They cannot reverse an already submitted ban. Other edits still require Pause and Start.
+
+### Fixed and investigated
+
+- Recognise the local active ban independently of the pick pool. In the dedicated BAN phase, a missing progress flag can be handled without treating an explicitly inactive action as active.
+- Log the effective mode, ban targets and detected ban action. If pick time arrives without an observed active ban, record the available action state for troubleshooting.
+- Simulated Malphite preselection and confirmation passed. The original missing live ban with confirmation enabled has no conclusive diagnosis from the 1.5.0 log.
+
 ## 1.5.0 · 22 December 2026
 
-[169 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
+[169 local checks](https://github.com/Suppini/DuoDraft/blob/706bf69eaa92f10c959a574f7ea18d3da00b2b08/Tests.txt) · [Version and SHA-256](https://github.com/Suppini/DuoDraft/blob/706bf69eaa92f10c959a574f7ea18d3da00b2b08/dist/version.json) · [Example](https://github.com/Suppini/DuoDraft/blob/706bf69eaa92f10c959a574f7ea18d3da00b2b08/Draft.png)
 
 ### Added
 

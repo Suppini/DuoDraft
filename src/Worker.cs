@@ -40,6 +40,10 @@ public class Worker {
  public Func<string,IClient> Connect=path=>new Client(path);
  System.Diagnostics.Stopwatch clock=System.Diagnostics.Stopwatch.StartNew();
  Dictionary<Job,long> pending=new Dictionary<Job,long>();
+ public static string BanInfo(Settings c){
+  var names=c.Bans.Where(x=>!String.IsNullOrWhiteSpace(x)).ToArray();
+  return names.Length==0?"Ban · Aus":(c.Ban?"Auto-Ban":"Ban-Hover")+" · "+String.Join(" / ",names);
+ }
  public void Pause(){Live=false;Paused();}
  void Send(Job job,Settings c,int i,long now,bool live){
   if(Config!=c||live!=Live||Stop||!e.Due(job,now,i<0?0:c.Delay[i]))return;
@@ -51,13 +55,15 @@ public class Worker {
    if(i==1||i==2)pending[job]=now;
   }catch(Exception ex){if(i==2){Log("Ban abgelehnt · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");return;}if(job.Key=="chat"||job.Key=="spells"){Log(job.Label+" nicht bestätigt · "+Problem(ex)+" · manuell prüfen");return;}Log("Abgelehnt oder unterbrochen · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");Pause();}
  }
- void Verify(D session,long now){
+ void Verify(D session,long now,Settings current){
   foreach(var j in pending.Keys.ToArray()){
+   if(current!=Config||!Live)return;
    var a=Engine.Actions(session).FirstOrDefault(x=>x.N("id")==j.Id);
-   if(a.B("completed")&&a.N("championId")==j.Champ)Log("Bestätigt · "+j.Label);
-   else if(j.Key.StartsWith("Ban")&&a.B("isInProgress")&&!a.B("completed")&&a.N("championId")==j.Champ&&now-pending[j]>=220&&Live&&
-     e.Plan(session,Config).Any(x=>x.Key==j.Key&&x.Champ==j.Champ)&&e.Done.Add("complete"+j.Id)){
-    try{if(Live&&!Stop){client.Call(j.Path+"/complete","POST");Log("Ban nachbestätigt · "+j.Label);pending[j]=now;continue;}}
+   if(j.Key.StartsWith("Ban-Hover")&&a.N("championId")==j.Champ)Log("Bestätigt · "+j.Label);
+   else if(a.B("completed")&&a.N("championId")==j.Champ)Log("Bestätigt · "+j.Label);
+   else if(current.Ban&&j.Key.StartsWith("Ban")&&!j.Key.StartsWith("Ban-Hover")&&Engine.ActiveBan(a,session.N("localPlayerCellId"),session.Obj("timer").S("phase").ToUpperInvariant())&&!a.B("completed")&&a.N("championId")==j.Champ&&now-pending[j]>=220&&Live&&
+     e.Plan(session,current).Any(x=>x.Key==j.Key&&x.Champ==j.Champ)&&e.Done.Add("complete"+j.Id)){
+    try{if(Live&&!Stop&&current==Config){client.Call(j.Path+"/complete","POST");Log("Ban nachbestätigt · "+j.Label);pending[j]=now;continue;}}
     catch{Log("Ban nicht bestätigt · bitte manuell prüfen");}
    }
    else if(now-pending[j]>1400)Log("Unbestätigt · "+j.Label+" · bitte prüfen");
@@ -143,6 +149,10 @@ public class Worker {
      }
     }else if(p!="ChampSelect")e.Party(null);
     ShowDuo(p);
+    if(old!=null&&old!=c&&old.SessionKey==c.SessionKey){
+     foreach(var key in pending.Keys.Where(j=>j.Key.StartsWith("Ban")).ToArray())pending.Remove(key);
+     old=c;
+    }
     if(phase!=p||old!=c||wasLive!=live){
      e.Reset();pending.Clear();phase=p;old=c;wasLive=live;
     }
@@ -166,8 +176,8 @@ public class Worker {
        if(e.Practice)Log("Practice Tool · Rollenfilter aus");
        if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Duo · "+e.PartnerName:"Kein Duo erkannt · Swaps manuell");
       }
-      Verify(s,now);
-      var timer=s.Obj("timer").S("phase");
+      Verify(s,now,c);
+      var timer=s.Obj("timer").S("phase").ToUpperInvariant();
       var own=s.Rows("myTeam").FirstOrDefault(t=>t.N("cellId")==s.N("localPlayerCellId"));
       var profile=c;
       bool roleOk=e.Practice||profile.Role==""||profile.Role==own.S("assignedPosition");
@@ -177,13 +187,24 @@ public class Worker {
        var incoming=e.Incoming(s,c).FirstOrDefault();
        if(incoming!=null){Send(incoming,c,-1,now,live);}
       }
-      if(timer=="PLANNING"||timer=="BAN_PICK"||timer=="BAN"){
+      int me=s.N("localPlayerCellId");
+      var acts=Engine.Actions(s);
+      var ban=acts.FirstOrDefault(a=>Engine.ActiveBan(a,me,timer));
+      bool myBan=ban!=null;
+      if(live&&e.Done.Add("banprofile"))Log(BanInfo(c));
+      if(live&&myBan&&e.Done.Add("banseen"))Log("Ban-Phase · "+timer+" · #"+ban.N("id"));
+      if(live&&!myBan&&!e.Done.Contains("banseen")&&c.Bans.Any(x=>!String.IsNullOrEmpty(x))&&
+        acts.Any(a=>a.N("actorCellId")==me&&a.S("type")=="pick"&&a.B("isInProgress")&&timer!="PLANNING")&&e.Done.Add("banmissed")){
+       var ownBan=acts.FirstOrDefault(a=>a.N("actorCellId")==me&&a.S("type")=="ban");
+       Log("Keine aktive Ban-Aktion erkannt · "+timer+" · "+(ownBan==null?"—":"#"+ownBan.N("id")+" completed="+ownBan.B("completed")));
+      }
+      if(timer=="PLANNING"||timer=="BAN_PICK"||timer=="BAN"||myBan){
        reason="Champions prüfen";
-       if(roleOk&&(c.Hover||c.Pick)&&e.Picks.Count==0)e.Picks=Pool("pickable");
-       bool myBan=c.Ban&&timer!="PLANNING"&&Engine.Actions(s).Any(a=>a.N("actorCellId")==s.N("localPlayerCellId")&&a.S("type")=="ban"&&a.B("isInProgress")&&!a.B("completed"));
-       if(myBan&&roleOk&&e.Bans.Count==0&&!e.MissingBanList)LoadBans();
-       if(myBan&&!roleOk&&e.Done.Add("banrole"))Log("Ban pausiert · Rollenfilter");
-       if(myBan&&roleOk&&!e.Plan(s,profile).Any(x=>x.Key.StartsWith("Ban"))&&e.Done.Add("banblocked"))Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
+       if(!myBan&&roleOk&&(c.Hover||c.Pick)&&e.Picks.Count==0)e.Picks=Pool("pickable");
+       bool configured=c.Bans.Any(x=>!String.IsNullOrWhiteSpace(x));
+       if(myBan&&configured&&roleOk&&e.Bans.Count==0&&!e.MissingBanList)LoadBans();
+       if(live&&myBan&&configured&&!roleOk&&e.Done.Add("banrole"))Log("Ban pausiert · Rollenfilter");
+       if(live&&myBan&&configured&&roleOk&&ban.N("championId")<=0&&!e.Plan(s,c).Any(x=>x.Key.StartsWith("Ban"))&&e.Done.Add("banblocked"))Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
        if(e.Practice)Status("Practice Tool  /  "+timer);
        foreach(var j in e.Plan(s,profile))Send(j,c,j.Key=="swap"?3:j.Key.StartsWith("Hover")?0:j.Key.StartsWith("Pick")?1:2,now,live);
       }

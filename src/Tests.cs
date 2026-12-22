@@ -35,9 +35,9 @@ class Tests:IClient{
  class DraftMock:IClient {
   public Worker Owner;
   public int Step,Selected,Complete,Alternative;
-  public bool Protected,Empty,Manual;
+  public bool Protected,Empty,Manual,Malphite;public int Hovered;
   public object Call(string path,string method="GET",string body=null){
-   if(path.Contains("champion-summary"))return new object[]{Read("{'id':89,'name':'Leona'}"),Read("{'id':350,'name':'Yuumi'}")};
+   if(path.Contains("champion-summary"))return new object[]{Read("{'id':54,'name':'Malphite'}"),Read("{'id':89,'name':'Leona'}"),Read("{'id':350,'name':'Yuumi'}")};
    if(path.EndsWith("gameflow-phase")){
     Step++;
     if(Step==1)return "Lobby";
@@ -49,6 +49,7 @@ class Tests:IClient{
    if(path.EndsWith("/summoners/22"))return Read("{'summonerId':22,'gameName':'Demo','tagLine':'EUW'}");
    if(path.EndsWith("gameflow/v1/session"))return Read("{}");
    if(path.EndsWith("pickable-champion-ids"))return new object[]{350};
+   if(Malphite&&path.Contains("bannable"))return new object[]{54};
    if(path.Contains("team-builder")&&path.Contains("bannable")){Alternative++;return Empty?null:new object[]{89};}
    if(path==Engine.Session){
     var s=Read("{'gameId':77,'localPlayerCellId':2,'myTeam':[{'cellId':2,'assignedPosition':'utility'},{'cellId':3}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':11,'type':'ban','actorCellId':2,'isInProgress':true}]]}");
@@ -56,10 +57,17 @@ class Tests:IClient{
     if(Protected)s.Rows("myTeam").Last()["championPickIntent"]=89;
     if(Manual)a["championId"]=55;
     if(Selected>0){a["championId"]=89;s.Rows("myTeam").First()["championId"]=89;}
+    if(Malphite){
+     s.Obj("timer")["phase"]="BAN";
+     if(Selected+Hovered>0)a["championId"]=54;
+    }
     if(Complete>0)a["completed"]=true;
     return s;
    }
    if(path.EndsWith("actions/11")&&method=="PATCH"&&Read(body).N("championId")==89&&Read(body).B("completed"))Selected++;
+   if(path.EndsWith("actions/11")&&method=="PATCH"&&Read(body).N("championId")==54){
+    if(Read(body).B("completed"))Selected++;else Hovered++;
+   }
    if(path.EndsWith("actions/11/complete")&&method=="POST")Complete++;
    return null;
   }
@@ -73,6 +81,15 @@ class Tests:IClient{
   if(protect||manual)Check(mock.Selected==0&&mock.Complete==0,"protect hover or manual selection");
   else Check(mock.Selected==1&&mock.Complete==1&&log.Any(s=>s.Contains("Bestätigt · Ban · Leona")),"Leona selected, completed and verified, empty="+empty);
   Check(last=="Demo#EUW"&&latest!="Demo#EUW","duo name retained after match only for display");
+ }
+ static void BanModeTest(bool confirm){
+  var mock=new DraftMock{Malphite=true};
+  var log=new List<string>();
+  var w=new Worker{Config=new Settings{Ban=confirm,Bans=new[]{"Malphite","",""}},Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{}};
+  mock.Owner=w;w.Run();
+  Check(log.Any(x=>x.StartsWith("Ban-Phase")),"own active ban identified");
+  if(confirm)Check(mock.Hovered==0&&mock.Selected==1&&mock.Complete==1&&log.Any(x=>x=="Bestätigt · Ban · Malphite"),"Malphite confirm plus verification");
+  else Check(mock.Hovered==1&&mock.Selected==0&&mock.Complete==0&&log.Any(x=>x=="Bestätigt · Ban-Hover · Malphite"),"Malphite preselect only, no completion");
  }
  static void PracticeRun(){
   var mock=new SoloClient();
@@ -203,6 +220,17 @@ class Tests:IClient{
   Check(!new Engine().Incoming(trades,strict).Any(),"unknown duo leaves decisions manual");
   trades.Rows("myTeam").Last().Remove("puuid");
   Check(testDuo.Incoming(trades,strict).Count()==1,"missing sender identity remains manual");
+  BanModeTest(false);BanModeTest(true);
+  var sim=Read("{'timer':{'phase':'BAN'},'localPlayerCellId':2,'myTeam':[{'cellId':2,'assignedPosition':'utility'}],'actions':[[{'id':13,'actorCellId':2,'type':'ban'}]]}");
+  var mal=new Engine{Names=new Dictionary<string,int>{{"Malphite",54}},Bans=new HashSet<int>{54}};
+  var cfgBan=new Settings{Ban=false,Bans=new[]{"Malphite","",""}};
+  Check(mal.Plan(sim,cfgBan).Single().Body.Contains("false"),"ban phase without progress property");
+  var ba=Engine.Actions(sim).Single();ba["isInProgress"]=false;
+  Check(!mal.Plan(sim,cfgBan).Any(),"inactive ban stays manual");
+  ba["isInProgress"]=true;sim.Obj("timer")["phase"]="PLANNING";
+  Check(!mal.Plan(sim,cfgBan).Any(),"no ban in planning");
+  sim.Obj("timer")["phase"]="BAN_PICK";cfgBan.Bans=new[]{"","",""};
+  Check(!mal.Plan(sim,cfgBan).Any(),"empty ban list disables preselection");
   PracticeRun();
   BanTest(false,false,false);BanTest(false,true,false);BanTest(true,false,false);BanTest(false,false,true);
   Application.EnableVisualStyles();
@@ -269,6 +297,12 @@ class Tests:IClient{
    var toggle=controls.OfType<Button>().Single(b=>b.Text=="Start");
    toggle.PerformClick();Application.DoEvents();
    Check(worker.Live&&toggle.Text=="Pause","start without dialog");
+   var confirmBan=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Ban automatisch"));
+   var original=worker.Config;
+   confirmBan.Checked=false;
+   Check(!worker.Config.Ban&&worker.Config.SessionKey==original.SessionKey,"uncheck while active without draft reset");
+   confirmBan.Checked=true;
+   Check(worker.Config.Ban&&worker.Config.SessionKey==original.SessionKey,"recheck while active without draft reset");
    Check(controls.OfType<Panel>().All(x=>x.Enabled)&&controls.OfType<ComboBox>().All(x=>x.Enabled),"panels and fields enabled in live mode");
    Check(controls.OfType<Label>().Where(x=>x.Visible).All(x=>x.Enabled),"labels enabled in live mode");
    var pop=controls.OfType<SuggestionPanel>().Single();
@@ -299,7 +333,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.5.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.5.2"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

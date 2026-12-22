@@ -81,8 +81,8 @@ public partial class Window {
   language=List(bar,303,18,393,languages,lang);language.Name="Language";
   language.SelectedIndexChanged+=(o,e)=>{if(!loading&&language.SelectedIndex>=0){lang=language.SelectedIndex;RenderLanguage();AutoSave();}};
   var news=CardAt(options,0,359,720,88);
-  LabelAt(news,"Neu in 1.5.0",20,5,423,28,Lilac,10,true);
-  LabelAt(news,"Sieben Sprachen und größerer Auto-Accept-Schalter.",20,32,454,48,Ink,9);
+  LabelAt(news,"Neu in 1.5.1",20,5,423,28,Lilac,10,true);
+  LabelAt(news,"Ban-Einstellungen gelten sofort. Ohne Haken nur Vorauswahl.",20,32,454,48,Ink,9);
   Btn(news,"Versionsverlauf (EN)",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  void RenderStatus(){

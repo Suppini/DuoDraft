@@ -48,7 +48,16 @@ public partial class Window {
   try{
    var c=Snapshot();Persist(c);
    if(!worker.Live){if(worker.Config==null||worker.Config.Folder!=c.Folder)worker.Config=c;activeHint.Text=MessageText(saveInfo="Automatisch gespeichert");}
-   else activeHint.Text=MessageText(saveInfo="Gespeichert · aktiv nach Pause und Start");
+   else {
+    var running=worker.Config;
+    var bans=champs.Skip(3).Select(b=>values[b]).ToArray();
+    if(running.Ban!=c.Ban||!running.Bans.SequenceEqual(bans)){
+     var next=running.CopyForProfile();next.Bans=bans;next.Ban=c.Ban;
+     worker.Config=next;
+     Log(Worker.BanInfo(next));
+     activeHint.Text=MessageText(saveInfo="Ban-Einstellung aktiv");
+    }else activeHint.Text=MessageText(saveInfo="Gespeichert · aktiv nach Pause und Start");
+   }
    return true;
   }catch(Exception ex){activeHint.Text=MessageText(saveInfo="Speichern fehlgeschlagen · Ordner prüfen");Log("Speichern · "+ex.GetType().Name);return false;}
  }

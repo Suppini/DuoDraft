@@ -10,6 +10,7 @@ using D=System.Collections.Generic.Dictionary<string,object>;
 public partial class Settings {
  public string Folder=@"C:\Riot Games\League of Legends", Role="utility";
  public string[] Picks={"Yuumi","",""}, Bans={"Leona","",""};
+ internal readonly object SessionKey=new object();
  public bool Hover=true,Pick=true,Ban=true,Accept=false,Tray=true;
  public int Swap=1;
  public bool AcceptFriends=true;
@@ -146,9 +147,14 @@ public partial class Engine {
   Done.RemoveWhere(k=>k.StartsWith("incoming/")&&!active.Contains(k));
   return results;
  }
+ public static bool ActiveBan(D a,int me,string phase){
+  if(me<0||a.N("actorCellId")!=me||a.N("id")<0||a.B("completed")||!a.S("type").Equals("ban",StringComparison.OrdinalIgnoreCase))return false;
+  if(phase=="PLANNING"||phase=="FINALIZATION"||phase=="PICK")return false;
+  return a.B("isInProgress")||(phase=="BAN"&&!a.ContainsKey("isInProgress"));
+ }
  public IEnumerable<Job> Plan(D s,Settings c){
-  var phase=(s["timer"] as D).S("phase");
-  if(phase!="PLANNING"&&phase!="BAN_PICK"&&phase!="BAN")yield break;
+  var phase=s.Obj("timer").S("phase").ToUpperInvariant();
+  bool draft=phase=="PLANNING"||phase=="BAN_PICK"||phase=="BAN";
   var me=s.N("localPlayerCellId");var team=s.Rows("myTeam").ToArray();
   var own=team.FirstOrDefault(t=>t.N("cellId")==me);
   if(me<0||own==null)yield break;
@@ -161,9 +167,14 @@ public partial class Engine {
   foreach(var t in acts.Where(x=>x.S("type")=="pick"&&team.Any(m=>m.N("cellId")==x.N("actorCellId"))))protect.Add(t.N("championId"));
   foreach(var a in acts){
    if(!roleOk||a.N("actorCellId")!=me||a.B("completed")||a.N("id")<0)continue;
-   bool hover=phase=="PLANNING"&&!(Practice&&a.B("isInProgress")),ban=a.S("type")=="ban";
-   if(!ban&&(phase=="BAN"||a.S("type")!="pick"))continue;
-   if(hover?(ban||!c.Hover||a.N("championId")>0):(!a.B("isInProgress")||!(ban?c.Ban:c.Pick)))continue;
+   bool hover=phase=="PLANNING"&&!(Practice&&a.B("isInProgress")),ban=a.S("type").Equals("ban",StringComparison.OrdinalIgnoreCase);
+   if(ban){
+    if(!ActiveBan(a,me,phase)||(!c.Ban&&a.N("championId")>0))continue;
+    hover=!c.Ban;
+   }else{
+    if(!draft||phase=="BAN"||a.S("type")!="pick")continue;
+    if(hover?(!c.Hover||a.N("championId")>0):(!a.B("isInProgress")||!c.Pick))continue;
+   }
    var pool=ban?Bans:Picks;
    var name=(ban?c.Bans:c.Picks).FirstOrDefault(n=>{
     int i=Lookup(n);return i>0&&(pool.Contains(i)||(ban&&MissingBanList)||(Practice&&!ban&&pool.Count==0))&&!used.Contains(i)&&(!ban||!protect.Contains(i));
@@ -171,11 +182,11 @@ public partial class Engine {
    if(name==null)continue;
    if(ban&&a.N("championId")>0&&a.N("championId")!=Lookup(name))continue;
    int champ=Lookup(name),id=a.N("id");
-   var kind=hover?"Hover":ban?"Ban":"Pick";
+   var kind=ban?(hover?"Ban-Hover":"Ban"):hover?"Hover":"Pick";
    yield return new Job(kind+id,kind+" · "+name,Session+"/actions/"+id,
      "{\"championId\":"+champ+",\"completed\":"+(hover?"false":"true")+"}"){Id=id,Champ=champ};
   }
-  if(c.Swap==0||Practice)yield break;
+  if(!draft||c.Swap==0||Practice)yield break;
   var first=acts.FirstOrDefault(a=>a.S("type")=="pick"&&team.Any(t=>t.N("cellId")==a.N("actorCellId")));
   if(first==null||first.B("completed"))yield break;
   int cell=first.N("actorCellId");
