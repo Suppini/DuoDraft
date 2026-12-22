@@ -10,13 +10,19 @@ public partial class Settings {
  public bool Chat,EndChat;
 }
 public partial class Engine {
- public string Partner="",PartnerName="";
- string partnerSid="";
+ D[] party=new D[0];
+ bool partyKnown;
+ readonly Dictionary<string,string> resolved=new Dictionary<string,string>();
+ public bool HasPartner {get{return party.Length>0;}}
+ public string[] PartyNames {get{return partyKnown?party.Select(m=>{
+  string name;
+  return resolved.TryGetValue(Key(m),out name)?name:DisplayName(m);
+ }).ToArray():null;}}
+ public string PartnerName {get{return String.Join(", ",PartyNames??new string[0]);}}
+ static string Key(D m){return FriendId(m)+"/"+Sid(m);}
  static string Sid(D d){
   long n;return long.TryParse(d.S("summonerId"),out n)&&n>0?n.ToString():"";
  }
- public bool HasPartner {get{return Partner!=""||partnerSid!="";}}
- public string PartnerKey {get{return Partner!=""?Partner:partnerSid;}}
  public static string DisplayName(D d){
   string name=d.S("gameName"),tag=d.S("tagLine");
   if(tag=="")tag=d.S("gameTag");
@@ -24,36 +30,59 @@ public partial class Engine {
   if(name=="")name=d.S("displayName");
   return name!=""&&tag!=""&&!name.Contains("#")?name+"#"+tag:name;
  }
+ // 1 = consistent match, 0 = distinct, -1 = missing or contradictory evidence.
+ static int CompareMember(D a,D b){
+  string p=FriendId(a),q=FriendId(b),x=Sid(a),y=Sid(b);
+  bool pu=p!=""&&q!="",su=x!=""&&y!="";
+  if(pu&&su&&(p==q)!=(x==y))return -1;
+  if(pu)return p==q?1:0;
+  if(su)return x==y?1:0;
+  return -1;
+ }
  public void ResolveName(IClient client){
-  if(!HasPartner||PartnerName.Contains("#"))return;
-  try{
-   var d=client.Call(Partner!=""?"/lol-summoner/v2/summoners/puuid/"+Uri.EscapeDataString(Partner):"/lol-summoner/v1/summoners/"+partnerSid) as D;
-   var name=DisplayName(d);
-   if(name!=""&&Matches(d))PartnerName=name;
-  }catch{}
+  foreach(var m in party){
+   string key=Key(m),id=FriendId(m);
+   if(resolved.ContainsKey(key)||DisplayName(m).Contains("#"))continue;
+   try{
+    var d=client.Call(id!=""?"/lol-summoner/v2/summoners/puuid/"+Uri.EscapeDataString(id):"/lol-summoner/v1/summoners/"+Sid(m)) as D;
+    var name=DisplayName(d);
+    if(name!=""&&CompareMember(d,m)==1)resolved[key]=name;
+   }catch{}
+  }
  }
  public void Party(D lobby){
-  Partner=PartnerName=partnerSid="";
-  if(lobby==null)return;
+  party=new D[0];partyKnown=false;
+  if(lobby==null){resolved.Clear();return;}
   var members=lobby.Rows("members").ToArray();
-  if(members.Length!=2)return;
+  if(members.Length<1||members.Length>5||members.Length!=Data.Items(lobby["members"]).Count())return;
   var self=lobby.Obj("localMember");
-  var pid=FriendId(self);var sid=Sid(self);
-  var mine=members.Where(m=>(pid!=""&&FriendId(m)==pid)||(sid!=""&&Sid(m)==sid)).ToArray();
+  var mine=members.Where(m=>CompareMember(m,self)==1).ToArray();
   if(mine.Length!=1)return;
-  var other=members.First(m=>m!=mine[0]);
-  if(FriendId(other)!=""&&FriendId(other)==FriendId(mine[0])||Sid(other)!=""&&Sid(other)==Sid(mine[0]))return;
-  Partner=FriendId(other);partnerSid=Sid(other);
-  if(!HasPartner)return;
-  PartnerName=DisplayName(other);
-  if(PartnerName=="")PartnerName="Zweiergruppe erkannt";
+  for(int i=0;i<members.Length;i++){
+   var m=members[i];
+   if(Key(m)=="/"||m!=mine[0]&&CompareMember(m,self)==1)return;
+   for(int j=0;j<i;j++)if(CompareMember(m,members[j])!=0)return;
+  }
+  party=members.Where(m=>m!=mine[0]).ToArray();partyKnown=true;
+  foreach(string key in resolved.Keys.Where(k=>!party.Any(m=>Key(m)==k)).ToArray())resolved.Remove(key);
  }
- public bool Matches(D sender){
-  string id=FriendId(sender),sid=Sid(sender);
-  if(id!=""&&Partner!="")return id==Partner;
-  return sid!=""&&sid==partnerSid;
+ public bool Trusted(D sender,Settings c){return c.AcceptFriends&&party.Count(m=>CompareMember(m,sender)==1)==1;}
+ // Only an unambiguous draft row may represent a premade. Decline outsiders
+ // only when all premades are accounted for in the current team.
+ int PartyDecision(D sender,D[] team,int me){
+  if(!HasPartner||me<0||team.Any(t=>t!=sender&&
+    ((FriendId(sender)!=""&&FriendId(sender)==FriendId(t))||(Sid(sender)!=""&&Sid(sender)==Sid(t)))))return -1;
+  bool complete=true,match=false;
+  foreach(var member in party){
+   int relation=CompareMember(sender,member);
+   if(relation<0)return -1;
+   var rows=team.Where(t=>CompareMember(t,member)==1).ToArray();
+   if(rows.Length>1||rows.Any(t=>t.N("cellId")==me))return -1;
+   if(rows.Length==0)complete=false;
+   if(relation==1)match=true;
+  }
+  return match?1:complete?0:-1;
  }
- public bool Trusted(D sender,Settings c){return c.AcceptFriends&&Matches(sender);}
  public static readonly int[] SpellIds={0,4,14,7,3,21,6,12,1,11};
  public static readonly string[] SpellNames={"Unverändert","Flash","Ignite","Heal","Exhaust","Barrier","Ghost","Teleport","Cleanse","Smite"};
  public static Job Spells(Settings c,D own){

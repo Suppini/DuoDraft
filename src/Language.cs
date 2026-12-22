@@ -33,9 +33,24 @@ public partial class Window {
  int lang;
  ComboBox language;
  bool firstLaunch;
- string currentStatus="Verbinde …",currentDuo="Warte auf die League-Lobby …",pastDuo="Noch kein Duo in dieser Sitzung";
+ string currentStatus="Verbinde …";
  string updateInfo="alle 5 Min.",saveInfo="Automatisch gespeichert";
- Label previousDuo;
+ string[] currentGroup,pastGroup;
+ readonly Label[] groupCounts=new Label[2];
+ readonly Label[,] groupRows=new Label[2,4];
+ void RenderGroups(){
+  for(int side=0;side<2;side++){
+   var names=side==0?currentGroup:pastGroup;
+   groupCounts[side].Text=names==null?"—":names.Length.ToString();
+   for(int i=0;i<4;i++){
+    var row=groupRows[side,i];
+    bool filled=names!=null&&i<names.Length;
+    row.Visible=filled||i==0;
+    row.Text=filled?(i+1)+"   "+(String.IsNullOrWhiteSpace(names[i])?T("Name nicht verfügbar"):names[i])
+     :i!=0?"":names!=null?T("Solo"):T(side==0?"Keine Gruppendaten":"Noch kein Spiel erfasst");
+   }
+  }
+ }
  void ReadLanguage(){
   using(var r=new StreamReader(typeof(Window).Assembly.GetManifestResourceStream("Languages.txt"))){
    string row;
@@ -91,7 +106,7 @@ public partial class Window {
  }
  void BindLanguage(Control parent){
   foreach(Control c in parent.Controls){
-   if((c is Label||c is Button||c is CheckBox)&&words.ContainsKey(c.Text.Trim())&&c!=status&&c!=heading&&c!=mode&&c!=start&&c!=activeHint&&c!=previousDuo&&c!=duoStatus&&c!=update&&c!=installButton)
+   if((c is Label||c is Button||c is CheckBox)&&words.ContainsKey(c.Text.Trim())&&c!=status&&c!=heading&&c!=mode&&c!=start&&c!=activeHint&&c!=update&&c!=installButton)
     keys[c]=c.Text;
    var box=c as ComboBox;
    if(box!=null&&box!=customProfiles&&box!=language&&box!=spell1&&box!=spell2)lists[box]=box.Items.Cast<string>().ToArray();
@@ -106,24 +121,20 @@ public partial class Window {
   var news=CardAt(options,0,359,720,88);
   var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Übersetzte Spielphasen und neue Tooltips.",20,32,454,48,Ink,9);
+  LabelAt(news,"Premade-Listen und neue Profilkarten.",20,32,454,48,Ink,9);
   Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
- readonly ToolTip tips=new ToolTip{InitialDelay=350,ReshowDelay=100,AutoPopDelay=12000,ShowAlways=true};
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
  void Hint(Control target,string key){helpKeys[target]=key;}
  void ShowSave(string value){
   saveInfo=value;
   activeHint.Text=value.StartsWith("Aktiv ·")?T("Aktiv"):value.StartsWith("Gespeichert ·")?T("Änderungen ausstehend"):MessageText(value);
-  tips.SetToolTip(activeHint,MessageText(value));
  }
  void RenderRecent(){
   if(rawLog.Count==0)return;
   var msg=rawLog[0].Substring(12);
   bool routine=msg.StartsWith("Pausiert")||msg.StartsWith("Aktiv ·")||msg=="Im Infobereich pausiert";
   recent.Text=routine?"":events.Items[0].ToString();
-  tips.SetToolTip(recent,recent.Text);
-  tips.SetToolTip(mode,worker.Live?T("Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken."):T("keine automatischen Aktionen"));
  }
  static readonly Dictionary<string,string> phases=new Dictionary<string,string>{
   {"InProgress","Im Spiel"},{"GameStart","Spiel startet"},{"Lobby","Lobby"},{"Matchmaking","Spielsuche"},
@@ -135,7 +146,7 @@ public partial class Window {
  };
  void RenderStatus(){
   status.Text=MessageText(currentStatus);
-  duoStatus.Text=T(currentDuo);previousDuo.Text=T(pastDuo);
+
  }
  void RenderUpdates(){
   updateState.Text="v"+Updates.Current+(available!=null?" → "+available.S("version"):" · "+(updateInfo.StartsWith("aktuell um ")?T("aktuell um")+updateInfo.Substring(10):T(updateInfo)));
@@ -161,13 +172,13 @@ public partial class Window {
    start.Text=T(worker.Live?"Pause":"Start");mode.Text=T(worker.Live?"AKTIV":"PAUSIERT");
    tray.Text=Brand+" · "+T(worker.Live?"Aktiv":"Pausiert");
    foreach(var kv in helpKeys){
-    var help=T(kv.Value);tips.SetToolTip(kv.Key,help);kv.Key.AccessibleDescription=help;
+    var help=T(kv.Value);kv.Key.AccessibleDescription=help;
     if(kv.Key.Text=="⇄")kv.Key.AccessibleName=help;
    }
    rename.AccessibleName=T("Profil umbenennen");
    if(colorHint.Text!="")colorHint.Text=T("Bitte sechs Hex-Ziffern eingeben.");
    copyStatus.Text="";ShowSave(saveInfo);popup.EmptyText=T("Keine Treffer");
-   RenderStatus();RenderUpdates();Page(currentPage);
+   RenderGroups();RenderStatus();RenderUpdates();Page(currentPage);
    spell1.Invalidate();spell2.Invalidate();flags[3].Invalidate();
   }finally{loading=was;syncing=false;ResumeLayout();}
  }

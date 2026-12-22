@@ -65,9 +65,27 @@ public partial class Window {
   LabelAt(rail,"PROFIL",20,compact?80:95,180,25,Muted,9,true);
   customProfiles=List(rail,18,compact?109:124,185,titles.ToArray(),selected);
   customProfiles.Name="ProfileSelector";
-  customProfiles.DropDownWidth=265;
-  addProfile=Btn(rail,"+ Neu",18,compact?150:168,70,()=>NameDialog(true));
-  rename=Btn(rail,"Name",96,compact?150:168,107,()=>NameDialog(false));
+  customProfiles.DrawMode=DrawMode.OwnerDrawFixed;
+  customProfiles.ItemHeight=compact?31:36;
+  customProfiles.DropDownWidth=294;customProfiles.MaxDropDownItems=7;
+  customProfiles.Cursor=Cursors.Hand;
+  customProfiles.DrawItem+=(o,e)=>{
+   if(e.Index<0||e.Index>=customProfiles.Items.Count)return;
+   bool closed=(e.State&DrawItemState.ComboBoxEdit)!=0;
+   bool active=e.Index==selected,hot=!closed&&(e.State&DrawItemState.Selected)!=0;
+   var r=e.Bounds;var g=e.Graphics;
+   using(var baseBrush=new SolidBrush(Bg))g.FillRectangle(baseBrush,r);
+   r.Inflate(-2,-2);
+   var fill=hot?Mix(Card,Lilac,28):active?Mix(Card,Lilac,16):Card;
+   using(var br=new SolidBrush(fill))g.FillRectangle(br,r);
+   using(var pen=new Pen(active?Lilac:Mix(fill,Ink,16)))g.DrawRectangle(pen,r.X,r.Y,r.Width-1,r.Height-1);
+   using(var br=new SolidBrush(active?Lilac:Muted))g.FillEllipse(br,r.Left+10,r.Top+r.Height/2-3,7,7);
+   var format=TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
+   TextRenderer.DrawText(g,customProfiles.Items[e.Index].ToString(),Font,new Rectangle(r.Left+24,r.Top,r.Width-51,r.Height),Readable(Ink,fill),format);
+   if(active)TextRenderer.DrawText(g,"✓",Font,new Rectangle(r.Right-24,r.Top,22,r.Height),Readable(Lilac,fill),format);
+  };
+  addProfile=Btn(rail,"+ Neu",18,compact?152:171,70,()=>NameDialog(true));
+  rename=Btn(rail,"Name",96,compact?152:171,107,()=>NameDialog(false));
   Hint(rename,"Profil umbenennen");Hint(addProfile,"Profil erstellen");
   UpdateProfiles();
   customProfiles.SelectedIndexChanged+=(o,e)=>{if(!loading&&customProfiles.SelectedIndex>=0)Switch(customProfiles.SelectedIndex);};
@@ -89,7 +107,7 @@ public partial class Window {
   if(!customProfiles.Items.Cast<string>().SequenceEqual(titles)){
    customProfiles.Items.Clear();customProfiles.Items.AddRange(titles.ToArray());
   }
-  customProfiles.SelectedIndex=selected;rename.Visible=selected>=5;addProfile.Width=selected>=5?70:185;
+  customProfiles.SelectedIndex=selected;customProfiles.Invalidate();rename.Visible=selected>=5;addProfile.Width=selected>=5?70:185;
   loading=prev;
  }
  void Switch(int index){

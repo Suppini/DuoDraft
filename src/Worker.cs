@@ -75,19 +75,22 @@ public class Worker {
   var a=Data.Items(client.Call("/lol-champ-select/v1/"+key+"-champion-ids"));
   return new HashSet<int>(a.Select(x=>Convert.ToInt32(x)));
  }
- public Action<string,string> Duo;
- bool recordedDraft;
- string lastDuo="",lastDisplay=null,lastMatch="",draftDuo="",resolvedId="",resolvedName="";
+ public Action<string[],string[]> Duo;
+ bool recordedDraft,enteredGame;
+ string[] lastMatch,draftParty,displayed,displayedLast;
+ static bool SameGroup(string[] a,string[] b){return a==b||(a!=null&&b!=null&&a.SequenceEqual(b));}
  void ShowDuo(string phase=""){
-  string current=e.HasPartner?e.PartnerName:"";
-  if(phase=="ChampSelect"){draftDuo=current;recordedDraft=true;}
-  if(phase=="InProgress"||phase=="GameStart"||phase=="Reconnect"){
-   if(recordedDraft){lastMatch=draftDuo;recordedDraft=false;}
-   current=lastMatch;
+  var current=e.PartyNames;
+  if(phase=="ChampSelect"){draftParty=current;recordedDraft=true;}
+  if(phase=="GameStart"||phase=="InProgress"||phase=="Reconnect")current=draftParty;
+  if(phase=="InProgress")enteredGame=true;
+  if(recordedDraft&&(phase=="WaitingForStats"||phase=="PreEndOfGame"||phase=="EndOfGame"||
+     (enteredGame&&(phase=="Lobby"||phase=="Matchmaking"||phase=="ReadyCheck"||phase=="None")))){
+   lastMatch=draftParty;recordedDraft=false;enteredGame=false;
   }
-  string value=current==""?"Kein eindeutiges Duo":current;
-  string previous=lastMatch==""?"Noch kein Duo in dieser Sitzung":lastMatch;
-  if((value!=lastDisplay||previous!=lastDuo)&&Duo!=null){lastDisplay=value;lastDuo=previous;Duo(value,previous);}
+  if((!SameGroup(current,displayed)||!SameGroup(lastMatch,displayedLast))&&Duo!=null){
+   displayed=current;displayedLast=lastMatch;Duo(current,lastMatch);
+  }
  }
  void LoadBans(){
   foreach(string url in new[]{"/lol-champ-select/v1/bannable-champion-ids","/lol-lobby-team-builder/champ-select/v1/bannable-champion-ids"}){
@@ -140,7 +143,7 @@ public class Worker {
    try{
     string step="League suchen";
     if(client==null||path!=c.Folder){
-     postMatch="";played=false;recordedDraft=false;draftDuo=lastMatch=resolvedId=resolvedName="";e.Party(null);ShowDuo();reason=step;
+     postMatch="";played=false;recordedDraft=enteredGame=false;draftParty=lastMatch=null;e.Party(null);ShowDuo();reason=step;
      client=Connect(c.Folder);path=c.Folder;
      reason="Championliste";
      var names=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
@@ -160,18 +163,17 @@ public class Worker {
     Phase=p;Connected=true;lastError="";
     if(p!="ChampSelect")sentGame=null;
     if(p=="Lobby"||p=="Matchmaking"||p=="ReadyCheck"){
-     draftDuo="";recordedDraft=false;
+
      if(now>partyAt||phase!=p){
       partyAt=now+1200;
       try{var lobby=client.Call("/lol-lobby/v2/lobby") as D;if(lobby!=null||p!="ReadyCheck")e.Party(lobby);}catch{e.Party(null);}
-      if(e.HasPartner){
-       if(resolvedId!=e.PartnerKey){resolvedId=e.PartnerKey;resolvedName="";}
-       if(resolvedName==""&&p!="ReadyCheck"){e.ResolveName(client);if(e.PartnerName!="Zweiergruppe erkannt")resolvedName=e.PartnerName;}
-       if(resolvedName!="")e.PartnerName=resolvedName;
-      }
+      if(e.HasPartner&&p!="ReadyCheck")e.ResolveName(client);
      }
     }else if(p!="ChampSelect")e.Party(null);
     ShowDuo(p);
+    if(p=="Lobby"||p=="Matchmaking"||p=="ReadyCheck"||p=="None"){
+     draftParty=null;recordedDraft=enteredGame=false;
+    }
     if(old!=null&&old!=c&&old.SessionKey==c.SessionKey){
      foreach(var key in pending.Keys.Where(j=>j.Key.StartsWith("Ban")).ToArray())pending.Remove(key);
      old=c;
@@ -198,7 +200,7 @@ public class Worker {
         e.Practice=Engine.IsPractice(lobby.Obj("gameConfig"));
        }
        if(e.Practice)Log("Practice Tool · Rollenfilter aus");
-       if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Duo · "+e.PartnerName:"Kein Duo erkannt · Swaps manuell");
+       if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Gruppe · "+e.PartyNames.Length:"Keine Premades erkannt · Swaps manuell");
       }
       Verify(s,now,c);
       var timer=s.Obj("timer").S("phase").ToUpperInvariant();
@@ -209,7 +211,7 @@ public class Worker {
       if(!roleOk)Status("Pick/Ban pausiert · Rolle: "+(own.S("assignedPosition")==""?"keine":own.S("assignedPosition")));
       if((c.AcceptFriends||c.Policy==3)&&!e.Practice){
 
-       var incoming=e.Incoming(s,c).FirstOrDefault();
+       var incoming=e.Incoming(s,c).FirstOrDefault(j=>!e.Done.Contains(j.Key));
        if(incoming!=null){Send(incoming,c,-1,now,live);}
       }
       int me=s.N("localPlayerCellId");

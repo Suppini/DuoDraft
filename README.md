@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.6.2
+# Suppinis Auto Accept Tool 1.7.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -21,7 +21,7 @@ The app saves confirmed changes locally. The ban list and its confirmation check
 | Page | Controls |
 | --- | --- |
 | Draft | Picks, bans, two backups each, summoner spells |
-| Duo & swaps | Current and previous duo, outgoing and incoming requests |
+| Party & swaps | Current and previous premades, outgoing and incoming requests |
 | Chat | Independent messages for champion select and the post-game lobby |
 | Timing | Delays for all profiles |
 | Settings | Language, League folder, tray, updates and release notes |
@@ -38,16 +38,20 @@ Empty pick or ban lists skip the corresponding action. For bans alone, create a 
 
 D and F represent the left and right spell slots with default key bindings. Use ⇄ to swap them. Keep current leaves a slot unchanged. Duplicate spells are skipped.
 
-### Duo and swaps
+### Party and swaps
 
-Open the app before joining the queue. Your partner needs no app. The client identifies the other member of a two-person lobby without typing a name. The last match display never authorises a swap.
+Open the app before joining the queue. The client identifies up to four other lobby members automatically. They do not need this app. The count excludes you. Solo means a one-person lobby was observed. A dash indicates missing data.
+
+![Example party lists with sample data](Party.png)
+
+Last match shows the last observed group in this session after a game ends. It never authorises swaps. A dodged draft does not overwrite that list. Names are for display only. Matching uses the IDs provided by the client. If the party or sender cannot be identified, party-based decisions stay manual.
 
 | Incoming policy | Behaviour |
 | --- | --- |
 | Manual | Handle all requests yourself. |
-| Accept duo · others manual | Accept role and pick order requests only from the identified partner. Champion swaps remain manual. |
-| Accept duo · decline others | Also covers champions. Accept the identified partner and decline other identified players. Ambiguous requests remain manual, including when no duo is known. |
-| Decline all | Decline all three types, including requests from your partner. |
+| Accept party · others manual | Accept role and pick order requests from identified premades. Champion trades remain manual. |
+| Accept party · decline others | Also covers champion trades. Only decline identified outsiders when the whole premade group can be matched to the draft. |
+| Decline all | Decline all three types, including requests from premades. |
 
 Optional outgoing requests target first pick. Client restrictions still apply.
 
@@ -61,7 +65,7 @@ For post-game delivery the running app must observe champion select and the game
 
 Language, colours, delays, League folder, tray and update preferences apply across profiles. Choose an element and use a six-digit hex value, RGB sliders or number fields (0–255). Editing a preset overwrites the custom palette. Text colours adjust for contrast.
 
-Hover over a navigation item or setting to read its tooltip in your current language. The footer shows the game phase. Routine pause and start entries stay in Logs. Click a visible activity message to open Logs. Select rows and press Ctrl+C or use Copy all. Copied messages include the app version. Review names before sharing. Logs are never sent automatically.
+Choose Dark mode in the colour scheme list. The profile menu highlights the active profile with a check mark. The footer shows the game phase. Routine pause and start entries stay in Logs. Click a visible activity message to open Logs. Select rows and press Ctrl+C or use Copy all. Copied messages include the app version. Review names before sharing. Logs are never sent automatically.
 
 ### Updates
 

@@ -16,7 +16,7 @@ public partial class Window:Form {
  NotifyIcon tray=new NotifyIcon();
  Panel draft,options,logs;
  ComboBox trust,spell1,spell2;
- CheckBox chat,endChat;TextBox line,endLine;Label duoStatus;
+ CheckBox chat,endChat;TextBox line,endLine;
 
  Button update;
  Label activeHint;
@@ -129,7 +129,7 @@ public partial class Window:Form {
   foreach(Control section in new Control[]{this,draft,logs,options})section.MouseDown+=(o,e)=>FinishSearch();
   foreach(var section in draft.Controls.OfType<Panel>())section.MouseDown+=(o,e)=>FinishSearch();
   worker.Portrait=(name,data)=>Ui(()=>SetPortrait(name,data));
-  FormClosed+=(o,e)=>{tips.Dispose();foreach(var img in faces.Values)img.Dispose();faces.Clear();};
+  FormClosed+=(o,e)=>{foreach(var img in faces.Values)img.Dispose();faces.Clear();};
   FormClosing+=(o,e)=>{FinishSearch();timer.Stop();worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
   worker.Status=s=>Ui(()=>{currentStatus=s;RenderStatus();});

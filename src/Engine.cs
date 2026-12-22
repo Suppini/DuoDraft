@@ -134,14 +134,16 @@ public partial class Engine {
     var from=s.Rows("myTeam").Where(t=>t.N("cellId")==sw.N("cellId")).ToArray();
     if(from.Length!=1)continue;
     bool rejectAll=rules.Policy==3;
-    if(!rejectAll&&(!rules.AcceptFriends||s.Rows("myTeam").Count(x=>Matches(x))!=1))continue;
-    bool accept=!rejectAll&&Trusted(from[0],rules);
+    if(!rejectAll&&(!rules.AcceptFriends||rules.Policy==0))continue;
+    int decision=rejectAll?0:PartyDecision(from[0],s.Rows("myTeam").ToArray(),s.N("localPlayerCellId"));
+    if(decision<0)continue;
+    bool accept=decision==1;
     if(type=="trades"&&rules.Policy<2)continue;
-    if(!accept&&!rejectAll&&(rules.Policy!=2||!(Partner!=""&&FriendId(from[0])!=""||partnerSid!=""&&Sid(from[0])!="")))continue;
+    if(!accept&&!rejectAll&&rules.Policy!=2)continue;
     string route=type=="trades"?"trades":type=="pickOrderSwaps"?"pick-order-swaps":"position-swaps";
     string k="incoming/"+type+"/"+sw.N("id")+"/"+sw.N("cellId");
     active.Add(k);
-    results.Add(new Job(k,(type=="trades"?"Champion":type=="pickOrderSwaps"?"Pickplatz":"Rolle")+(accept?" · Duo annehmen":" · ablehnen"),Session+"/"+route+"/"+sw.N("id")+(accept?"/accept":"/decline")));
+    results.Add(new Job(k,(type=="trades"?"Champion":type=="pickOrderSwaps"?"Pickplatz":"Rolle")+(accept?" · Gruppe annehmen":" · ablehnen"),Session+"/"+route+"/"+sw.N("id")+(accept?"/accept":"/decline")));
    }
   }
   Done.RemoveWhere(k=>k.StartsWith("incoming/")&&!active.Contains(k));

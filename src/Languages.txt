@@ -12,8 +12,8 @@ Abbrechen|Cancel|İptal|Annuler|Cancelar|Отмена|Anuluj
 Umbenennen|Rename|Adı değiştir|Renommer|Renombrar|Сменить имя|Zmień nazwę
 Draft|Draft|Seçim|Sélection|Selección|Выбор|Wybór
 Championauswahl und Beschwörerzauber|Champions and summoner spells|Şampiyonlar ve sihirdar büyüleri|Champions et sorts d’invocateur|Campeones y hechizos de invocador|Чемпионы и заклинания призывателя|Bohaterowie i czary przywoływacza
-Duo && Tausch|Duo && swaps|Duo ve takas|Duo et échanges|Dúo y cambios|Дуо и обмен|Duet i zamiany
-Dein Duo und die Regeln für Tauschanfragen|Your duo and swap preferences|Duo arkadaşın ve takas tercihlerin|Ton duo et les règles d’échange|Tu dúo y las reglas de intercambio|Твой напарник и правила обмена|Twój duet i zasady zamian
+Gruppe && Tausch|Party && swaps|Grup ve takas|Groupe && échanges|Grupo y cambios|Группа и обмен|Grupa i zamiany
+Premades und Tauschanfragen|Premades and swap requests|Grup ve takas istekleri|Groupe et demandes d’échange|Grupo y solicitudes de cambio|Группа и запросы на обмен|Grupa i prośby o zamianę
 Chat|Chat|Sohbet|Chat|Chat|Чат|Czat
 Nachrichten für dieses Profil|Messages for this profile|Bu profilin mesajları|Messages de ce profil|Mensajes de este perfil|Сообщения профиля|Wiadomości dla tego profilu
 Timing|Timing|Zamanlama|Délais|Tiempos|Задержки|Opóźnienia
@@ -45,22 +45,21 @@ Lock-in|Lock in|Kilitle|Valider|Confirmar|Закрепить|Zatwierdź
 Ban automatisch bestätigen|Confirm ban automatically|Yasaklamayı otomatik onayla|Confirmer le ban automatiquement|Confirmar el bloqueo al instante|Подтверждать бан сразу|Zatwierdzaj blokadę automatycznie
 Beschwörerzauber|Summoner spells|Sihirdar büyüleri|Sorts d’invocateur|Hechizos de invocador|Заклинания призывателя|Czary przywoływacza
 Unverändert|Keep current|Değiştirme|Conserver|Sin cambios|Без изменений|Bez zmian
-Dein Duo|Your duo|Duo arkadaşın|Ton duo|Tu dúo|Твой напарник|Twój duet
+Aktuelle Gruppe|Current party|Mevcut grup|Groupe actuel|Grupo actual|Текущая группа|Obecna grupa
 Letztes Spiel|Last match|Son maç|Dernière partie|Última partida|Прошлая игра|Ostatnia gra
 Warte auf die League-Lobby …|Waiting for lobby …|Lobi bekleniyor …|En attente du salon …|Esperando la sala …|Ожидание лобби …|Oczekiwanie na lobby …
-Noch kein Duo in dieser Sitzung|No duo yet this session|Bu oturumda henüz duo yok|Aucun duo pour cette session|Sin dúo en esta sesión|В этом сеансе дуо ещё не было|Brak duetu w tej sesji
-Kein eindeutiges Duo|No confirmed duo|Duo belirlenemedi|Aucun duo confirmé|Sin dúo confirmado|Дуо не определено|Nie wykryto duetu
-Zweiergruppe erkannt|Duo detected|Duo algılandı|Duo détecté|Dúo detectado|Дуо найдено|Wykryto duet
+Noch kein Spiel erfasst|No match recorded yet|Henüz maç kaydedilmedi|Aucune partie enregistrée|Aún no hay partidas|Пока нет данных об играх|Brak zapisanych gier
+Keine Gruppendaten|Party data unavailable|Grup bilgisi yok|Groupe indisponible|Sin datos del grupo|Нет данных о группе|Brak danych grupy
+Name nicht verfügbar|Name unavailable|İsim yok|Nom indisponible|Nombre no disponible|Имя недоступно|Nazwa niedostępna
 Anfrage an First Pick|Ask the first player|İlk oyuncuya istek|Demande au premier joueur|Solicitud al primer jugador|Запрос первому игроку|Prośba do pierwszego gracza
 Aus|Off|Kapalı|Désactivé|Desactivado|Выкл.|Wył.
 Pickreihenfolge|Pick order|Seçim sırası|Ordre de sélection|Orden de selección|Порядок выбора|Kolejność wyboru
 Rolle|Role|Rol|Rôle|Rol|Роль|Rola
 Eingehende Anfragen|Incoming requests|Gelen istekler|Demandes reçues|Solicitudes recibidas|Входящие запросы|Prośby przychodzące
 Manuell|Manual|Elle|Manuel|Manual|Вручную|Ręcznie
-Duo annehmen · Rest manuell|Accept duo · others manual|Duoyu kabul et · diğerleri elle|Accepter le duo · reste manuel|Aceptar dúo · resto manual|Дуо автоматически · другие вручную|Przyjmij duet · reszta ręcznie
-Duo annehmen · Rest ablehnen|Accept duo · decline others|Duoyu kabul et · diğerlerini reddet|Accepter le duo · refuser le reste|Aceptar dúo · rechazar el resto|Принять дуо · остальным отказать|Przyjmij duet · odrzuć pozostałe
+Gruppe annehmen · Rest manuell|Accept party · others manual|Grubu kabul et · diğerleri elle|Accepter le groupe · reste manuel|Aceptar grupo · resto manual|Группу принять · другие вручную|Przyjmij grupę · reszta ręcznie
+Gruppe annehmen · Rest ablehnen|Accept party · decline others|Grubu kabul et · diğerlerini reddet|Accepter le groupe · refuser le reste|Aceptar grupo · rechazar el resto|Группу принять · другим отказать|Przyjmij grupę · odrzuć pozostałe
 Alle ablehnen|Decline all|Tümünü reddet|Tout refuser|Rechazar todo|Отклонить все|Odrzuć wszystkie
-Die Duo-Erkennung nutzt die Zweiergruppe aus deiner Lobby.|Your duo is identified from your two-person lobby.|Duo arkadaşın iki kişilik lobiden belirlenir.|Ton duo est identifié dans ton salon à deux.|Tu dúo se identifica en la sala de dos jugadores.|Напарник определяется в лобби из двух игроков.|Duet wykrywamy w dwuosobowym lobby.
 Zu Beginn der Championauswahl|At the start of champion select|Şampiyon seçimi başladığında|Au début de la sélection|Al empezar la selección|В начале выбора чемпионов|Na początku wyboru bohaterów
 Sendet die Nachricht einmal pro Championauswahl an dein Team.|Send once to your team during champion select|Şampiyon seçiminde takıma bir kez gönder|Envoyer une fois à l’équipe pendant la sélection|Enviar al equipo una vez durante la selección|Отправить команде один раз при выборе чемпионов|Wyślij drużynie raz podczas wyboru bohatera
 Zeichen|characters|karakter|caractères|caracteres|знаков|znaków
@@ -141,9 +140,9 @@ bitte manuell prüfen|please check manually|elle kontrol et|vérifier manuelleme
 Abgelehnt oder unterbrochen|Rejected or interrupted|Reddedildi veya kesildi|Refusé ou interrompu|Rechazado o interrumpido|Отклонено или прервано|Odrzucono lub przerwano
 Verbindung verloren|Connection lost|Bağlantı kesildi|Connexion perdue|Conexión perdida|Связь потеряна|Utracono połączenie
 Live pausiert|automation paused|otomasyon duraklatıldı|automatisation en pause|automatización en pausa|автоматизация приостановлена|automatyzacja wstrzymana
-Kein Duo erkannt|No duo detected|Duo bulunamadı|Aucun duo détecté|No se detectó dúo|Дуо не найдено|Brak duetu
+Keine Premades erkannt|No premades detected|Grup arkadaşı bulunamadı|Aucun partenaire détecté|Sin compañeros de grupo|Союзники из группы не найдены|Nie wykryto członków grupy
 Swaps manuell|manual swaps|elle takas|échanges manuels|cambios manuales|обмен вручную|zamiany ręczne
-Duo annehmen|accept duo|duoyu kabul et|accepter le duo|aceptar dúo|принять дуо|przyjmij duet
+Gruppe annehmen|accept party|grubu kabul et|accepter le groupe|aceptar grupo|принять запрос группы|przyjmij prośbę grupy
 ablehnen|decline|reddet|refuser|rechazar|отклонить|odrzuć
 Pickplatz|Pick order|Seçim sırası|Ordre|Turno|Позиция выбора|Kolejność
 Rolle anfragen|Request role|Rol iste|Demander le rôle|Solicitar rol|Запросить роль|Poproś o rolę
@@ -175,7 +174,7 @@ nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без п�
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
 Neu in {0}|New in {0}|{0} yenilikleri|Nouveautés {0}|Novedades {0}|Новое в {0}|Nowości {0}
-Übersetzte Spielphasen und neue Tooltips.|Localised match status and new tooltips.|Oyun aşamaları çevrildi ve ipuçları eklendi.|Phases de jeu traduites et nouvelles infobulles.|Fases de partida traducidas y nuevas ayudas.|Переведены этапы игры и добавлены подсказки.|Przetłumaczono etapy gry i dodano podpowiedzi.
+Premade-Listen und neue Profilkarten.|Party lists and new profile cards.|Grup listeleri ve yeni profil kartları.|Listes de groupe et fiches de profil.|Listas de grupo y tarjetas de perfil.|Списки группы и карточки профилей.|Listy grupy i nowe karty profili.
 Versionsverlauf|Changelog|Sürüm geçmişi|Historique|Historial|История версий|Historia zmian
 Ohne Haken wird der Ban nur vorausgewählt. Du bestätigst ihn selbst.|Leave unticked to preselect the ban without confirming it.|İşaretlemezsen yasaklama yalnızca ön seçimde kalır.|Décoche pour présélectionner le ban sans le confirmer.|Desmarca para preseleccionar el bloqueo sin confirmarlo.|Сними флажок, чтобы выбрать чемпиона для бана без подтверждения.|Odznacz, aby wskazać bohatera bez zatwierdzania blokady.
 Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne
@@ -219,3 +218,5 @@ Mitte|Mid|Orta koridor|Milieu|Central|Центр|Środek
 Dschungel|Jungle|Orman|Jungle|Jungla|Лес|Dżungla
 Bot|Bot|Alt koridor|Bas|Inferior|Низ|Dół
 Top|Top|Üst koridor|Haut|Superior|Верх|Góra
+Gruppe|Party|Grup|Groupe|Grupo|Группа|Grupa
+Solo|Solo|Tek başına|En solo|En solitario|В одиночку|Solo

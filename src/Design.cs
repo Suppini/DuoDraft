@@ -38,7 +38,7 @@ public partial class Window {
   part=List(design,6,130,279,new[]{"Hintergrund","Flächen","Auswahl","Akzent","Text"},2);
   hex=Add(design,new TextBox(),6,186,126,30);hex.BackColor=Card;hex.MaxLength=7;
   preview=LabelAt(design,"",146,181,139,32,Ink,10,true);preview.TextAlign=ContentAlignment.MiddleCenter;
-  colorHint=LabelAt(design,"",6,217,310,30,Muted,9);
+  colorHint=LabelAt(design,"",6,219,279,44,Muted,9);
   for(int i=0;i<3;i++){
    LabelAt(design,new[]{"Rot","Grün","Blau"}[i],300,48+i*83,86,32,Ink,9);
    int channel=i;
@@ -60,9 +60,9 @@ public partial class Window {
    var bar=rgb[i]=Add(design,new TrackBar(),386,46+i*83,237,40);bar.TickStyle=TickStyle.None;bar.Maximum=255;
    bar.ValueChanged+=(o,e)=>{if(!syncing)EditColor(Color.FromArgb(rgb[0].Value,rgb[1].Value,rgb[2].Value),true);};
   }
-  Btn(design,"Dark Mode",6,278,180,()=>scheme.SelectedIndex=6);
 
-  Btn(design,"Eigene Farben zurücksetzen",6,347,287,()=>{custom=(string[])themes[0].Clone();theme=5;RefreshDesign();AutoSave();});
+
+  Btn(design,"Eigene Farben zurücksetzen",6,276,279,()=>{custom=(string[])themes[0].Clone();theme=5;RefreshDesign();AutoSave();});
   scheme.SelectedIndexChanged+=(o,e)=>{if(!syncing){theme=scheme.SelectedIndex;RefreshDesign();AutoSave();}};
   part.SelectedIndexChanged+=(o,e)=>{if(!syncing)RefreshDesign();};
   hex.TextChanged+=(o,e)=>{

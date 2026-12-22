@@ -34,6 +34,8 @@ class Tests:IClient{
  }
  class DraftMock:IClient {
   public Worker Owner;
+  public bool Trio;
+  public List<string> accepted=new List<string>();
   public int EndPosts;public int Step,Selected,Complete,Alternative;
   public bool Protected,Empty,Manual,Malphite;public int Hovered;
   public object Call(string path,string method="GET",string body=null){
@@ -45,6 +47,8 @@ class Tests:IClient{
     if(Step>=9){Owner.Stop=Step>=11;return "EndOfGame";}
     return "ChampSelect";
    }
+   if(Trio&&path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22},{'summonerId':33,'gameName':'Second','tagLine':'TAG'}]}");
+   if(Trio&&method=="POST"&&path.EndsWith("/accept"))accepted.Add(path);
    if(path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22}]}");
    if(path.EndsWith("eog-stats-block"))return Read("{'gameId':77,'multiUserChatId':'result'}");
    if(path.EndsWith("conversations"))return new object[]{Read("{'id':'result@post'}")};
@@ -56,6 +60,11 @@ class Tests:IClient{
    if(path.Contains("team-builder")&&path.Contains("bannable")){Alternative++;return Empty?null:new object[]{89};}
    if(path==Engine.Session){
     var s=Read("{'gameId':77,'localPlayerCellId':2,'myTeam':[{'cellId':2,'assignedPosition':'utility'},{'cellId':3}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':11,'type':'ban','actorCellId':2,'isInProgress':true}]]}");
+    if(Trio){
+     s["myTeam"]=new[]{Read("{'cellId':2,'summonerId':11,'assignedPosition':'utility'}"),Read("{'cellId':3,'summonerId':22}"),Read("{'cellId':4,'summonerId':33}")};
+     s["pickOrderSwaps"]=new[]{Read("{'id':51,'cellId':3,'state':'RECEIVED'}")};
+     s["positionSwaps"]=new[]{Read("{'id':52,'cellId':4,'state':'RECEIVED'}")};
+    }
     var a=Engine.Actions(s)[0];
     if(Protected)s.Rows("myTeam").Last()["championPickIntent"]=89;
     if(Manual)a["championId"]=55;
@@ -78,7 +87,7 @@ class Tests:IClient{
  static void BanTest(bool protect,bool empty,bool manual){
   var mock=new DraftMock{Protected=protect,Empty=empty,Manual=manual};
   var log=new List<string>();string latest="",last="";
-  var w=new Worker{Config=new Settings(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{latest=now;last=previous;}};
+  var w=new Worker{Config=new Settings(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{latest=now==null?"":String.Join(",",now);last=previous==null?"":String.Join(",",previous);}};
   mock.Owner=w;w.Run();
   Check(mock.Alternative==1,"alternate ban list");
   if(protect||manual)Check(mock.Selected==0&&mock.Complete==0,"protect hover or manual selection");
@@ -120,7 +129,54 @@ class Tests:IClient{
   }
  }
  static IEnumerable<Control> All(Control c){return c.Controls.Cast<Control>().SelectMany(a=>new[]{a}.Concat(All(a)));}
+ static void PartyChecks(){
+  var mock=new DraftMock{Trio=true};
+  string[] current=null,previous=null;bool playing=false;
+  var worker=new Worker{Config=new Settings{Policy=1,Swap=0},Live=true,Connect=s=>mock,Log=s=>{},Status=s=>{
+   if(s.EndsWith("InProgress"))playing=current!=null&&current.Length==2&&previous==null;
+  },Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{current=now;previous=last;}};
+  mock.Owner=worker;worker.Run();
+  Check(playing,"live party visible without overwriting match history");
+  Check(current==null&&previous!=null&&previous.SequenceEqual(new[]{"Demo#EUW","Second#TAG"}),"two premades retained at results");
+  Check(mock.accepted.Count==2&&mock.accepted.Distinct().Count()==2,"both simultaneous requests sent once");
+  var engine=new Engine();
+  var self=Read("{'summonerId':10,'cellId':0,'puuid':'self-0000000000'}");
+  var team=new List<D>{self};
+  for(int n=1;n<=4;n++)team.Add(new D{{"summonerId",n+10},{"cellId",n},{"puuid","member-000000"+n},{"gameName","Player"+n},{"tagLine","EUW"}});
+  var requests=Enumerable.Range(1,4).Select(n=>new D{{"id",n},{"state","RECEIVED"},{"cellId",n}}).ToArray();
+  var session=new D{{"localPlayerCellId",0},{"myTeam",team.ToArray()},{"positionSwaps",requests},{"pickOrderSwaps",requests},{"trades",requests}};
+  var strict=new Settings{Policy=2};
+  for(int size=1;size<=5;size++){
+   engine.Party(new D{{"localMember",self},{"members",team.Take(size).Reverse().ToArray()}});
+   Check(engine.PartyNames.Length==size-1&&!engine.Trusted(self,strict),"exclude local player at size "+size);
+   var jobs=engine.Incoming(session,strict).ToArray();
+   Check(jobs.Count(j=>j.Path.EndsWith("/accept"))==3*(size-1),"all party request types at size "+size);
+   Check(jobs.Count(j=>j.Path.EndsWith("/decline"))==(size==1?0:3*(5-size)),"identified outsiders at size "+size);
+   var normal=engine.Incoming(session,new Settings{Policy=1}).ToArray();
+   Check(normal.Length==2*(size-1)&&normal.All(j=>j.Path.EndsWith("/accept")&&!j.Path.Contains("/trades/")),"manual outsiders at size "+size);
+   Check(!engine.Incoming(session,new Settings{Policy=0}).Any(),"manual setting at size "+size);
+   Check(engine.Incoming(session,new Settings{Policy=3}).Count(j=>j.Path.EndsWith("/decline"))==12,"decline all at size "+size);
+  }
+  engine.Party(new D{{"localMember",self},{"members",new[]{self,team[1],team[1]}}});
+  Check(!engine.HasPartner,"duplicate party identity blocked");
+  engine.Party(new D{{"localMember",self},{"members",team.Skip(1).ToArray()}});
+  Check(!engine.HasPartner,"missing local player blocked");
+  engine.Party(new D{{"localMember",self},{"members",team.Take(3).ToArray()}});
+  Check(engine.PartyNames.SequenceEqual(new[]{"Player1#EUW","Player2#EUW"}),"both Riot IDs in order");
+  var bad=new D(team[1]);bad["summonerId"]=999;
+  session["myTeam"]=new[]{self,bad,team[2],team[3]};
+  Check(engine.Incoming(session,strict).All(j=>j.Path.EndsWith("/2/accept")),"conflicting ID never accepted or declined");
+  var duplicate=new D(team[1]);duplicate["cellId"]=3;
+  session["myTeam"]=new[]{self,team[1],team[2],duplicate};
+  Check(!engine.Incoming(session,strict).Any(),"ambiguous team blocked");
+  session["myTeam"]=new[]{self,team[1],team[2]};
+  var pending=engine.Incoming(session,strict).ToArray();
+  Check(pending.Length==6&&pending.All(j=>engine.Due(j,0,0))&&!pending.Any(j=>engine.Due(j,1,0)),"simultaneous jobs once each");
+  engine.Party(null);
+  Check(!engine.Incoming(session,strict).Any(),"no stale permissions");
+ }
  [STAThread] static void Main(){
+  PartyChecks();
   var e=new Engine{Names=new Dictionary<string,int>{{"Yuumi",1},{"Janna",2},{"Leona",3},{"Nautilus",4}},Picks=new HashSet<int>{1,2},Bans=new HashSet<int>{3,4}};
   var c=new Settings{Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
   var a=Engine.Actions(session);
@@ -131,7 +187,7 @@ class Tests:IClient{
   var order=session.Rows("pickOrderSwaps").First();var pos=session.Rows("positionSwaps").First();
   order["state"]="RECEIVED";pos["state"]="RECEIVED";
   Check(!e.Incoming(session).Any(),"unknown skipped");
-  session.Rows("myTeam").First()["puuid"]="friend-1234567";e.Partner="friend-1234567";
+  session.Rows("myTeam").First()["puuid"]="friend-1234567";e.Party(Read("{'localMember':{'summonerId':1},'members':[{'summonerId':1},{'summonerId':2,'puuid':'friend-1234567'}]}"));
   Check(e.Incoming(session).First().Path.EndsWith("pick-order-swaps/7/accept"),"friend pick accept");
   Check(e.Incoming(session).Last().Path.EndsWith("position-swaps/8/accept"),"friend role accept");
   var inc=e.Incoming(session).First();Check(e.Due(inc,0,0)&&!e.Due(inc,1,0),"one acceptance per request");
@@ -169,7 +225,7 @@ class Tests:IClient{
   Check(e.Trusted(Read("{'summonerId':22}"),duo)&&e.PartnerName=="Demo","automatic duo via summoner id");
   Check(!e.Trusted(Read("{'summonerId':0}"),duo),"missing ID");
   e.Party(Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22},{'summonerId':33}]}"));
-  Check(!e.HasPartner,"trio clears partner");
+  Check(e.PartyNames.Length==2&&e.Trusted(Read("{'summonerId':33}"),duo),"trio detects both partners");
   e.Party(group);e.Party(Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11}]}"));
   Check(!e.HasPartner,"solo clears partner");
   e.Party(group);e.Party(Read("{'localMember':{'puuid':'self-1234567'},'members':[{'puuid':'other-1234567'},{'puuid':'self-1234567'}]}"));
@@ -226,7 +282,7 @@ class Tests:IClient{
   var trades=Read(@"{'localPlayerCellId':2,'myTeam':[{'cellId':1,'puuid':'friend-1234567'},{'cellId':3,'puuid':'other-12345678'}],
     'trades':[{'id':11,'cellId':1,'state':'RECEIVED'}],'positionSwaps':[{'id':12,'cellId':3,'state':'RECEIVED'}],
     'pickOrderSwaps':[{'id':13,'cellId':3,'state':'RECEIVED'}]}");
-  var testDuo=new Engine{Partner="friend-1234567"};
+  var testDuo=new Engine();testDuo.Party(group);
   Check(testDuo.Incoming(trades,strict).Count(x=>x.Path.EndsWith("/decline"))==2,"decline non-duo role and order");
   Check(testDuo.Incoming(trades,strict).Any(x=>x.Path.EndsWith("trades/11/accept")),"strict accepts duo champion");
   Check(!testDuo.Incoming(trades,new Settings()).Any(),"legacy policy never trades champions");
@@ -263,7 +319,7 @@ class Tests:IClient{
    Check(Clipboard.GetText().Contains("Pausiert"),"copy full log");
    controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
 
-   var spells=controls.OfType<ComboBox>().Where(x=>x.DrawMode==DrawMode.OwnerDrawFixed).OrderBy(x=>x.Left).ToArray();
+   var spells=controls.OfType<ComboBox>().Where(x=>x.Name!="ProfileSelector"&&x.DrawMode==DrawMode.OwnerDrawFixed).OrderBy(x=>x.Left).ToArray();
    Check(spells.Length==2&&spells.All(x=>x.Visible),"both spells on draft");
    spells[0].SelectedItem="Exhaust";spells[1].SelectedItem="Heal";
    Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==7,"D exhaust F heal autosaved");
@@ -276,7 +332,7 @@ class Tests:IClient{
    Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen")).Visible,"update preferences under settings");
    controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
    Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==2,"chat page");
-   controls.OfType<Button>().Single(b=>b.Text=="Duo && Tausch").PerformClick();
+   controls.OfType<Button>().Single(b=>b.Text=="Gruppe && Tausch").PerformClick();
    Check(controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"duo page");
    controls.OfType<Button>().Single(b=>b.Text=="Timing").PerformClick();
 
@@ -288,7 +344,7 @@ class Tests:IClient{
    Check(!controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"draft separated from swaps");
    var sticky=controls.OfType<Button>().Single(b=>b.Text=="Start");
    var profile=controls.OfType<ComboBox>().Single(b=>b.Name=="ProfileSelector");
-   foreach(string tab in new[]{"Duo && Tausch","Timing","Einstellungen","Chat","Design","Logs","Draft"}){
+   foreach(string tab in new[]{"Gruppe && Tausch","Timing","Einstellungen","Chat","Design","Logs","Draft"}){
     controls.OfType<Button>().Single(x=>x.Text==tab).PerformClick();
     Check(profile.Visible&&sticky.Visible&&controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept")).Visible,"fixed controls on "+tab);
    }
@@ -333,12 +389,14 @@ class Tests:IClient{
    f.Offer(new D{{"version",Updates.Current}});
    Check(!install.Visible,"no install button when current");
    var binding=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
-   var tip=(ToolTip)typeof(Window).GetField("tips",binding).GetValue(f);
+
    var helpKeys=(Dictionary<Control,string>)typeof(Window).GetField("helpKeys",binding).GetValue(f);
    var words=(Dictionary<string,string[]>)typeof(Window).GetField("words",binding).GetValue(f);
    var phases=(Dictionary<string,string>)typeof(Window).GetField("phases",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).GetValue(null);
    Check(words.Values.All(row=>row.Length==7&&row.All(v=>!String.IsNullOrWhiteSpace(v))),"seven complete text columns");
    Check(phases.Values.All(words.ContainsKey)&&helpKeys.Count>=20&&helpKeys.Values.All(words.ContainsKey),"phase and tooltip coverage");
+   worker.Duo(new[]{"Demo#1","Demo#2","Demo#3","Demo#4"},new[]{"Demo#1","Demo#2"});Application.DoEvents();
+   Check(controls.Single(x=>x.Name=="GroupCount0").Text=="4"&&controls.Single(x=>x.Name=="GroupCount1").Text=="2","current and previous group counts");
    var languages=controls.OfType<ComboBox>().Single(x=>x.Name=="Language");
    Check(languages.Items.Count==7,"seven supported languages");
    var message=controls.OfType<TextBox>().Single(x=>x.Name=="DraftMessage");message.Text="Erste Wahl · тест 🐱";
@@ -349,7 +407,11 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
-    Check(helpKeys.All(h=>tip.GetToolTip(h.Key)==words[h.Value][languageIndex]&&h.Key.AccessibleDescription==tip.GetToolTip(h.Key)),"tooltip language "+cfg.Language);
+    Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
+    Check(controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Black Rose")).Items[6].ToString()==words["Dark Mode"][languageIndex],"translated dark palette "+cfg.Language);
+    var blue=controls.OfType<Label>().Single(l=>l.Text==words["Blau"][languageIndex]);
+    Check(!blue.Parent.Controls.Cast<Control>().Any(x=>x!=blue&&x.Bounds.IntersectsWith(blue.Bounds)),"blue label unobstructed "+cfg.Language);
+    Check(helpKeys.All(h=>h.Key.AccessibleDescription==words[h.Value][languageIndex]),"accessibility language "+cfg.Language);
     var connection=controls.Single(x=>x.Name=="Connection");
     foreach(var phase in phases){
      worker.Status("Verbunden  /  "+phase.Key);Application.DoEvents();
@@ -372,7 +434,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.6.3"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.7.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -396,7 +458,10 @@ class Tests:IClient{
    Check(f.SetName("Yuumi only",false),"rename profile");
    toggle.PerformClick();Check(worker.Live,"no pick or ban required");
    var selector=controls.OfType<ComboBox>().Single(x=>x.Name=="ProfileSelector");
+   Check(selector.DrawMode==DrawMode.OwnerDrawFixed&&selector.ItemHeight>=31,"profile cards");
    Check(selector.Items.Count==6,"all profiles in one dropdown");
+   worker.Duo(new string[0],null);Application.DoEvents();
+   Check(controls.Single(x=>x.Name=="GroupCount0").Text=="0"&&controls.Single(x=>x.Name=="Member0_3").Text=="","solo clears previous rows");
    selector.SelectedItem="Top";
    Check(!worker.Live&&Settings.Load(temp).Role=="top","switch pauses and loads top");
    selector.SelectedItem="Support";
@@ -404,7 +469,8 @@ class Tests:IClient{
    controls.OfType<Button>().Single(x=>x.Text=="Design").PerformClick();
    var scheme=controls.OfType<ComboBox>().Single(x=>x.Items.Contains("Black Rose"));
    for(int j=0;j<5;j++){scheme.SelectedIndex=j;Check(Settings.Load(temp).Theme==j,"theme "+scheme.Text);}
-   controls.OfType<Button>().Single(x=>x.Text=="Dark Mode").PerformClick();
+   Check(!controls.OfType<Button>().Any(x=>x.Text=="Dark Mode"),"dark mode only in themes");
+   scheme.SelectedIndex=6;
    Check(Settings.Load(temp).Theme==6&&f.BackColor.R==9,"dark mode palette");
    var input=controls.OfType<TextBox>().Single(x=>x.Name=="RGB0");
    input.Text="1234";Check(input.Text=="255"&&Settings.Load(temp).Custom[2].StartsWith("#FF"),"RGB cap and save");

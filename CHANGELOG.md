@@ -4,9 +4,19 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.7.0 · 22 December 2026
+
+[438 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Party view](Party.png)
+
+- Extended party matching from one partner to four. Party policies now cover each identified premade, including multiple pending requests. Manual and decline-all settings are unchanged.
+- Added separate current and previous party lists and counts. History is session-only and cannot grant swap permissions.
+- Added larger profile cards and a check mark for the selected profile.
+- Fixed the overlap hiding the blue channel label. Dark mode remains in the colour scheme menu. Removed its shortcut and disabled help popups.
+- Updated all seven languages. Completed two final runs of 438 checks at 1280 × 720 and 1600 × 1000 with a simulated client under Mono. Verified release startup with saved settings. Live League and native Windows behaviour still need confirmation.
+
 ## 1.6.2 · 22 December 2026
 
-[373 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
+[373 local checks and release files](https://github.com/Suppini/DuoDraft/tree/5beed21c4314c2d31f29328d605383114087c43a)
 
 - Replaced inline help with localised tooltips for navigation, draft, chat, duo detection, timing and log controls.
 - Translated game phases, role names in status messages and update controls. Reviewed wording in all seven languages.

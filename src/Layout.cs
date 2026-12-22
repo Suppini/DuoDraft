@@ -54,7 +54,7 @@ public partial class Window {
   rail=CardAt(this,0,0,222,height);
   LabelAt(rail,"Suppinis",22,13,190,37,Mint,19,true);
   LabelAt(rail,"Auto Accept Tool",24,49,185,24,Muted,10);
-  heading=LabelAt(this,"",250,compact?10:21,299,43,Ink,22,true);
+  heading=LabelAt(this,"",250,compact?10:21,299,43,Ink,20,true);
 
   flags[3]=Add(this,new AcceptToggle(),556,compact?10:21,228,56,"Auto-Accept");
   flags[3].Font=new Font("Segoe UI",11,FontStyle.Bold);flags[3].ForeColor=Mint;flags[3].BackColor=Card;
@@ -65,7 +65,7 @@ public partial class Window {
   Hint(start,"Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken.");
   draft=Section("Draft","Championauswahl und Beschwörerzauber",0);
   draftTab=navigation[draft];
-  duoPage=Section("Duo && Tausch","Dein Duo und die Regeln für Tauschanfragen",1);
+  duoPage=Section("Gruppe && Tausch","Premades und Tauschanfragen",1);
   chatPage=Section("Chat","Nachrichten für dieses Profil",2);
   timing=Section("Timing","Verzögerungen für alle Profile",3);
   options=Section("Einstellungen","League-Ordner, Infobereich und Updates",4);
@@ -97,19 +97,23 @@ public partial class Window {
   LabelAt(spellCard,"Beschwörerzauber",19,11,410,34,Ink,13,true);
   spell1=SpellList(20,initial.Spell1,"D");spell2=SpellList(408,initial.Spell2,"F");
   Hint(Btn(spellCard,"⇄",326,61,68,ExchangeSpells),"Zauber tauschen");
-  var who=CardAt(duoPage,0,0,720,124);
-  LabelAt(who,"Dein Duo",22,16,320,31,Mint,12,true);
-  LabelAt(who,"Letztes Spiel",380,16,310,31,Lilac,12,true);
-  duoStatus=LabelAt(who,"Warte auf die League-Lobby …",22,55,331,42,Ink,11);
-  previousDuo=LabelAt(who,"Noch kein Duo in dieser Sitzung",380,55,321,42,Ink,11);
-  worker.Duo=(value,last)=>Ui(()=>{currentDuo=value;pastDuo=last;RenderStatus();});
-  var row=CardAt(duoPage,0,143,720,166);
+  for(int side=0;side<2;side++){
+   var box=CardAt(duoPage,side*370,0,350,236);
+   LabelAt(box,side==0?"Aktuelle Gruppe":"Letztes Spiel",17,10,261,36,side==0?Mint:Lilac,12,true);
+   var count=groupCounts[side]=LabelAt(box,"",285,10,48,36,side==0?Mint:Lilac,13,true);
+   count.Name="GroupCount"+side;count.TextAlign=ContentAlignment.MiddleCenter;
+   for(int i=0;i<4;i++){
+    var line=groupRows[side,i]=LabelAt(box,"",16,54+i*44,318,38,Ink,10);
+    line.Name="Member"+side+"_"+i;line.UseMnemonic=false;line.BackColor=Bg;
+    line.Padding=new Padding(9,0,5,0);
+   }
+  }
+  worker.Duo=(value,last)=>Ui(()=>{currentGroup=value;pastGroup=last;RenderGroups();});
+  var row=CardAt(duoPage,0,254,720,166);
   LabelAt(row,"Anfrage an First Pick",22,20,280,42,Ink,11,true);
   swap=List(row,322,22,374,new[]{"Aus","Pickreihenfolge","Rolle"},initial.Swap);
   LabelAt(row,"Eingehende Anfragen",22,95,282,42,Ink,11,true);
-  trust=List(row,322,96,374,new[]{"Manuell","Duo annehmen · Rest manuell","Duo annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
-  Hint(duoStatus,"Die Duo-Erkennung nutzt die Zweiergruppe aus deiner Lobby.");
-  Hint(trust,"Die Duo-Erkennung nutzt die Zweiergruppe aus deiner Lobby.");
+  trust=List(row,322,96,374,new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
   for(int i=0;i<2;i++){
    bool end=i==1;
    var box=CardAt(chatPage,0,190*i,720,170);
