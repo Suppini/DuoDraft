@@ -4,6 +4,16 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.6.2 · 22 December 2026
+
+[373 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
+
+- Replaced inline help with localised tooltips for navigation, draft, chat, duo detection, timing and log controls.
+- Translated game phases, role names in status messages and update controls. Reviewed wording in all seven languages.
+- Kept routine pause and start entries in Logs while leaving errors visible in the footer.
+- No changes to the draft engine, queue acceptance or swap decisions.
+- Checked all seven pages in all seven languages and launched the release executable with a saved German profile under Mono. Native Windows and live League testing remain outstanding.
+
 ## 1.6.1 · 22 December 2026
 
 - Fixed a startup crash in 1.6.0 caused by incompatible string method overloads. Rebuilt both Windows downloads against the Microsoft .NET Framework 4.8 reference assemblies.
@@ -12,7 +22,7 @@ The Windows app ships from the duolink branch. Earlier versions were called DuoL
 
 ## 1.6.0 · 22 December 2026
 
-[195 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Example](Draft.png)
+[195 local checks and release files](https://github.com/Suppini/DuoDraft/tree/1e2c64ee6ee48fcf304df0d87421f9104b53a24f)
 
 - Added an optional post-game lobby message with its own switch and text per profile. Existing champion select messages are retained. Results must match the game and a single chat room. Post-game delivery has only been tested with simulated data.
 - Dark Mode now uses near-black backgrounds and neutral grey panels. Other palettes and saved custom colours are unchanged.

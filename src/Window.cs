@@ -21,7 +21,7 @@ public partial class Window:Form {
  Button update;
  Label activeHint;
  Button draftTab;
- Label detail;
+
  TextBox[] champs=new TextBox[6];CheckBox[] flags=new CheckBox[5];
  ComboBox swap;TextBox folder;
  TrackBar[] times=new TrackBar[5];
@@ -48,7 +48,7 @@ public partial class Window:Form {
   string prefix=DateTime.Now.ToString("HH:mm:ss")+"    ";rawLog.Insert(0,prefix+text);if(rawLog.Count>300)rawLog.RemoveAt(300);
   string entry=prefix+MessageText(text);
   events.Items.Insert(0,entry);if(events.Items.Count>300)events.Items.RemoveAt(300);
-  recent.Text=entry;
+  RenderRecent();
  }
  void CopyLog(bool all){
   var rows=all?events.Items.Cast<string>():events.SelectedItems.Cast<string>();
@@ -62,7 +62,7 @@ public partial class Window:Form {
  void OpenWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
  void Pause(){
   worker.Live=false;mode.Text=T("PAUSIERT");mode.ForeColor=Readable(Lilac,Bg);start.Text=T("Start");start.BackColor=Lilac;
-  tray.Text=Brand+" · "+T("Pausiert");start.ForeColor=Contrast(Lilac);activeHint.Text=MessageText(saveInfo="Automatisch gespeichert");
+  tray.Text=Brand+" · "+T("Pausiert");start.ForeColor=Contrast(Lilac);ShowSave("Automatisch gespeichert");
  }
  void SafeApply(bool live){
   try{Apply(live);}catch(Exception ex){Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
@@ -92,9 +92,9 @@ public partial class Window:Form {
   worker.Config=c;
   if(live){
    worker.Live=true;mode.Text=T("AKTIV");mode.ForeColor=Readable(Mint,Bg);start.Text=T("Pause");start.BackColor=Mint;
-   tray.Text=Brand+" · "+T("Aktiv");start.ForeColor=Contrast(Mint);activeHint.Text=MessageText(saveInfo="Aktiv · Änderungen nach Pause und Start");
+   tray.Text=Brand+" · "+T("Aktiv");start.ForeColor=Contrast(Mint);ShowSave("Aktiv · Änderungen nach Pause und Start");
   }
-  Log(live?"Aktiv · Änderungen mit Pause und Start übernehmen":"Gespeichert");
+  Log(live?"Aktiv · Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken.":"Gespeichert");
  }
  readonly Dictionary<string,Bitmap> faces=new Dictionary<string,Bitmap>(StringComparer.OrdinalIgnoreCase);
  void SetPortrait(string name,byte[] bytes){
@@ -113,14 +113,15 @@ public partial class Window:Form {
   CreateLayout();ConfigurePages();
   bool[] values={initial.Hover,initial.Pick,initial.Ban,initial.Accept,initial.Tray};for(int i=0;i<5;i++)flags[i].Checked=values[i];
   LabelAt(logs,"Aktivität",0,0,180,35,Lilac,13,true);
-  Btn(logs,"Auswahl kopieren",339,0,194,()=>CopyLog(false));
+  Hint(Btn(logs,"Auswahl kopieren",315,0,218,()=>CopyLog(false)),"Strg + C kopiert die Auswahl. Vor dem Teilen auf Namen prüfen.");
   Btn(logs,"Alles kopieren",545,0,175,()=>CopyLog(true));
   events=Add(logs,new ListBox(),0,60,720,330);
   events.BackColor=Card;events.BorderStyle=BorderStyle.None;events.HorizontalScrollbar=true;
   events.SelectionMode=SelectionMode.MultiExtended;
   events.KeyDown+=(o,e)=>{if(e.Control&&e.KeyCode==Keys.C){CopyLog(false);e.SuppressKeyPress=true;}};
-  copyStatus=LabelAt(logs,"Strg + C kopiert die Auswahl. Vor dem Teilen auf Namen prüfen.",0,397,720,38,Muted,9);
-  tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Pause",(o,e)=>{Pause();Log("Über Tray pausiert");}),new MenuItem("Beenden",(o,e)=>Close())});
+  Hint(events,"Strg + C kopiert die Auswahl. Vor dem Teilen auf Namen prüfen.");
+  copyStatus=LabelAt(logs,"",0,397,720,38,Muted,9);
+  tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Pause",(o,e)=>{Pause();Log("Im Infobereich pausiert");}),new MenuItem("Beenden",(o,e)=>Close())});
   tray.DoubleClick+=(o,e)=>OpenWindow();tray.Visible=true;
   Resize+=(o,e)=>{if(WindowState==FormWindowState.Minimized&&flags[4].Checked)Hide();};
   popup.Face=Face;popup.Choose=name=>FinishSearch(name);Controls.Add(popup);
@@ -128,7 +129,7 @@ public partial class Window:Form {
   foreach(Control section in new Control[]{this,draft,logs,options})section.MouseDown+=(o,e)=>FinishSearch();
   foreach(var section in draft.Controls.OfType<Panel>())section.MouseDown+=(o,e)=>FinishSearch();
   worker.Portrait=(name,data)=>Ui(()=>SetPortrait(name,data));
-  FormClosed+=(o,e)=>{foreach(var img in faces.Values)img.Dispose();faces.Clear();};
+  FormClosed+=(o,e)=>{tips.Dispose();foreach(var img in faces.Values)img.Dispose();faces.Clear();};
   FormClosing+=(o,e)=>{FinishSearch();timer.Stop();worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
   worker.Status=s=>Ui(()=>{currentStatus=s;RenderStatus();});

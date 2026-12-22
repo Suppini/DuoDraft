@@ -271,9 +271,9 @@ class Tests:IClient{
    Check(Settings.Load(temp).Spell1==7&&Settings.Load(temp).Spell2==3,"reverse D and F");
    spells[0].SelectedItem="Exhaust";spells[1].SelectedItem="Flash";
    Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==4,"D exhaust F flash");
-   var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Settings"));
+   var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Einstellungen"));
    button.PerformClick();Application.DoEvents();
-   Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Check for updates")).Visible,"update preferences under settings");
+   Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen")).Visible,"update preferences under settings");
    controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
    Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==2,"chat page");
    controls.OfType<Button>().Single(b=>b.Text=="Duo && Tausch").PerformClick();
@@ -288,7 +288,7 @@ class Tests:IClient{
    Check(!controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"draft separated from swaps");
    var sticky=controls.OfType<Button>().Single(b=>b.Text=="Start");
    var profile=controls.OfType<ComboBox>().Single(b=>b.Name=="ProfileSelector");
-   foreach(string tab in new[]{"Duo && Tausch","Timing","Settings","Chat","Design","Logs","Draft"}){
+   foreach(string tab in new[]{"Duo && Tausch","Timing","Einstellungen","Chat","Design","Logs","Draft"}){
     controls.OfType<Button>().Single(x=>x.Text==tab).PerformClick();
     Check(profile.Visible&&sticky.Visible&&controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept")).Visible,"fixed controls on "+tab);
    }
@@ -329,9 +329,16 @@ class Tests:IClient{
    var second=controls.OfType<TextBox>().First(x=>x.MaxLength==35&&x.Text==""&&x.Visible);
    second.Focus();second.Text="yuumi";toggle.Focus();Application.DoEvents();
    Check(second.Text=="","typed duplicate rejected");
-   var install=controls.OfType<Button>().Single(x=>x.Text=="Update now");
+   var install=controls.OfType<Button>().Single(x=>x.Text=="Aktualisieren");
    f.Offer(new D{{"version",Updates.Current}});
    Check(!install.Visible,"no install button when current");
+   var binding=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+   var tip=(ToolTip)typeof(Window).GetField("tips",binding).GetValue(f);
+   var helpKeys=(Dictionary<Control,string>)typeof(Window).GetField("helpKeys",binding).GetValue(f);
+   var words=(Dictionary<string,string[]>)typeof(Window).GetField("words",binding).GetValue(f);
+   var phases=(Dictionary<string,string>)typeof(Window).GetField("phases",System.Reflection.BindingFlags.Static|System.Reflection.BindingFlags.NonPublic).GetValue(null);
+   Check(words.Values.All(row=>row.Length==7&&row.All(v=>!String.IsNullOrWhiteSpace(v))),"seven complete text columns");
+   Check(phases.Values.All(words.ContainsKey)&&helpKeys.Count>=20&&helpKeys.Values.All(words.ContainsKey),"phase and tooltip coverage");
    var languages=controls.OfType<ComboBox>().Single(x=>x.Name=="Language");
    Check(languages.Items.Count==7,"seven supported languages");
    var message=controls.OfType<TextBox>().Single(x=>x.Name=="DraftMessage");message.Text="Erste Wahl · тест 🐱";
@@ -342,17 +349,30 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    Check(helpKeys.All(h=>tip.GetToolTip(h.Key)==words[h.Value][languageIndex]&&h.Key.AccessibleDescription==tip.GetToolTip(h.Key)),"tooltip language "+cfg.Language);
+    var connection=controls.Single(x=>x.Name=="Connection");
+    foreach(var phase in phases){
+     worker.Status("Verbunden  /  "+phase.Key);Application.DoEvents();
+     Check(connection.Text==words["Verbunden"][languageIndex]+" · "+words[phase.Value][languageIndex],"phase "+cfg.Language+" "+phase.Key);
+    }
+    worker.Status("Pick/Ban pausiert · Rolle: utility");Application.DoEvents();
+    Check(connection.Text.EndsWith(words["Support"][languageIndex]),"support role "+cfg.Language);
+    worker.Status("Practice Tool  /  BAN_PICK");Application.DoEvents();
+    Check(connection.Text==words["Übungsmodus"][languageIndex]+" · "+words["Championauswahl"][languageIndex],"practice phase "+cfg.Language);
+    worker.Status("Verbunden  /  FutureUnknown");Application.DoEvents();
+    Check(connection.Text==words["Verbunden"][languageIndex],"unknown phase fallback "+cfg.Language);
+    Check(!controls.OfType<Label>().Any(l=>helpKeys.Values.Any(k=>l.Text==words[k][languageIndex])),"help text removed "+cfg.Language);
     Check(controls.OfType<Button>().Any(b=>b.Text==new[]{"Versionsverlauf","Changelog","Sürüm geçmişi","Historique","Historial","История версий","Historia zmian"}[languageIndex])&&controls.OfType<Label>().Any(l=>l.Text.Contains(Updates.Current)&&l.Text!="Version "+Updates.Current),"localized release panel "+cfg.Language);
     Check(cfg.Language==Window.codes[languageIndex]&&cfg.Message==message.Text&&message.Text=="Erste Wahl · тест 🐱"&&cfg.Policy==oldPolicy&&worker.Live,"live language "+cfg.Language);
-    Check(controls.OfType<Button>().Any(x=>x.Text==new[]{"Settings","Settings","Ayarlar","Paramètres","Ajustes","Настройки","Ustawienia"}[languageIndex]),"menu "+cfg.Language);
+    Check(controls.OfType<Button>().Any(x=>x.Text==new[]{"Einstellungen","Settings","Ayarlar","Paramètres","Ajustes","Настройки","Ustawienia"}[languageIndex]),"menu "+cfg.Language);
    }
    Check(ac is AcceptToggle&&ac.Width>=220,"large auto-accept switch");
-   var cb=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Check for updates"));
+   var cb=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen"));
    Check(cb.Checked&&!cb.Visible,"periodic update option");
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.6.2"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.6.3"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -368,7 +388,7 @@ class Tests:IClient{
    second.Text="";toggle.Focus();Application.DoEvents();
    Check(second.Text=="","clear backup");
    ac.Checked=false;Check(worker.Config.Accept,"pending edits isolated");
-   toggle.PerformClick();Check(!worker.Live&&toggle.Text=="Start","pause returns to Start");
+   toggle.PerformClick();Check(controls.Single(x=>x.Name=="Recent").Text==""&&logbox.Items[0].ToString().Contains("Pausiert"),"pause in logs only");Check(!worker.Live&&toggle.Text=="Start","pause returns to Start");
    toggle.PerformClick();Check(worker.Live&&!worker.Config.Accept,"restart uses pending changes");
    toggle.PerformClick();
    Check(f.SetName("Only",true)&&!f.SetName("only",true),"create and prevent duplicate names");

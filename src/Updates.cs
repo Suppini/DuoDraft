@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.6.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.6.2.0")]
 public static class Updates {
- public const string Current="1.6.1";
+ public const string Current="1.6.2";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -92,11 +92,11 @@ public partial class Window {
  void BuildUpdates(){
   var bar=CardAt(options,0,239,720,108);
   LabelAt(bar,"Updates",22,7,160,36,Ink,13,true);
-  autoCheck=Add(bar,new CheckBox(),22,52,481,42,"  Check for updates");
+  autoCheck=Add(bar,new CheckBox(),22,52,481,42,"  Automatisch nach Updates suchen");
   autoCheck.Checked=!File.Exists(preference);
   updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",190,7,312,35,Muted,10);
   update=Btn(bar,"Jetzt prüfen",516,33,186,()=>CheckUpdate(false));
-  installButton=Btn(this,"Update now",800,height-55,170,InstallOffered);
+  installButton=Btn(this,"Aktualisieren",800,height-55,170,InstallOffered);
   installButton.Visible=false;
   timer.Tick+=(o,e)=>CheckUpdate(true);
   autoCheck.CheckedChanged+=(o,e)=>{
@@ -150,7 +150,7 @@ public partial class Window {
      if(data==null||!Updates.Valid(data,m.S("sha256"))){Log("Download oder Prüfsumme fehlerhaft · erneut prüfen.");return;}
      FinishSearch();Persist(Snapshot());Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
     }catch{Log("Update fehlgeschlagen · Schreibrechte und Verbindung prüfen.");}
-    finally{if(!IsDisposed){installing=false;start.Enabled=true;installButton.Text=T("Update now");}}
+    finally{if(!IsDisposed){installing=false;start.Enabled=true;installButton.Text=T("Aktualisieren");}}
    });
   }){IsBackground=true}.Start();
  }

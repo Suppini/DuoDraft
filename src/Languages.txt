@@ -1,7 +1,7 @@
 Sprache|Language|Dil|Langue|Idioma|Язык|Język
 Weiter|Continue|Devam|Continuer|Continuar|Продолжить|Dalej
 PROFIL|PROFILE|PROFİL|PROFIL|PERFIL|ПРОФИЛЬ|PROFIL
-+ Neu|+ New|+ Yeni|+ Créer|+ Crear|+ Ещё|+ Nowy
++ Neu|+ New|+ Yeni|+ Créer|+ Crear|+ Создать|+ Nowy
 Name|Rename|Adı değiştir|Renommer|Renombrar|Имя|Zmień
 Profil erstellen|Create profile|Profil oluştur|Créer un profil|Crear perfil|Создать профиль|Utwórz profil
 Profil umbenennen|Rename profile|Profil adını değiştir|Renommer le profil|Renombrar perfil|Переименовать профиль|Zmień nazwę profilu
@@ -35,14 +35,14 @@ Auto-Accept|Auto-Accept|Oto kabul|Auto-accept|Autoaceptar|Автоприём|Aut
 Beenden|Exit|Çıkış|Quitter|Salir|Выход|Zakończ
 Picks|Picks|Seçimler|Choix|Selecciones|Пики|Wybory
 Bans|Bans|Yasaklamalar|Bans|Bloqueos|Баны|Blokady
-Erste Wahl|First pick|İlk seçim|1er choix|Primera|Основа|Główny
+Erste Wahl|First choice|İlk tercih|1er choix|Prioridad|Приоритет|Priorytet
 Ersatz 1|Backup 1|Yedek 1|Secours 1|Reserva 1|Запас 1|Rezerwa 1
 Ersatz 2|Backup 2|Yedek 2|Secours 2|Reserva 2|Запас 2|Rezerwa 2
 Suchen …|Search …|Ara …|Chercher …|Buscar …|Поиск …|Szukaj …
 Keine Treffer|No matches|Sonuç yok|Aucun résultat|Sin resultados|Нет результатов|Brak wyników
-Hover|Hover|Ön seçim|Présélection|Preselección|Наведение|Wskaż
+Hover|Hover|Ön seçim|Présélection|Preselección|Предвыбор|Wskaż
 Lock-in|Lock in|Kilitle|Valider|Confirmar|Закрепить|Zatwierdź
-Ban automatisch bestätigen|Confirm ban automatically|Yasaklamayı otomatik onayla|Confirmer le ban automatiquement|Confirmar bloqueo automáticamente|Подтверждать бан автоматически|Automatycznie zatwierdź blokadę
+Ban automatisch bestätigen|Confirm ban automatically|Yasaklamayı otomatik onayla|Confirmer le ban automatiquement|Confirmar el bloqueo al instante|Подтверждать бан сразу|Zatwierdzaj blokadę automatycznie
 Beschwörerzauber|Summoner spells|Sihirdar büyüleri|Sorts d’invocateur|Hechizos de invocador|Заклинания призывателя|Czary przywoływacza
 Unverändert|Keep current|Değiştirme|Conserver|Sin cambios|Без изменений|Bez zmian
 Dein Duo|Your duo|Duo arkadaşın|Ton duo|Tu dúo|Твой напарник|Twój duet
@@ -51,37 +51,37 @@ Warte auf die League-Lobby …|Waiting for lobby …|Lobi bekleniyor …|En atte
 Noch kein Duo in dieser Sitzung|No duo yet this session|Bu oturumda henüz duo yok|Aucun duo pour cette session|Sin dúo en esta sesión|В этом сеансе дуо ещё не было|Brak duetu w tej sesji
 Kein eindeutiges Duo|No confirmed duo|Duo belirlenemedi|Aucun duo confirmé|Sin dúo confirmado|Дуо не определено|Nie wykryto duetu
 Zweiergruppe erkannt|Duo detected|Duo algılandı|Duo détecté|Dúo detectado|Дуо найдено|Wykryto duet
-Anfrage an First Pick|Request first pick|İlk seçene teklif gönder|Demander le premier choix|Solicitar primer turno|Запрос первому игроку|Prośba do pierwszego gracza
+Anfrage an First Pick|Ask the first player|İlk oyuncuya istek|Demande au premier joueur|Solicitud al primer jugador|Запрос первому игроку|Prośba do pierwszego gracza
 Aus|Off|Kapalı|Désactivé|Desactivado|Выкл.|Wył.
 Pickreihenfolge|Pick order|Seçim sırası|Ordre de sélection|Orden de selección|Порядок выбора|Kolejność wyboru
 Rolle|Role|Rol|Rôle|Rol|Роль|Rola
 Eingehende Anfragen|Incoming requests|Gelen istekler|Demandes reçues|Solicitudes recibidas|Входящие запросы|Prośby przychodzące
 Manuell|Manual|Elle|Manuel|Manual|Вручную|Ręcznie
-Duo annehmen · Rest manuell|Accept duo · others manual|Duo kabul · diğerleri elle|Accepter le duo · reste manuel|Aceptar dúo · resto manual|Принять дуо · остальные вручную|Przyjmij duet · reszta ręcznie
-Duo annehmen · Rest ablehnen|Accept duo · decline others|Duo kabul · diğerlerini reddet|Accepter le duo · refuser le reste|Aceptar dúo · rechazar el resto|Принять дуо · отклонить остальных|Przyjmij duet · odrzuć pozostałe
+Duo annehmen · Rest manuell|Accept duo · others manual|Duoyu kabul et · diğerleri elle|Accepter le duo · reste manuel|Aceptar dúo · resto manual|Дуо автоматически · другие вручную|Przyjmij duet · reszta ręcznie
+Duo annehmen · Rest ablehnen|Accept duo · decline others|Duoyu kabul et · diğerlerini reddet|Accepter le duo · refuser le reste|Aceptar dúo · rechazar el resto|Принять дуо · остальным отказать|Przyjmij duet · odrzuć pozostałe
 Alle ablehnen|Decline all|Tümünü reddet|Tout refuser|Rechazar todo|Отклонить все|Odrzuć wszystkie
 Die Duo-Erkennung nutzt die Zweiergruppe aus deiner Lobby.|Your duo is identified from your two-person lobby.|Duo arkadaşın iki kişilik lobiden belirlenir.|Ton duo est identifié dans ton salon à deux.|Tu dúo se identifica en la sala de dos jugadores.|Напарник определяется в лобби из двух игроков.|Duet wykrywamy w dwuosobowym lobby.
 Zu Beginn der Championauswahl|At the start of champion select|Şampiyon seçimi başladığında|Au début de la sélection|Al empezar la selección|В начале выбора чемпионов|Na początku wyboru bohaterów
-Einmal pro Championauswahl an dein Team senden|Send once to your team during champion select|Şampiyon seçiminde takıma bir kez gönder|Envoyer une fois à l’équipe pendant la sélection|Enviar al equipo una vez durante la selección|Отправить команде один раз при выборе чемпионов|Wyślij drużynie raz podczas wyboru bohatera
+Sendet die Nachricht einmal pro Championauswahl an dein Team.|Send once to your team during champion select|Şampiyon seçiminde takıma bir kez gönder|Envoyer une fois à l’équipe pendant la sélection|Enviar al equipo una vez durante la selección|Отправить команде один раз при выборе чемпионов|Wyślij drużynie raz podczas wyboru bohatera
 Zeichen|characters|karakter|caractères|caracteres|знаков|znaków
-Tauschanfrage|Swap request|Takas isteği|Échange|Intercambio|Запрос обмена|Prośba o zamianę
+Tauschanfrage|Swap request|Takas isteği|Échange|Intercambio|Запрос на обмен|Prośba o zamianę
 Match annehmen|Accept match|Maçı kabul et|Accepter|Aceptar partida|Принятие игры|Przyjęcie gry
 Sofort|Instant|Anında|Immédiat|Inmediato|Сразу|Od razu
 League-Ordner|League folder|League klasörü|Dossier de League|Carpeta de League|Папка League|Folder League
 Auswählen|Browse|Göz at|Parcourir|Examinar|Обзор|Przeglądaj
 Beim Minimieren im Infobereich weiterlaufen|Keep running in the system tray when minimised|Simge durumuna küçültünce arka planda çalış|Réduire dans la zone de notification|Seguir en la bandeja del sistema al minimizar|При сворачивании оставлять в системном трее|Po zminimalizowaniu działaj w zasobniku
 Updates|Updates|Güncellemeler|Mises à jour|Actualizaciones|Обновления|Aktualizacje
-Check for updates|Check for updates|Güncellemeleri denetle|Vérifier les mises à jour|Buscar actualizaciones|Проверять обновления|Sprawdzaj aktualizacje
+Automatisch nach Updates suchen|Check for updates automatically|Güncellemeleri otomatik denetle|Rechercher automatiquement les mises à jour|Buscar actualizaciones automáticamente|Автоматически проверять обновления|Automatycznie sprawdzaj aktualizacje
 Jetzt prüfen|Check now|Şimdi denetle|Vérifier|Comprobar|Проверить|Sprawdź teraz
-Update now|Update now|Şimdi güncelle|Mettre à jour|Actualizar|Обновить|Aktualizuj
+Aktualisieren|Update now|Şimdi güncelle|Mettre à jour|Actualizar|Обновить|Aktualizuj
 alle 5 Min.|every 5 min|5 dakikada bir|toutes les 5 min|cada 5 min|каждые 5 мин|co 5 min
 manuelle Prüfung|manual checks|elle denetle|vérification manuelle|comprobación manual|вручную|ręcznie
 aktuell um|up to date at|güncel|à jour à|al día a las|актуально на|aktualne o
-Prüfe …|Checking …|Kontrol …|Vérification …|Buscando …|Проверка …|Sprawdzam …
+Prüfe …|Checking …|Denetleniyor …|Vérification …|Buscando …|Проверка …|Sprawdzam …
 Lädt …|Loading …|Yükleniyor …|Chargement …|Cargando …|Загрузка …|Pobieranie …
 Farbschema|Colour scheme|Renk düzeni|Thème|Tema|Цветовая схема|Motyw
 Klassisch|Classic|Klasik|Classique|Clásico|Классика|Klasyczny
-Eigene Farben|Custom colours|Özel renkler|Couleurs perso|Colores propios|Свои цвета|Własne kolory
+Eigene Farben|Custom colours|Özel renkler|Couleurs personnalisées|Colores propios|Свои цвета|Własne kolory
 Farbe bearbeiten|Edit colour|Rengi düzenle|Modifier la couleur|Editar color|Изменить цвет|Edytuj kolor
 Hintergrund|Background|Arka plan|Arrière-plan|Fondo|Фон|Tło
 Flächen|Panels|Paneller|Panneaux|Paneles|Панели|Panele
@@ -110,7 +110,7 @@ Zugriff auf League-Ordner verweigert|League folder access denied|League klasör�
 Automatisch gespeichert|Saved automatically|Otomatik kaydedildi|Enregistré automatiquement|Guardado automáticamente|Сохранено автоматически|Zapisano automatycznie
 Gespeichert|Saved|Kaydedildi|Enregistré|Guardado|Сохранено|Zapisano
 Gespeichert · aktiv nach Pause und Start|Saved · pause and start to apply|Kaydedildi · duraklat ve başlat|Enregistré · mets en pause puis démarre|Guardado · pausa e inicia para aplicar|Сохранено · нажми паузу и запусти|Zapisano · wstrzymaj i uruchom
-Aktiv · Änderungen nach Pause und Start|Active · pause and start to apply edits|Etkin · değişiklik için duraklat ve başlat|Actif · pause puis démarrage pour appliquer|Activo · pausa e inicia para aplicar|Активно · для изменений перезапусти|Aktywne · wstrzymaj i uruchom po zmianach
+Aktiv · Änderungen nach Pause und Start|Active · pause and start again to apply changes|Etkin · değişiklikleri uygulamak için duraklatıp yeniden başlat|Actif · clique sur Pause puis sur Démarrer pour appliquer les modifications|Activo · pausa y vuelve a iniciar para aplicar los cambios|Активно · для применения изменений нажми «Пауза», затем «Запустить»|Aktywne · wstrzymaj i uruchom ponownie, aby zastosować zmiany
 keine automatischen Aktionen|no automatic actions|otomatik işlem yok|aucune action automatique|sin acciones automáticas|автоматизация отключена|bez automatycznych działań
 Profil|Profile|Profil|Profil|Perfil|Профиль|Profil
 pausiert|paused|duraklatıldı|en pause|en pausa|пауза|wstrzymano
@@ -126,8 +126,8 @@ Schon ausgewählt|Already selected|Zaten seçili|Déjà choisi|Ya seleccionado|�
 Bitte einen Vorschlag auswählen oder mit Enter bestätigen.|Choose a suggestion or press Enter.|Öneri seç veya Enter tuşuna bas.|Choisis une suggestion ou appuie sur Entrée.|Elige una sugerencia o pulsa Intro.|Выбери вариант или нажми Enter.|Wybierz podpowiedź lub naciśnij Enter.
 Speichern fehlgeschlagen|Save failed|Kaydedilemedi|Échec de l’enregistrement|Error al guardar|Ошибка сохранения|Błąd zapisu
 Ordner prüfen|check folder|klasörü kontrol et|vérifier le dossier|revisar carpeta|проверь папку|sprawdź folder
-Über Tray pausiert|Paused from tray|Tepsiden duraklatıldı|Pause depuis la zone de notification|Pausa desde la bandeja|Пауза из трея|Wstrzymano z zasobnika
-Änderungen mit Pause und Start übernehmen|pause and start to apply changes|uygulamak için duraklat ve başlat|pause puis démarrage pour appliquer|pausa e inicia para aplicar|для изменений нажми паузу и запусти|wstrzymaj i uruchom po zmianach
+Im Infobereich pausiert|Paused from tray|Tepsiden duraklatıldı|Pause depuis la zone de notification|Pausa desde la bandeja|Пауза из трея|Wstrzymano z zasobnika
+Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken.|Pause and start again to apply changes.|Değişiklikleri uygulamak için duraklatıp yeniden başlat.|Clique sur « Pause », puis sur « Démarrer » pour appliquer les modifications.|Pausa y vuelve a iniciar para aplicar los cambios.|Чтобы применить изменения, нажми «Пауза», затем «Запустить».|Wstrzymaj i uruchom ponownie, aby zastosować zmiany.
 Gesendet|Sent|Gönderildi|Envoyé|Enviado|Отправлено|Wysłano
 Bestätigt|Confirmed|Onaylandı|Confirmé|Confirmado|Подтверждено|Potwierdzono
 Unbestätigt|Unconfirmed|Onaylanmadı|Non confirmé|Sin confirmar|Не подтверждено|Niepotwierdzone
@@ -175,9 +175,9 @@ nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без п�
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
 Neu in {0}|New in {0}|{0} yenilikleri|Nouveautés {0}|Novedades {0}|Новое в {0}|Nowości {0}
-Startfehler nach dem Update behoben.|Fixed a startup crash after updating.|Güncelleme sonrası açılış hatası giderildi.|Correction du démarrage après mise à jour.|Corregido un fallo al iniciar tras actualizar.|Исправлен сбой запуска после обновления.|Naprawiono błąd uruchamiania po aktualizacji.
+Übersetzte Spielphasen und neue Tooltips.|Localised match status and new tooltips.|Oyun aşamaları çevrildi ve ipuçları eklendi.|Phases de jeu traduites et nouvelles infobulles.|Fases de partida traducidas y nuevas ayudas.|Переведены этапы игры и добавлены подсказки.|Przetłumaczono etapy gry i dodano podpowiedzi.
 Versionsverlauf|Changelog|Sürüm geçmişi|Historique|Historial|История версий|Historia zmian
-Ohne Haken nur vorauswählen|Untick to hover only|İşaretsizse sadece ön seçim|Décoché : présélection seule|Sin marcar solo preselecciona|Без галочки только выбор|Bez zaznaczenia tylko wskazanie
+Ohne Haken wird der Ban nur vorausgewählt. Du bestätigst ihn selbst.|Leave unticked to preselect the ban without confirming it.|İşaretlemezsen yasaklama yalnızca ön seçimde kalır.|Décoche pour présélectionner le ban sans le confirmer.|Desmarca para preseleccionar el bloqueo sin confirmarlo.|Сними флажок, чтобы выбрать чемпиона для бана без подтверждения.|Odznacz, aby wskazać bohatera bez zatwierdzania blokady.
 Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne
 Ban-Phase|Ban phase|Yasaklama aşaması|Phase de ban|Fase de bloqueo|Стадия банов|Faza blokowania
 Keine aktive Ban-Aktion erkannt|No active ban detected|Aktif yasaklama bulunamadı|Aucun ban actif détecté|No se detectó bloqueo activo|Активный бан не найден|Brak aktywnej blokady
@@ -186,3 +186,36 @@ Einmal in der Ergebnislobby. Auch Gegner können mitlesen.|Once in the post-game
 Draft-Chat|Draft chat|Seçim sohbeti|Chat de sélection|Chat de selección|Чат выбора|Czat wyboru
 Spielende-Chat|Post-game chat|Maç sonu sohbeti|Chat de fin de partie|Chat de fin de partida|Чат после игры|Czat po grze
 Kein eindeutiger Ergebnis-Chat|No matching post-game chat|Maç sonu sohbeti bulunamadı|Salon de fin introuvable|No se encontró el chat final|Чат после игры не найден|Nie znaleziono czatu po grze
+Im Spiel|In game|Oyunda|En partie|En partida|В игре|W grze
+Spiel startet|Starting game|Oyun başlıyor|Lancement de la partie|Iniciando partida|Запуск игры|Rozpoczynanie gry
+Lobby|Lobby|Lobi|Salon|Sala|Лобби|Poczekalnia
+Spielsuche|Finding a match|Maç aranıyor|Recherche de partie|Buscando partida|Поиск игры|Wyszukiwanie gry
+Spiel gefunden|Match found|Maç bulundu|Partie trouvée|Partida encontrada|Игра найдена|Znaleziono grę
+Spiel beendet|Game over|Oyun bitti|Partie terminée|Partida finalizada|Игра окончена|Koniec gry
+Warte auf Statistiken|Waiting for stats|İstatistikler bekleniyor|Statistiques en attente|Esperando estadísticas|Ожидание статистики|Oczekiwanie na statystyki
+Spiel endet|Game ending|Oyun bitiyor|Fin de partie|Fin de partida|Игра завершается|Kończenie gry
+Neu verbinden|Reconnect|Yeniden bağlan|Reconnexion|Reconectar|Переподключение|Połącz ponownie
+Bereit|Ready|Hazır|Prêt|Listo|Готово|Gotowe
+Start fehlgeschlagen|Launch failed|Başlatılamadı|Échec du lancement|Error al iniciar|Ошибка запуска|Błąd uruchamiania
+Spiel abgebrochen|Game interrupted|Oyun kesildi|Partie interrompue|Partida interrumpida|Игра прервана|Gra przerwana
+Turnier|Tournament|Turnuva|Tournoi|Torneo|Турнир|Turniej
+Planung|Planning|Planlama|Préparation|Planificación|Планирование|Planowanie
+Vorbereitung|Finalising|Son hazırlıklar|Derniers préparatifs|Últimos preparativos|Подготовка|Przygotowanie
+Übungsmodus|Practice tool|Antrenman modu|Outil d’entraînement|Herramienta de práctica|Тренировка|Tryb treningowy
+Änderungen ausstehend|Changes pending|Bekleyen değişiklikler|Modifications en attente|Cambios pendientes|Есть изменения|Oczekujące zmiany
+Nimmt ein gefundenes Spiel automatisch an.|Automatically accept a match when one is found.|Bulunan maçları otomatik kabul eder.|Accepte automatiquement les parties trouvées.|Acepta automáticamente las partidas encontradas.|Автоматически принимает найденную игру.|Automatycznie akceptuje znalezioną grę.
+Zeigt deinem Team deine Championwahl.|Show your team which champion you intend to play.|Oynamak istediğin şampiyonu takımına gösterir.|Indique à ton équipe le champion que tu souhaites jouer.|Muestra a tu equipo qué campeón quieres jugar.|Показывает команде, за кого ты хочешь играть.|Pokazuje drużynie, kim chcesz zagrać.
+Bestätigt deine Wahl, sobald du an der Reihe bist.|Lock in your champion when it is your turn.|Sıra sana geldiğinde şampiyonunu kilitler.|Valide ton champion quand vient ton tour.|Confirma tu campeón cuando sea tu turno.|Подтверждает выбор, когда наступает твоя очередь.|Zatwierdza wybór, gdy nadejdzie twoja kolej.
+Zauber tauschen|Swap spells|Büyüleri değiştir|Inverser les sorts|Intercambiar hechizos|Поменять заклинания местами|Zamień czary miejscami
+Ban|Ban|Yasaklama|Ban|Bloqueo|Бан|Blokada
+Pick|Pick|Seçim|Choix|Selección|Выбор|Wybór
+Ban-Hover|Ban preview|Yasaklama ön seçimi|Présélection du ban|Preselección del bloqueo|Предвыбор бана|Wskazanie blokady
+Auto-Ban|Auto-ban|Otomatik yasaklama|Ban automatique|Bloqueo automático|Автобан|Automatyczna blokada
+Erster Pick|First pick|İlk seçim|Premier choix|Primer turno|Первый выбор|Pierwszy wybór
+Champion|Champion|Şampiyon|Champion|Campeón|Чемпион|Bohater
+offline|offline|çevrimdışı|hors ligne|sin conexión|нет связи|offline
+Support|Support|Destek|Support|Apoyo|Поддержка|Wsparcie
+Mitte|Mid|Orta koridor|Milieu|Central|Центр|Środek
+Dschungel|Jungle|Orman|Jungle|Jungla|Лес|Dżungla
+Bot|Bot|Alt koridor|Bas|Inferior|Низ|Dół
+Top|Top|Üst koridor|Haut|Superior|Верх|Góra

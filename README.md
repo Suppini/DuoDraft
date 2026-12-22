@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.6.1
+# Suppinis Auto Accept Tool 1.6.2
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -61,7 +61,7 @@ For post-game delivery the running app must observe champion select and the game
 
 Language, colours, delays, League folder, tray and update preferences apply across profiles. Choose an element and use a six-digit hex value, RGB sliders or number fields (0–255). Editing a preset overwrites the custom palette. Text colours adjust for contrast.
 
-Click the latest message to open Logs. Select rows and press Ctrl+C or use Copy all. Copied messages include the app version. Review names before sharing. Logs are never sent automatically.
+Hover over a navigation item or setting to read its tooltip in your current language. The footer shows the game phase. Routine pause and start entries stay in Logs. Click a visible activity message to open Logs. Select rows and press Ctrl+C or use Copy all. Copied messages include the app version. Review names before sharing. Logs are never sent automatically.
 
 ### Updates
 

@@ -47,7 +47,7 @@ public partial class Window {
   if(loading||events==null)return true;
   try{
    var c=Snapshot();Persist(c);
-   if(!worker.Live){if(worker.Config==null||worker.Config.Folder!=c.Folder)worker.Config=c;activeHint.Text=MessageText(saveInfo="Automatisch gespeichert");}
+   if(!worker.Live){if(worker.Config==null||worker.Config.Folder!=c.Folder)worker.Config=c;ShowSave("Automatisch gespeichert");}
    else {
     var running=worker.Config;
     var bans=champs.Skip(3).Select(b=>values[b]).ToArray();
@@ -55,11 +55,11 @@ public partial class Window {
      var next=running.CopyForProfile();next.Bans=bans;next.Ban=c.Ban;
      worker.Config=next;
      Log(Worker.BanInfo(next));
-     activeHint.Text=MessageText(saveInfo="Ban-Einstellung aktiv");
-    }else activeHint.Text=MessageText(saveInfo="Gespeichert · aktiv nach Pause und Start");
+     ShowSave("Ban-Einstellung aktiv");
+    }else ShowSave("Gespeichert · aktiv nach Pause und Start");
    }
    return true;
-  }catch(Exception ex){activeHint.Text=MessageText(saveInfo="Speichern fehlgeschlagen · Ordner prüfen");Log("Speichern · "+ex.GetType().Name);return false;}
+  }catch(Exception ex){ShowSave("Speichern fehlgeschlagen · Ordner prüfen");Log("Speichern · "+ex.GetType().Name);return false;}
  }
  void BuildProfiles(){
   LabelAt(rail,"PROFIL",20,compact?80:95,180,25,Muted,9,true);
@@ -68,7 +68,7 @@ public partial class Window {
   customProfiles.DropDownWidth=265;
   addProfile=Btn(rail,"+ Neu",18,compact?150:168,70,()=>NameDialog(true));
   rename=Btn(rail,"Name",96,compact?150:168,107,()=>NameDialog(false));
-  rename.AccessibleName="Profil umbenennen";
+  Hint(rename,"Profil umbenennen");Hint(addProfile,"Profil erstellen");
   UpdateProfiles();
   customProfiles.SelectedIndexChanged+=(o,e)=>{if(!loading&&customProfiles.SelectedIndex>=0)Switch(customProfiles.SelectedIndex);};
   foreach(var x in new[]{swap,trust})x.SelectedIndexChanged+=(o,e)=>AutoSave();

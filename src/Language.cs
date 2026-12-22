@@ -54,21 +54,44 @@ public partial class Window {
   if(words.TryGetValue(s.Trim(),out row))return s.Substring(0,s.Length-s.TrimStart(new char[0]).Length)+row[lang];
   return s;
  }
+ string RoleName(string value){
+  switch(value){
+   case "utility":return T("Support");
+   case "middle":return T("Mitte");
+   case "top":return T("Top");
+   case "bottom":return T("Bot");
+   case "jungle":return T("Dschungel");
+   default:return T(value);
+  }
+ }
  string MessageText(string s){
-  if(lang==0||words.ContainsKey(s))return T(s);
+  if(words.ContainsKey(s))return T(s);
+  if(s.StartsWith("Verbunden  /  ")||s.StartsWith("Practice Tool  /  ")){
+   var pair=s.Split(new[]{"  /  "},StringSplitOptions.None);
+   string value;
+   return T(pair[0]=="Practice Tool"?"Übungsmodus":pair[0])+(phases.TryGetValue(pair[1],out value)?" · "+T(value):"");
+  }
+  if(s.StartsWith("Profil · ")&&s.EndsWith(" · pausiert"))
+   return T("Profil")+s.Substring(6,s.Length-6-"pausiert".Length)+T("pausiert");
   var parts=s.Split(new[]{" · "},StringSplitOptions.None);
   for(int i=0;i<parts.Length;i++){
    string a=parts[i];
    if(i==1&&(parts[0]==T("Profil")||parts[0]=="Duo"))continue;
-   if(a.EndsWith(" nicht bestätigt"))parts[i]=T(a.Substring(0,a.Length-" nicht bestätigt".Length))+" "+T("nicht bestätigt");
-   else if(a.StartsWith("Rolle: "))parts[i]=T("Rolle")+": "+T(a.Substring(7));
+   string stage;
+   if(i==1&&(s.StartsWith("Ban-Phase · ")||s.StartsWith("Keine aktive Ban-Aktion erkannt · "))&&phases.TryGetValue(a,out stage))parts[i]=T(stage);
+   else if(a.EndsWith(" nicht bestätigt"))parts[i]=MessageText(a.Substring(0,a.Length-" nicht bestätigt".Length))+" "+T("nicht bestätigt");
+   else if(a.StartsWith("Rolle: "))parts[i]=T("Rolle")+": "+RoleName(a.Substring(7));
+   else if(a=="Summoner Spells")parts[i]=T("Beschwörerzauber");
+   else if(a=="Practice Tool")parts[i]=T("Übungsmodus");
+   else if(a=="First Pick")parts[i]=T("Erster Pick");
+   else if(a.EndsWith(".")&&words.ContainsKey(a.TrimEnd(new char[]{'.'})))parts[i]=T(a.TrimEnd(new char[]{'.'}))+".";
    else parts[i]=T(a);
   }
   return String.Join(" · ",parts);
  }
  void BindLanguage(Control parent){
   foreach(Control c in parent.Controls){
-   if((c is Label||c is Button||c is CheckBox)&&words.ContainsKey(c.Text.Trim())&&c!=status&&c!=heading&&c!=detail&&c!=mode&&c!=start&&c!=activeHint&&c!=previousDuo&&c!=duoStatus&&c!=update&&c!=installButton)
+   if((c is Label||c is Button||c is CheckBox)&&words.ContainsKey(c.Text.Trim())&&c!=status&&c!=heading&&c!=mode&&c!=start&&c!=activeHint&&c!=previousDuo&&c!=duoStatus&&c!=update&&c!=installButton)
     keys[c]=c.Text;
    var box=c as ComboBox;
    if(box!=null&&box!=customProfiles&&box!=language&&box!=spell1&&box!=spell2)lists[box]=box.Items.Cast<string>().ToArray();
@@ -83,16 +106,40 @@ public partial class Window {
   var news=CardAt(options,0,359,720,88);
   var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Startfehler nach dem Update behoben.",20,32,454,48,Ink,9);
+  LabelAt(news,"Übersetzte Spielphasen und neue Tooltips.",20,32,454,48,Ink,9);
   Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
+ readonly ToolTip tips=new ToolTip{InitialDelay=350,ReshowDelay=100,AutoPopDelay=12000,ShowAlways=true};
+ readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
+ void Hint(Control target,string key){helpKeys[target]=key;}
+ void ShowSave(string value){
+  saveInfo=value;
+  activeHint.Text=value.StartsWith("Aktiv ·")?T("Aktiv"):value.StartsWith("Gespeichert ·")?T("Änderungen ausstehend"):MessageText(value);
+  tips.SetToolTip(activeHint,MessageText(value));
+ }
+ void RenderRecent(){
+  if(rawLog.Count==0)return;
+  var msg=rawLog[0].Substring(12);
+  bool routine=msg.StartsWith("Pausiert")||msg.StartsWith("Aktiv ·")||msg=="Im Infobereich pausiert";
+  recent.Text=routine?"":events.Items[0].ToString();
+  tips.SetToolTip(recent,recent.Text);
+  tips.SetToolTip(mode,worker.Live?T("Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken."):T("keine automatischen Aktionen"));
+ }
+ static readonly Dictionary<string,string> phases=new Dictionary<string,string>{
+  {"InProgress","Im Spiel"},{"GameStart","Spiel startet"},{"Lobby","Lobby"},{"Matchmaking","Spielsuche"},
+  {"ReadyCheck","Spiel gefunden"},{"ChampSelect","Championauswahl"},{"EndOfGame","Spiel beendet"},
+  {"WaitingForStats","Warte auf Statistiken"},{"PreEndOfGame","Spiel endet"},{"Reconnect","Neu verbinden"},
+  {"None","Bereit"},{"FailedToLaunch","Start fehlgeschlagen"},{"TerminatedInError","Spiel abgebrochen"},
+  {"CheckedIntoTournament","Turnier"},{"PLANNING","Planung"},{"BAN_PICK","Championauswahl"},
+  {"PICK","Picks"},{"BAN","Bans"},{"FINALIZATION","Vorbereitung"},{"GAME_STARTING","Spiel startet"}
+ };
  void RenderStatus(){
-  status.Text=MessageText(currentStatus).Replace("Verbunden  /  ",T("Verbunden")+"  /  ");
+  status.Text=MessageText(currentStatus);
   duoStatus.Text=T(currentDuo);previousDuo.Text=T(pastDuo);
  }
  void RenderUpdates(){
   updateState.Text="v"+Updates.Current+(available!=null?" → "+available.S("version"):" · "+(updateInfo.StartsWith("aktuell um ")?T("aktuell um")+updateInfo.Substring(10):T(updateInfo)));
-  update.Text=T(checking?"Prüfe …":"Jetzt prüfen");installButton.Text=T(installing?"Lädt …":"Update now");
+  update.Text=T(checking?"Prüfe …":"Jetzt prüfen");installButton.Text=T(installing?"Lädt …":"Aktualisieren");
  }
  void RenderLanguage(){
   bool was=loading;loading=true;syncing=true;SuspendLayout();
@@ -107,13 +154,19 @@ public partial class Window {
    events.BeginUpdate();
    try{
     for(int i=0;i<rawLog.Count;i++)events.Items[i]=rawLog[i].Substring(0,12)+MessageText(rawLog[i].Substring(12));
-    if(rawLog.Count>0)recent.Text=events.Items[0].ToString();
+    RenderRecent();
    }finally{events.EndUpdate();}
    var menu=tray.ContextMenu.MenuItems;
    menu[0].Text=T("Öffnen");menu[1].Text=T("Pause");menu[2].Text=T("Beenden");
    start.Text=T(worker.Live?"Pause":"Start");mode.Text=T(worker.Live?"AKTIV":"PAUSIERT");
    tray.Text=Brand+" · "+T(worker.Live?"Aktiv":"Pausiert");
-   activeHint.Text=MessageText(saveInfo);popup.EmptyText=T("Keine Treffer");
+   foreach(var kv in helpKeys){
+    var help=T(kv.Value);tips.SetToolTip(kv.Key,help);kv.Key.AccessibleDescription=help;
+    if(kv.Key.Text=="⇄")kv.Key.AccessibleName=help;
+   }
+   rename.AccessibleName=T("Profil umbenennen");
+   if(colorHint.Text!="")colorHint.Text=T("Bitte sechs Hex-Ziffern eingeben.");
+   copyStatus.Text="";ShowSave(saveInfo);popup.EmptyText=T("Keine Treffer");
    RenderStatus();RenderUpdates();Page(currentPage);
    spell1.Invalidate();spell2.Invalidate();flags[3].Invalidate();
   }finally{loading=was;syncing=false;ResumeLayout();}
