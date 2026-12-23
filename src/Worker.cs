@@ -45,11 +45,18 @@ public class Worker {
   return names.Length==0?"Ban · Aus":(c.Ban?"Auto-Ban":"Ban-Hover")+" · "+String.Join(" / ",names);
  }
  public void Pause(){Live=false;Paused();}
+ internal static bool AllowedRequest(Job job,Settings c){
+  if(job==null)return false;
+  if(!job.Path.EndsWith("/request",StringComparison.Ordinal))return job.Key!="swap";
+  if(job.Key!="swap")return false;
+  return (c.Swap==1&&job.Path.StartsWith(Engine.Session+"/pick-order-swaps/",StringComparison.Ordinal))||
+         (c.Swap==2&&job.Path.StartsWith(Engine.Session+"/position-swaps/",StringComparison.Ordinal));
+ }
  void Send(Job job,Settings c,int i,long now,bool live){
   if(Config!=c||live!=Live||Stop||!e.Due(job,now,i<0?0:c.Delay[i]))return;
   if(!live)return;
   try{
-   if(!Live||Stop||Config!=c)return;
+   if(!AllowedRequest(job,c)||!Live||Stop||Config!=c)return;
    client.Call(job.Path,job.Id>=0||job.Key=="spells"?"PATCH":"POST",job.Body);
    Log("Gesendet · "+job.Label);
    if(i==1||i==2)pending[job]=now;
@@ -175,7 +182,8 @@ public class Worker {
      draftParty=null;recordedDraft=enteredGame=false;
     }
     if(old!=null&&old!=c&&old.SessionKey==c.SessionKey){
-     foreach(var key in pending.Keys.Where(j=>j.Key.StartsWith("Ban")).ToArray())pending.Remove(key);
+     if(old.Ban!=c.Ban||!old.Bans.SequenceEqual(c.Bans))
+      foreach(var key in pending.Keys.Where(j=>j.Key.StartsWith("Ban")).ToArray())pending.Remove(key);
      old=c;
     }
     if(phase!=p||old!=c||wasLive!=live){

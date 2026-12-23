@@ -43,6 +43,24 @@ public partial class Window {
   c.Language=codes[lang];c.Profiles=profiles;c.Titles=titles;c.SelectedProfile=selected;c.Theme=theme;c.Custom=custom;
   c.Save(file);
  }
+ int OutgoingMode {get{return swap.SelectedIndex==1||swap.SelectedIndex==2?swap.SelectedIndex:0;}}
+ int IncomingPolicy {get{return trust.SelectedIndex>=1&&trust.SelectedIndex<=3?trust.SelectedIndex:0;}}
+ static string SwapInfo(Settings c){
+  return "Anfrage an First Pick · "+(c.Swap==1?"Pickreihenfolge":c.Swap==2?"Rolle":"Aus")+
+   " · Eingehende Anfragen · "+new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"}[c.Policy];
+ }
+ void ApplySwapControls(){
+  if(loading||events==null)return;
+  // Publish a new snapshot before disk I/O. Jobs using the old snapshot
+  // are rejected by Send without resetting the draft or its completed actions.
+  if(worker.Live){
+   var next=worker.Config.CopyForProfile();
+   next.Swap=OutgoingMode;next.Policy=IncomingPolicy;next.AcceptFriends=next.Policy>0;
+   worker.Config=next;
+   Log(SwapInfo(next));
+  }
+  if(AutoSave()&&worker.Live)ShowSave("Tauschregeln aktiv");
+ }
  bool AutoSave(){
   if(loading||events==null)return true;
   try{
@@ -89,7 +107,7 @@ public partial class Window {
   Hint(rename,"Profil umbenennen");Hint(addProfile,"Profil erstellen");
   UpdateProfiles();
   customProfiles.SelectedIndexChanged+=(o,e)=>{if(!loading&&customProfiles.SelectedIndex>=0)Switch(customProfiles.SelectedIndex);};
-  foreach(var x in new[]{swap,trust})x.SelectedIndexChanged+=(o,e)=>AutoSave();
+  foreach(var x in new[]{swap,trust})x.SelectedIndexChanged+=(o,e)=>ApplySwapControls();
   foreach(var x in flags.Concat(new[]{chat,endChat}))x.CheckedChanged+=(o,e)=>AutoSave();
   foreach(var x in times)x.ValueChanged+=(o,e)=>AutoSave();
   endLine.TextChanged+=(o,e)=>AutoSave();line.TextChanged+=(o,e)=>AutoSave();folder.TextChanged+=(o,e)=>AutoSave();

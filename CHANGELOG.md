@@ -4,9 +4,18 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.7.1 · 23 December 2026
+
+[458 local checks](Tests.txt) · [Version and SHA-256](dist/version.json)
+
+- Fixed an issue where switching outgoing requests off during automation saved the new value but left the previous request mode running.
+- Apply incoming and outgoing swap changes immediately without resetting the draft. Reject disabled, invalid or mismatched outgoing requests before sending. Default to off for new settings.
+- Log both policies at start and when changed. Existing profiles keep their saved choices.
+- Reproduced the 1.7.0 mismatch and verified the fix under Mono with simulated League data. Native Windows and live League behaviour remain unverified.
+
 ## 1.7.0 · 22 December 2026
 
-[438 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Party view](Party.png)
+[438 local checks and release files](https://github.com/Suppini/DuoDraft/tree/438dfa2c0e422e0549ecb54d334db017ea564a55)
 
 - Extended party matching from one partner to four. Party policies now cover each identified premade, including multiple pending requests. Manual and decline-all settings are unchanged.
 - Added separate current and previous party lists and counts. History is session-only and cannot grant swap permissions.

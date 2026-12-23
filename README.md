@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.7.0
+# Suppinis Auto Accept Tool 1.7.1
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -14,7 +14,7 @@ Save the single EXE in a writable folder and run it with .NET Framework 4.8. The
 2. Launch League and pick a profile in the left sidebar. The app starts paused. Use **+ New** for a profile with only Auto-Accept enabled.
 3. Review your settings and press **Start** when connected. The Auto-Accept switch controls match acceptance for the profile. Start and Pause control all automation.
 
-The app saves confirmed changes locally. The ban list and its confirmation checkbox apply immediately to upcoming ban actions. Pause and start again to apply other changes to running actions. Switching profiles pauses automation. Changing the display language takes effect immediately and preserves your own text.
+The app saves confirmed changes locally. Ban and swap settings apply immediately to upcoming actions. Pause and start again to apply other changes to running actions. Switching profiles pauses automation. Changing the display language takes effect immediately and preserves your own text.
 
 ## Navigation
 
@@ -53,7 +53,7 @@ Last match shows the last observed group in this session after a game ends. It n
 | Accept party · decline others | Also covers champion trades. Only decline identified outsiders when the whole premade group can be matched to the draft. |
 | Decline all | Decline all three types, including requests from premades. |
 
-Optional outgoing requests target first pick. Client restrictions still apply.
+To receive requests only, set **Ask the first player** to **Off** and **Incoming requests** to **Accept party · others manual**. This works even if a premade has first pick. These two settings apply independently and immediately. They cannot retract a request already sent. New profiles start with outgoing requests off. Existing choices are preserved. Client restrictions still apply.
 
 ### Chat
 

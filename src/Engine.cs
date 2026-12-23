@@ -12,7 +12,7 @@ public partial class Settings {
  public string[] Picks={"Yuumi","",""}, Bans={"Leona","",""};
  internal readonly object SessionKey=new object();
  public bool Hover=true,Pick=true,Ban=true,Accept=false,Tray=true;
- public int Swap=1;
+ public int Swap=0;
  public bool AcceptFriends=true;
  public int[] Delay={0,0,0,0,0};
  public static Settings Load(string file){
@@ -188,7 +188,7 @@ public partial class Engine {
    yield return new Job(kind+id,kind+" · "+name,Session+"/actions/"+id,
      "{\"championId\":"+champ+",\"completed\":"+(hover?"false":"true")+"}"){Id=id,Champ=champ};
   }
-  if(!draft||c.Swap==0||Practice)yield break;
+  if(!draft||(c.Swap!=1&&c.Swap!=2)||Practice)yield break;
   var first=acts.FirstOrDefault(a=>a.S("type")=="pick"&&team.Any(t=>t.N("cellId")==a.N("actorCellId")));
   if(first==null||first.B("completed"))yield break;
   int cell=first.N("actorCellId");

@@ -81,6 +81,11 @@ public partial class Window {
  }
  string MessageText(string s){
   if(words.ContainsKey(s))return T(s);
+  foreach(var prefix in new[]{"Aktiv · Anfrage an First Pick · ","Anfrage an First Pick · "}){
+   if(!s.StartsWith(prefix,StringComparison.Ordinal))continue;
+   var fields=s.Substring(prefix.Length).Split(new[]{" · Eingehende Anfragen · "},StringSplitOptions.None);
+   if(fields.Length==2)return (prefix.StartsWith("Aktiv")?T("Aktiv")+" · ":"")+T("Anfrage an First Pick")+" · "+T(fields[0])+" · "+T("Eingehende Anfragen")+" · "+T(fields[1]);
+  }
   if(s.StartsWith("Verbunden  /  ")||s.StartsWith("Practice Tool  /  ")){
    var pair=s.Split(new[]{"  /  "},StringSplitOptions.None);
    string value;
@@ -121,7 +126,7 @@ public partial class Window {
   var news=CardAt(options,0,359,720,88);
   var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Premade-Listen und neue Profilkarten.",20,32,454,48,Ink,9);
+  LabelAt(news,"Tauschregeln gelten sofort.",20,32,454,48,Ink,9);
   Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();

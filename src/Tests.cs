@@ -34,7 +34,7 @@ class Tests:IClient{
  }
  class DraftMock:IClient {
   public Worker Owner;
-  public bool Trio;
+  public bool Trio,ReceiveOnly;public int Outbound;
   public List<string> accepted=new List<string>();
   public int EndPosts;public int Step,Selected,Complete,Alternative;
   public bool Protected,Empty,Manual,Malphite;public int Hovered;
@@ -48,7 +48,8 @@ class Tests:IClient{
     return "ChampSelect";
    }
    if(Trio&&path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22},{'summonerId':33,'gameName':'Second','tagLine':'TAG'}]}");
-   if(Trio&&method=="POST"&&path.EndsWith("/accept"))accepted.Add(path);
+   if(method=="POST"&&path.EndsWith("/request"))Outbound++;
+   if((Trio||ReceiveOnly)&&method=="POST"&&path.EndsWith("/accept"))accepted.Add(path);
    if(path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22}]}");
    if(path.EndsWith("eog-stats-block"))return Read("{'gameId':77,'multiUserChatId':'result'}");
    if(path.EndsWith("conversations"))return new object[]{Read("{'id':'result@post'}")};
@@ -60,6 +61,14 @@ class Tests:IClient{
    if(path.Contains("team-builder")&&path.Contains("bannable")){Alternative++;return Empty?null:new object[]{89};}
    if(path==Engine.Session){
     var s=Read("{'gameId':77,'localPlayerCellId':2,'myTeam':[{'cellId':2,'assignedPosition':'utility'},{'cellId':3}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':11,'type':'ban','actorCellId':2,'isInProgress':true}]]}");
+    if(ReceiveOnly){
+     s=Read(@"{'gameId':77,'localPlayerCellId':2,'timer':{'phase':'PLANNING'},
+     'myTeam':[{'cellId':2,'summonerId':11,'assignedPosition':'utility'},{'cellId':3,'summonerId':22},{'cellId':4,'summonerId':44}],
+     'actions':[[{'id':11,'actorCellId':3,'type':'pick'},{'id':12,'actorCellId':2,'type':'pick'}]],
+     'pickOrderSwaps':[{'id':51,'cellId':3,'state':'AVAILABLE'}],
+     'positionSwaps':[{'id':52,'cellId':3,'state':'RECEIVED'},{'id':53,'cellId':4,'state':'RECEIVED'}]}");
+     if(Step>=5)s.Rows("pickOrderSwaps").First()["state"]="RECEIVED";
+    }
     if(Trio){
      s["myTeam"]=new[]{Read("{'cellId':2,'summonerId':11,'assignedPosition':'utility'}"),Read("{'cellId':3,'summonerId':22}"),Read("{'cellId':4,'summonerId':33}")};
      s["pickOrderSwaps"]=new[]{Read("{'id':51,'cellId':3,'state':'RECEIVED'}")};
@@ -129,6 +138,19 @@ class Tests:IClient{
   }
  }
  static IEnumerable<Control> All(Control c){return c.Controls.Cast<Control>().SelectMany(a=>new[]{a}.Concat(All(a)));}
+ static void ReceiveOnlyTest(){
+  var mock=new DraftMock{ReceiveOnly=true};
+  var c=new Settings{Swap=1,Policy=1,Hover=false,Pick=false,Ban=false,Bans=new[]{"","",""}};
+  var worker=new Worker{Config=c,Live=true,Connect=s=>mock,Log=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{}};
+  worker.Status=s=>{
+   if(mock.Step==2&&worker.Config==c){
+    var off=c.CopyForProfile();off.Swap=0;worker.Config=off;
+   }
+  };
+  mock.Owner=worker;worker.Run();
+  Check(mock.Outbound==0,"turn off mid-poll with premade first pick: zero requests");
+  Check(mock.accepted.Count==2&&mock.accepted.Any(x=>x.EndsWith("/51/accept"))&&mock.accepted.Any(x=>x.EndsWith("/52/accept")),"accept only premade role and pick order");
+ }
  static void PartyChecks(){
   var mock=new DraftMock{Trio=true};
   string[] current=null,previous=null;bool playing=false;
@@ -176,13 +198,22 @@ class Tests:IClient{
   Check(!engine.Incoming(session,strict).Any(),"no stale permissions");
  }
  [STAThread] static void Main(){
-  PartyChecks();
+  ReceiveOnlyTest();PartyChecks();
   var e=new Engine{Names=new Dictionary<string,int>{{"Yuumi",1},{"Janna",2},{"Leona",3},{"Nautilus",4}},Picks=new HashSet<int>{1,2},Bans=new HashSet<int>{3,4}};
   var c=new Settings{Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
   var a=Engine.Actions(session);
   Check(e.Plan(session,c).Single().Body.Contains("false"),"hover only");
   c.Swap=1;Check(e.Plan(session,c).Last().Path.EndsWith("pick-order-swaps/7/request"),"pick order");
   c.Swap=2;Check(e.Plan(session,c).Last().Path.EndsWith("position-swaps/8/request"),"first role");
+  var roleJob=e.Plan(session,c).Last();
+  c.Swap=1;var pickJob=e.Plan(session,c).Last();
+  Check(Worker.AllowedRequest(pickJob,c)&&!Worker.AllowedRequest(roleJob,c),"explicit order only");
+  c.Swap=2;Check(Worker.AllowedRequest(roleJob,c)&&!Worker.AllowedRequest(pickJob,c),"explicit role only");
+  foreach(int mode in new[]{-1,0,3}){
+   c.Swap=mode;
+   Check(!e.Plan(session,c).Any(j=>j.Key=="swap")&&!Worker.AllowedRequest(pickJob,c)&&!Worker.AllowedRequest(roleJob,c),"off or invalid stops both requests "+mode);
+  }
+  Check(new Settings().Swap==0,"outgoing disabled by default");
   c.Swap=0;
   var order=session.Rows("pickOrderSwaps").First();var pos=session.Rows("positionSwaps").First();
   order["state"]="RECEIVED";pos["state"]="RECEIVED";
@@ -368,6 +399,16 @@ class Tests:IClient{
    var toggle=controls.OfType<Button>().Single(b=>b.Text=="Start");
    toggle.PerformClick();Application.DoEvents();
    Check(worker.Live&&toggle.Text=="Pause","start without dialog");
+   var outgoing=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Pickreihenfolge"));
+   var incoming=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Gruppe annehmen · Rest manuell"));
+   var activeSession=worker.Config.SessionKey;
+   outgoing.SelectedIndex=1;Check(worker.Config.Swap==1,"enable outgoing pick order while live");
+   outgoing.SelectedIndex=0;
+   Check(worker.Config.Swap==0&&worker.Config.Policy==1&&worker.Config.AcceptFriends&&Settings.Load(temp).Swap==0,"off applies immediately and survives save");
+   incoming.SelectedIndex=0;Check(!worker.Config.AcceptFriends&&worker.Config.Swap==0,"incoming manual immediately");
+   outgoing.SelectedIndex=2;Check(worker.Config.Swap==2&&!worker.Config.AcceptFriends,"role independent of incoming");
+   outgoing.SelectedIndex=0;incoming.SelectedIndex=1;
+   Check(worker.Live&&worker.Config.Swap==0&&worker.Config.AcceptFriends&&activeSession==worker.Config.SessionKey,"receive only without draft reset");
    var confirmBan=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Ban automatisch"));
    var original=worker.Config;
    confirmBan.Checked=false;
@@ -407,6 +448,7 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
     Check(controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Black Rose")).Items[6].ToString()==words["Dark Mode"][languageIndex],"translated dark palette "+cfg.Language);
     var blue=controls.OfType<Label>().Single(l=>l.Text==words["Blau"][languageIndex]);
@@ -434,7 +476,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.7.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.7.2"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

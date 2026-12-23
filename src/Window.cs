@@ -68,7 +68,7 @@ public partial class Window:Form {
   try{Apply(live);}catch(Exception ex){Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
  }
  Settings Snapshot(){
-  return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),Role=ProfileRole,Swap=swap.SelectedIndex,AcceptFriends=trust.SelectedIndex!=0,Policy=trust.SelectedIndex,
+  return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),Role=ProfileRole,Swap=OutgoingMode,AcceptFriends=IncomingPolicy>0,Policy=IncomingPolicy,
    Secondary=profiles[selected].Secondary,OtherPicks=profiles[selected].OtherPicks,
    Spell1=Engine.SpellIds[spell1.SelectedIndex],Spell2=Engine.SpellIds[spell2.SelectedIndex],Chat=chat.Checked,Message=line.Text.Trim(),EndChat=endChat.Checked,EndMessage=endLine.Text.Trim(),
    Picks=champs.Take(3).Select(b=>b.Text.Trim()).ToArray(),Bans=champs.Skip(3).Select(b=>values[b]).ToArray(),
@@ -94,7 +94,7 @@ public partial class Window:Form {
    worker.Live=true;mode.Text=T("AKTIV");mode.ForeColor=Readable(Mint,Bg);start.Text=T("Pause");start.BackColor=Mint;
    tray.Text=Brand+" · "+T("Aktiv");start.ForeColor=Contrast(Mint);ShowSave("Aktiv · Änderungen nach Pause und Start");
   }
-  Log(live?"Aktiv · Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken.":"Gespeichert");
+  Log(live?"Aktiv · "+SwapInfo(c):"Gespeichert");
  }
  readonly Dictionary<string,Bitmap> faces=new Dictionary<string,Bitmap>(StringComparer.OrdinalIgnoreCase);
  void SetPortrait(string name,byte[] bytes){

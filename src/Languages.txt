@@ -174,7 +174,7 @@ nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без п�
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
 Neu in {0}|New in {0}|{0} yenilikleri|Nouveautés {0}|Novedades {0}|Новое в {0}|Nowości {0}
-Premade-Listen und neue Profilkarten.|Party lists and new profile cards.|Grup listeleri ve yeni profil kartları.|Listes de groupe et fiches de profil.|Listas de grupo y tarjetas de perfil.|Списки группы и карточки профилей.|Listy grupy i nowe karty profili.
+Tauschregeln gelten sofort.|Swap settings now apply immediately.|Takas ayarları anında uygulanır.|Les règles d’échange s’appliquent immédiatement.|Los ajustes de intercambio se aplican al instante.|Настройки обмена применяются сразу.|Ustawienia zamian działają od razu.
 Versionsverlauf|Changelog|Sürüm geçmişi|Historique|Historial|История версий|Historia zmian
 Ohne Haken wird der Ban nur vorausgewählt. Du bestätigst ihn selbst.|Leave unticked to preselect the ban without confirming it.|İşaretlemezsen yasaklama yalnızca ön seçimde kalır.|Décoche pour présélectionner le ban sans le confirmer.|Desmarca para preseleccionar el bloqueo sin confirmarlo.|Сними флажок, чтобы выбрать чемпиона для бана без подтверждения.|Odznacz, aby wskazać bohatera bez zatwierdzania blokady.
 Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne
@@ -220,3 +220,4 @@ Bot|Bot|Alt koridor|Bas|Inferior|Низ|Dół
 Top|Top|Üst koridor|Haut|Superior|Верх|Góra
 Gruppe|Party|Grup|Groupe|Grupo|Группа|Grupa
 Solo|Solo|Tek başına|En solo|En solitario|В одиночку|Solo
+Tauschregeln aktiv|Swap settings applied|Takas ayarları uygulandı|Règles d’échange appliquées|Ajustes de intercambio aplicados|Настройки обмена применены|Zastosowano ustawienia zamian
