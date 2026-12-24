@@ -126,7 +126,7 @@ public partial class Window {
   var news=CardAt(updatesPage,0,212,720,236);
   var newsTitle=LabelAt(news,"",24,15,670,40,Lilac,14,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Auswahlfelder verwenden das aktive Farbschema.",24,65,670,66,Ink,11);
+  LabelAt(news,"Der Rollenfilter gilt auch für ausgehende Tauschanfragen.",24,65,670,66,Ink,11);
   Btn(news,"Versionsverlauf",24,160,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();

@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.11.1
+# Suppinis Auto Accept Tool 1.11.2
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -33,7 +33,7 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 
 ### Profiles and draft
 
-The five standard profiles filter picks, bans and spells by assigned role. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. Use Rename to change a custom profile name.
+The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. Use Rename to change a custom profile name.
 
 **Ban controls changed in 1.5.1.** With at least one target and automatic confirmation off, the app now preselects a ban and leaves confirmation to you. With automatic confirmation on, it requests a confirmed ban. To disable both, clear all three ban slots. Changes cannot undo an action already sent to League.
 

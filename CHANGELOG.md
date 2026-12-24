@@ -4,6 +4,15 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.11.2 · 24 December 2026
+
+[Local checks](Tests.txt) · [Version and SHA-256](dist/version.json)
+
+- Fixed an autofill bug where a lane-specific profile could send a first-pick request despite its role filter. Check the assigned lane before each outgoing swap, including role swaps, duo offers, follow-ups and retries. Wait for a matching role if the client has not reported one yet.
+- Log when the role filter blocks outgoing requests. Suppress the configured auto-ban announcement while off-role.
+- Incoming swap preferences, queue acceptance and unrestricted custom profiles keep their previous behaviour.
+- Added a simulated mid-lane assignment with a Support profile and coverage for other lanes, missing roles, retries and role changes.
+
 ## 1.11.1 · 24 December 2026
 
 [Local checks](Tests.txt) · [Focused dropdown](Selection.png)

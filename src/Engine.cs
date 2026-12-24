@@ -160,13 +160,16 @@ public partial class Engine {
   if(phase=="PLANNING"||phase=="FINALIZATION"||phase=="PICK")return false;
   return a.B("isInProgress")||(phase=="BAN"&&!a.ContainsKey("isInProgress"));
  }
+ internal bool RoleMatches(Settings c,D own){
+  return own!=null&&(Practice||String.IsNullOrEmpty(c.Role)||String.Equals(own.S("assignedPosition"),c.Role,StringComparison.OrdinalIgnoreCase));
+ }
  public IEnumerable<Job> Plan(D s,Settings c,long now=0){
   var phase=s.Obj("timer").S("phase").ToUpperInvariant();
   bool draft=phase=="PLANNING"||phase=="BAN_PICK"||phase=="BAN";
   var me=s.N("localPlayerCellId");var team=s.Rows("myTeam").ToArray();
   var own=team.FirstOrDefault(t=>t.N("cellId")==me);
-  if(me<0||own==null)yield break;
-  bool roleOk=Practice||String.IsNullOrEmpty(c.Role)||own.S("assignedPosition")==c.Role;
+  // Check every snapshot before any outgoing action, including retries and duo follow-ups.
+  if(me<0||!RoleMatches(c,own))yield break;
   var acts=Actions(s);
   var used=new HashSet<int>(acts.Where(a=>a.B("completed")).Select(a=>a.N("championId")));
   foreach(var t in team)if(t!=own)used.Add(t.N("championId"));
@@ -174,7 +177,7 @@ public partial class Engine {
   foreach(var t in team.Where(x=>x!=own))protect.Add(t.N("championId"));
   foreach(var t in acts.Where(x=>x.S("type")=="pick"&&team.Any(m=>m.N("cellId")==x.N("actorCellId"))))protect.Add(t.N("championId"));
   foreach(var a in acts){
-   if(!roleOk||a.N("actorCellId")!=me||a.B("completed")||a.N("id")<0)continue;
+   if(a.N("actorCellId")!=me||a.B("completed")||a.N("id")<0)continue;
    bool hover=phase=="PLANNING"&&!(Practice&&a.B("isInProgress")),ban=a.S("type").Equals("ban",StringComparison.OrdinalIgnoreCase);
    if(ban){
     if(!ActiveBan(a,me,phase)||(!c.Ban&&a.N("championId")>0))continue;

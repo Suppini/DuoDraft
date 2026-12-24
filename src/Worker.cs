@@ -230,7 +230,9 @@ public class Worker {
       var own=s.Rows("myTeam").FirstOrDefault(t=>t.N("cellId")==s.N("localPlayerCellId"));
       var profile=c;
       if(!e.Practice)postMatch=e.Game;
-      bool roleOk=e.Practice||profile.Role==""||profile.Role==own.S("assignedPosition");
+      bool roleOk=e.RoleMatches(profile,own);
+      if(live&&!roleOk&&c.Swap>0&&e.Done.Add("swaprole"))Log("Ausgehende Anfragen pausiert · Rollenfilter");
+      if(roleOk)e.Done.Remove("swaprole");
       if(!roleOk)Status("Pick/Ban pausiert · Rolle: "+(own.S("assignedPosition")==""?"keine":own.S("assignedPosition")));
       if((c.AcceptFriends||c.Policy==3)&&!e.Practice){
 
@@ -247,7 +249,7 @@ public class Worker {
         " pendingSwaps="+new[]{"pickOrderSwaps","positionSwaps","trades"}.Sum(key=>s.Rows(key).Count(x=>x.S("state")=="SENT"||x.S("state")=="RECEIVED"));
        if(lastDraft!=draftState){Trace(draftState);lastDraft=draftState;}
       }
-      if(live&&e.Done.Add("banprofile"))Log(BanInfo(c));
+      if(live&&roleOk&&e.Done.Add("banprofile"))Log(BanInfo(c));
       if(live&&myBan&&e.Done.Add("banseen"))Log("Ban-Phase · "+timer+" · #"+ban.N("id"));
       if(live&&!myBan&&!e.Done.Contains("banseen")&&c.Bans.Any(x=>!String.IsNullOrEmpty(x))&&
         acts.Any(a=>a.N("actorCellId")==me&&a.S("type")=="pick"&&a.B("isInProgress")&&timer!="PLANNING")&&e.Done.Add("banmissed")){

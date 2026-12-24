@@ -34,7 +34,7 @@ class Tests:IClient{
  }
  class DraftMock:IClient {
   public Worker Owner;
-  public bool Chain;
+  public bool Chain,MidFill;
   public List<string> requests=new List<string>();
   public bool Trio,ReceiveOnly;public int Outbound;
   public List<string> accepted=new List<string>();
@@ -68,6 +68,7 @@ class Tests:IClient{
      'myTeam':[{'cellId':2,'summonerId':11,'assignedPosition':'utility'},{'cellId':3,'summonerId':22},{'cellId':4,'summonerId':44}],
      'actions':[[{'id':11,'actorCellId':4,'type':'pick'}],[{'id':12,'actorCellId':3,'type':'pick'}],[{'id':13,'actorCellId':2,'type':'pick'}]],
      'pickOrderSwaps':[{'id':51,'cellId':3,'state':'AVAILABLE'},{'id':52,'cellId':4,'state':'AVAILABLE'}]}");
+     if(MidFill)s.Rows("myTeam").First()["assignedPosition"]="middle";
      if(Step>=5){var turns=Engine.Actions(s);turns[1]["actorCellId"]=2;turns[2]["actorCellId"]=3;}
     }
     if(ReceiveOnly){
@@ -276,6 +277,13 @@ class Tests:IClient{
   mock.Owner=worker;worker.Run();
   Check(mock.requests.SequenceEqual(new[]{"2 "+Engine.Session+"/pick-order-swaps/51/request","5 "+Engine.Session+"/pick-order-swaps/52/request"}),"live simulation sends mate first and waits three polls for seat confirmation");
 
+  var fill=new DraftMock{Chain=true,MidFill=true};
+  var logs=new List<string>();
+  var offRole=new Worker{Config=new Settings{Swap=3,Policy=2},Live=true,Connect=s=>fill,Log=logs.Add,Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{},Status=s=>{}};
+  fill.Owner=offRole;offRole.Run();
+  Check(fill.Outbound==0&&logs.Count(l=>l=="Ausgehende Anfragen pausiert · Rollenfilter")==1,"support filled mid: no duo offer or first pick, one filter notice");
+  Check(!logs.Any(l=>l.StartsWith("Auto-Ban")),"no misleading auto-ban on wrong lane");
+
   var draft=Read(@"{'localPlayerCellId':5,'timer':{'phase':'PLANNING'},
    'myTeam':[{'cellId':1,'summonerId':11},{'cellId':2,'summonerId':22},{'cellId':3,'summonerId':33},{'cellId':4,'summonerId':44},{'cellId':5,'summonerId':55}],
    'actions':[[{'type':'pick','actorCellId':1}],[{'type':'pick','actorCellId':7},{'type':'pick','actorCellId':8}],
@@ -284,6 +292,7 @@ class Tests:IClient{
    'positionSwaps':[{'id':51,'cellId':1,'state':'AVAILABLE'}]}");
   var team=draft.Rows("myTeam").ToArray();
   var e=new Engine();
+  team[4]["assignedPosition"]="utility";
   var mode=new Settings{Swap=3};
   Check(!e.Plan(draft,mode).Any(),"duo mode needs an identified premade");
   var party=Read("{'localMember':{'summonerId':55},'members':[{'summonerId':55},{'summonerId':22}]}");
@@ -295,16 +304,29 @@ class Tests:IClient{
   foreach(int m in new[]{1,2,3}){
    var fresh=new Engine();fresh.Party(party);
    var config=new Settings{Swap=m};
+   foreach(string role in new[]{"middle","top","bottom","jungle",""}){
+    team[4]["assignedPosition"]=role;
+    Check(!fresh.Plan(draft,config).Any(),"block off-role and unassigned requests "+m+" "+role);
+   }
+   team[4]["assignedPosition"]="middle";
+   Check(fresh.Plan(draft,new Settings{Swap=m,Role=""}).Any(),"unrestricted profile still works "+m);
+   team[4]["assignedPosition"]="utility";
    var original=fresh.Plan(draft,config).Single();fresh.Due(original,0,0);fresh.SentSwap(original,10);
    Check(!fresh.Plan(draft,config,5009).Any(),"retry waits "+m);
    var target=draft.Rows(m==2?"positionSwaps":"pickOrderSwaps").ElementAt(m==3?1:0);
    target["state"]="SENT";Check(!fresh.Plan(draft,config,5010).Any(),"no pending retry "+m);
    target["state"]="AVAILABLE";config.RetrySeconds=0;Check(!fresh.Plan(draft,config,6000).Any(),"retry disabled "+m);
-   config.RetrySeconds=5;var retry=fresh.Plan(draft,config,6000).Single();
+   team[4]["assignedPosition"]="middle";config.RetrySeconds=5;
+   Check(!fresh.Plan(draft,config,6000).Any(),"role change prevents retry "+m);
+   team[4]["assignedPosition"]="utility";
+   var retry=fresh.Plan(draft,config,6000).Single();
    Check(retry.Retry&&retry.Path==original.Path&&fresh.Due(retry,6000,0)&&!fresh.Plan(draft,config,20000).Any(),"only two attempts "+m);
   }
   var acts=Engine.Actions(draft);
   acts[3]["actorCellId"]=5;acts[6]["actorCellId"]=2;
+  team[4]["assignedPosition"]="middle";
+  Check(!e.Plan(draft,mode).Any(),"role mismatch blocks second leg of duo swap");
+  team[4]["assignedPosition"]="utility";
   var first=e.Plan(draft,mode).Single();
   Check(first.Path.EndsWith("/41/request")&&e.Due(first,1,0),"confirmed mate last then request earlier pick");
   Check(!e.Plan(draft,mode).Any(),"no further duo request");
@@ -314,6 +336,7 @@ class Tests:IClient{
   e.Party(party);
   draft["actions"]=new object[]{new[]{acts[1]},new[]{acts[0],acts[3]},new[]{acts[4],acts[5]},new[]{acts[6]}};
   give=e.Plan(draft,mode).Single();e.Due(give,0,0);e.SentSwap(give);
+  team[1]["assignedPosition"]="utility";team[2]["assignedPosition"]="utility";
   team[1]["summonerId"]=55;team[4]["summonerId"]=22;draft["localPlayerCellId"]=2;
   Check(!e.Plan(draft,mode).Any(),"same opening pair after seat change skips follow-up");
   e.Reset();
@@ -625,7 +648,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.11.2"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.11.3"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
