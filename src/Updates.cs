@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.9.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.10.0.0")]
 public static class Updates {
- public const string Current="1.9.0";
+ public const string Current="1.10.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -123,13 +123,13 @@ public partial class Window {
  }
  void CheckUpdate(bool automatic){
   if(checking||installing||automatic&&!autoCheck.Checked)return;
-  checking=true;update.Text=T("Prüfe …");
+  diagnostics.Add("update check automatic="+automatic);checking=true;update.Text=T("Prüfe …");
   new Thread(()=>{
    D m=null;
-   try{m=Updates.Manifest(Updates.Read("version.json"));}catch{}
+   try{m=Updates.Manifest(Updates.Read("version.json"));}catch(Exception ex){diagnostics.Error("manifest",ex);}
    Ui(()=>{
     checking=false;update.Text=T("Jetzt prüfen");
-    try{if(m==null)throw new IOException();Offer(m);}
+    try{if(m==null)throw new IOException();Offer(m);diagnostics.Add("update available="+(available!=null));}
     catch{if(available==null){updateInfo="offline";RenderUpdates();}if(!automatic)Log("Updateprüfung fehlgeschlagen · bitte später erneut versuchen.");}
    });
   }){IsBackground=true}.Start();
@@ -143,13 +143,13 @@ public partial class Window {
   installing=true;start.Enabled=false;installButton.Text=T("Lädt …");
   new Thread(()=>{
    byte[] data=null;
-   try{data=Updates.Read("DuoLink.exe");}catch{}
+   try{data=Updates.Read("DuoLink.exe");}catch(Exception ex){diagnostics.Error("download",ex);}
    Ui(()=>{
     try{
      if(DraftBusy(worker.Phase)){Log("Draft begonnen · Installation verschoben.");return;}
      if(data==null||!Updates.Valid(data,m.S("sha256"))){Log("Download oder Prüfsumme fehlerhaft · erneut prüfen.");return;}
      FinishSearch();Persist(Snapshot());Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
-    }catch{Log("Update fehlgeschlagen · Schreibrechte und Verbindung prüfen.");}
+    }catch(Exception ex){diagnostics.Error("install",ex);Log("Update fehlgeschlagen · Schreibrechte und Verbindung prüfen.");}
     finally{if(!IsDisposed){installing=false;start.Enabled=true;installButton.Text=T("Aktualisieren");}}
    });
   }){IsBackground=true}.Start();

@@ -126,7 +126,7 @@ public partial class Window {
   var news=CardAt(options,0,359,720,88);
   var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Schnellstart, zweite Anfrage und Queue-Neustart.",20,32,454,48,Ink,9);
+  LabelAt(news,"Queue-Timer in Sekunden und Diagnoseexport.",20,32,454,48,Ink,9);
   Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();

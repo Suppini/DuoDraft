@@ -5,6 +5,8 @@ using System.Threading;
 using System.Collections.Generic;
 using D=System.Collections.Generic.Dictionary<string,object>;
 public class Worker {
+ internal SessionReport Report;
+ void Trace(string message){if(Report!=null)Report.Add(message);}
  public volatile Settings Config;
  public volatile bool Live,Stop,Connected;
  public volatile string Phase="";
@@ -58,6 +60,7 @@ public class Worker {
   if(!live)return;
   try{
    if(!AllowedRequest(job,c)||!Live||Stop||Config!=c)return;
+   Trace("send "+(job.Key.StartsWith("incoming/")?job.Key.Split('/')[1]+(job.Path.EndsWith("/accept")?" accept":" decline"):job.Key)+" championId="+job.Champ+" retry="+job.Retry+" slots="+job.FromSlot+"->"+job.ToSlot);
    client.Call(job.Path,job.Id>=0||job.Key=="spells"?"PATCH":"POST",job.Body);
    e.SentSwap(job,clock.ElapsedMilliseconds);
    Log("Gesendet · "+job.Label);
@@ -68,8 +71,8 @@ public class Worker {
   foreach(var j in pending.Keys.ToArray()){
    if(current!=Config||!Live)return;
    var a=Engine.Actions(session).FirstOrDefault(x=>x.N("id")==j.Id);
-   if(j.Key.StartsWith("Ban-Hover")&&a.N("championId")==j.Champ)Log("Bestätigt · "+j.Label);
-   else if(a.B("completed")&&a.N("championId")==j.Champ)Log("Bestätigt · "+j.Label);
+   if(j.Key.StartsWith("Ban-Hover")&&a.N("championId")==j.Champ){Trace("confirmed "+j.Key+" championId="+j.Champ);Log("Bestätigt · "+j.Label);}
+   else if(a.B("completed")&&a.N("championId")==j.Champ){Trace("confirmed "+j.Key+" championId="+j.Champ);Log("Bestätigt · "+j.Label);}
    else if(current.Ban&&j.Key.StartsWith("Ban")&&!j.Key.StartsWith("Ban-Hover")&&Engine.ActiveBan(a,session.N("localPlayerCellId"),session.Obj("timer").S("phase").ToUpperInvariant())&&!a.B("completed")&&a.N("championId")==j.Champ&&now-pending[j]>=220&&Live&&
      e.Plan(session,current).Any(x=>x.Key==j.Key&&x.Champ==j.Champ)&&e.Done.Add("complete"+j.Id)){
     try{if(Live&&!Stop&&current==Config){client.Call(j.Path+"/complete","POST");Log("Ban nachbestätigt · "+j.Label);pending[j]=now;continue;}}
@@ -112,7 +115,7 @@ public class Worker {
   Log("Banliste leer · prüfe Auswahl anhand des Drafts");
  }
  string reason="",lastError="";
- static string Problem(Exception ex){
+ internal static string Problem(Exception ex){
   var net=ex as System.Net.WebException;
   if(net!=null){
    var http=net.Response as System.Net.HttpWebResponse;
@@ -146,6 +149,7 @@ public class Worker {
   Send(job,c,-1,now,live);
  }
  public void Run(){
+  string lastDraft=null;
   Requeue queue=null;
   string path=null,phase=""; long partyAt=-1,chatAt=-1;string sentGame=null;Settings old=null;bool wasLive=false;
   while(!Stop){
@@ -154,7 +158,7 @@ public class Worker {
     string step="League suchen";
     if(client==null||path!=c.Folder){
      postMatch="";played=false;recordedDraft=enteredGame=false;draftParty=lastMatch=null;e.Party(null);ShowDuo();reason=step;
-     client=Connect(c.Folder);path=c.Folder;
+     client=Connect(c.Folder);if(Report!=null)client=new DiagnosticClient(client,Report);path=c.Folder;
      reason="Championliste";
      var names=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
      foreach(var t in Data.Rows(client.Call("/lol-game-data/assets/v1/champion-summary.json")))
@@ -170,10 +174,12 @@ public class Worker {
     reason="Client-Status";
     string p=client.Call("/lol-gameflow/v1/gameflow-phase") as string;
     if(String.IsNullOrEmpty(p))throw new IOException();
+    if(Phase!=p)Trace("phase "+(Window.KnownPhase(p)?p:"unknown"));
+    if(Report!=null&&(old!=c||wasLive!=live))Report.Options(c,live);
     Phase=p;Connected=true;lastError="";
-    if(p!="ChampSelect")sentGame=null;
-    if(!live||c.RequeueMinutes<=0||c.RequeueMinutes>59)queue=null;
-    else if(queue==null||old==null||old.SessionKey!=c.SessionKey||old.RequeueMinutes!=c.RequeueMinutes)queue=new Requeue();
+    if(p!="ChampSelect"){sentGame=null;lastDraft=null;}
+    if(!live||c.QueueDelay<0)queue=null;
+    else if(queue==null||old==null||old.SessionKey!=c.SessionKey||old.QueueDelay!=c.QueueDelay)queue=new Requeue();
     D observed=null;
     if(p=="Lobby"||p=="Matchmaking"||p=="ReadyCheck"){
 
@@ -196,7 +202,7 @@ public class Worker {
      e.Reset();pending.Clear();phase=p;old=c;wasLive=live;
     }
     PostGame(c,p,now,live);
-    string countdown=queue==null?null:queue.Tick(client,p,observed,now,c.RequeueMinutes,()=>Live&&!Stop&&Config==c,Log);
+    string countdown=queue==null?null:queue.Tick(client,p,observed,now,c.QueueDelay,()=>Live&&!Stop&&Config==c,Log,Trace);
     Status(countdown??("Verbunden  /  "+p));
     if(p=="ReadyCheck"&&c.Accept){
      var r=client.Call(Engine.Ready) as D;
@@ -214,6 +220,7 @@ public class Worker {
         var lobby=client.Call("/lol-lobby/v2/lobby") as D;
         e.Practice=Engine.IsPractice(lobby.Obj("gameConfig"));
        }
+       Trace("draft practice="+e.Practice+" premades="+(e.PartyNames==null?-1:e.PartyNames.Length));
        if(e.Practice)Log("Practice Tool · Rollenfilter aus");
        if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Gruppe · "+e.PartyNames.Length:"Keine Premades erkannt · Swaps manuell");
       }
@@ -234,6 +241,12 @@ public class Worker {
       var acts=Engine.Actions(s);
       var ban=acts.FirstOrDefault(a=>Engine.ActiveBan(a,me,timer));
       bool myBan=ban!=null;
+      if(Report!=null){
+       string draftState="draft stage="+(Window.KnownPhase(timer)?timer:"unknown")+" roleMatches="+roleOk+" activeBan="+myBan+
+        " activePick="+acts.Any(a=>a.N("actorCellId")==me&&a.S("type")=="pick"&&a.B("isInProgress"))+
+        " pendingSwaps="+new[]{"pickOrderSwaps","positionSwaps","trades"}.Sum(key=>s.Rows(key).Count(x=>x.S("state")=="SENT"||x.S("state")=="RECEIVED"));
+       if(lastDraft!=draftState){Trace(draftState);lastDraft=draftState;}
+      }
       if(live&&e.Done.Add("banprofile"))Log(BanInfo(c));
       if(live&&myBan&&e.Done.Add("banseen"))Log("Ban-Phase · "+timer+" · #"+ban.N("id"));
       if(live&&!myBan&&!e.Done.Contains("banseen")&&c.Bans.Any(x=>!String.IsNullOrEmpty(x))&&
@@ -264,6 +277,7 @@ public class Worker {
     }
     Thread.Sleep(p=="ChampSelect"||p=="ReadyCheck"?130:p=="InProgress"?2000:320);
    }catch(Exception ex){
+    if(Report!=null&&lastError!=reason+" · "+Problem(ex))Report.Error(reason,ex);
     queue=null;Phase="";Connected=false;client=null;e.Party(null);ShowDuo();
     if(Live){Pause();Log("Verbindung verloren · Live pausiert");}
     string issue=reason+" · "+Problem(ex);if(issue!=lastError){Log(issue);lastError=issue;}

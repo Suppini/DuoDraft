@@ -77,7 +77,7 @@ public partial class Window {
     }else ShowSave("Gespeichert · aktiv nach Pause und Start");
    }
    return true;
-  }catch(Exception ex){ShowSave("Speichern fehlgeschlagen · Ordner prüfen");Log("Speichern · "+ex.GetType().Name);return false;}
+  }catch(Exception ex){diagnostics.Error("save",ex);ShowSave("Speichern fehlgeschlagen · Ordner prüfen");Log("Speichern · "+ex.GetType().Name);return false;}
  }
  void BuildProfiles(){
   LabelAt(rail,"PROFIL",20,compact?80:95,180,25,Muted,9,true);

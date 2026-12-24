@@ -220,10 +220,34 @@ class Tests:IClient{
   }
  }
  static void QueueChecks(){
+  Check(new Settings().QueueDelay==-1&&new Settings{RequeueMinutes=13}.QueueDelay==780,"old off and minutes migrate");
+  foreach(int seconds in new[]{-1,0,10,20,61,3599}){
+   var c=new SearchClient();var q=new Requeue();
+   Action<string,long> tick=(phase,now)=>{c.Phase=phase;q.Tick(c,phase,c.Lobby,now,seconds,()=>true,s=>{});};
+   tick("ReadyCheck",0);tick("ChampSelect",0);q.Draft();tick("Lobby",0);
+   Check(c.starts==(seconds==0?1:0),"instant distinct from off "+seconds);
+   if(seconds>0){tick("Lobby",seconds*1000-1);Check(c.starts==0,"no early search "+seconds);}
+   tick("Lobby",3600000);tick("Lobby",3600001);
+   Check(c.starts==(seconds<0?0:1),"single delayed start "+seconds);
+  }
+  var running=new SearchClient{Phase="Matchmaking"};var instant=new Requeue();
+  foreach(string p in new[]{"ReadyCheck","ChampSelect","Matchmaking","Lobby"}){
+   instant.Tick(running,p,running.Lobby,1,0,()=>true,s=>{});if(p=="ChampSelect")instant.Draft();
+  }
+  Check(running.starts==0&&running.stops==0,"instant keeps automatic search running");
+  var report=new SessionReport();report.Options(new Settings{Message="private",Folder="private",Picks=new[]{"private"}},true);
+  try{new DiagnosticClient(running,report).Call("/lol-chat/v1/conversations/private/messages","POST","private");}catch{}
+  var targetFile=Path.GetTempFileName();
+  try{
+   report.Save(targetFile);var content=File.ReadAllText(targetFile);
+   Check(content.Contains("ERROR POST conversations")&&!content.Contains("private")&&content.Contains(Updates.Current),"saved diagnosis omits payloads, paths, profile values and messages");
+  }finally{File.Delete(targetFile);}
+  for(int n=0;n<5010;n++)report.Add("test");
+  Check(report.Report().Contains("omitted=12"),"bounded report retains 5000 lines");
   foreach(string scenario in new[]{"normal","auto","party","unknown","leader","changed","queue","manual","cancel","pause","blocked","game","practice","lost","minute5","minute10","custom"}){
    var c=new SearchClient();var q=new Requeue();
    int delay=scenario=="minute5"?5:scenario=="minute10"?10:scenario=="custom"?7:1;
-   Func<string,long,string> tick=(p,n)=>{c.Phase=p;return q.Tick(c,p,p=="ChampSelect"?null:c.Lobby,n,delay,()=>scenario!="pause"||n<delay*60000,s=>{});};
+   Func<string,long,string> tick=(p,n)=>{c.Phase=p;return q.Tick(c,p,p=="ChampSelect"?null:c.Lobby,n,delay*60,()=>scenario!="pause"||n<delay*60000,s=>{});};
    if(scenario=="leader")c.Lobby.Obj("localMember")["isLeader"]=false;
    tick("ReadyCheck",0);tick("ChampSelect",0);if(scenario!="practice")q.Draft();
    if(scenario=="game")tick("InProgress",0);
@@ -583,7 +607,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.9.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.10.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -632,8 +656,12 @@ class Tests:IClient{
    Check(Settings.Load(temp).Custom[2]=="#FF3ABC","slider sync");
    var queueChoice=controls.OfType<ComboBox>().Single(b=>b.Name=="Requeue");
    Check(queueChoice.SelectedIndex==0,"requeue opt in");
-   queueChoice.SelectedIndex=4;controls.OfType<NumericUpDown>().Single(n=>n.Name=="Minutes").Value=13;
-   Check(Settings.Load(temp).RequeueMinutes==13,"save custom queue time");
+   queueChoice.SelectedIndex=7;controls.OfType<NumericUpDown>().Single(n=>n.Name=="Minutes").Value=13;
+   Check(Settings.Load(temp).QueueDelay==780,"save custom queue time");
+   controls.OfType<NumericUpDown>().Single(n=>n.Name=="Seconds").Value=22;Check(Settings.Load(temp).QueueDelay==802,"combined minutes and seconds");
+   queueChoice.SelectedIndex=1;Check(Settings.Load(temp).QueueDelay==0,"instant saved");
+   queueChoice.SelectedIndex=0;Check(Settings.Load(temp).QueueDelay==-1,"off saved");
+   Check(!f.diagnostics.Report().Contains("Yuumi only")&&!f.diagnostics.Report().Contains("Demo#")&&!f.diagnostics.Report().Contains("gg wp"),"UI export excludes names and chat");
    languages.SelectedIndex=5;
    using(var restored=new Window()){
     restored.Show();Application.DoEvents();

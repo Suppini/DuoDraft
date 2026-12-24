@@ -238,3 +238,8 @@ Neustart abgebrochen|Requeue cancelled|Yeniden arama iptal edildi|Relance annul�
 Neue Suche in|Requeue in|Yeni aramaya kalan süre|Nouvelle recherche dans|Nueva búsqueda en|Новый поиск через|Ponowne wyszukiwanie za
 Spielsuche gestartet|Matchmaking started|Maç arama başladı|Recherche lancée|Búsqueda iniciada|Поиск начат|Rozpoczęto wyszukiwanie
 Neustart fehlgeschlagen|Requeue failed|Yeniden arama başarısız|Échec de la relance|Error al reiniciar la cola|Не удалось начать поиск|Nie udało się wznowić wyszukiwania
+Queue-Timer in Sekunden und Diagnoseexport.|Queue timer in seconds and diagnostic export.|Saniyeli sıra sayacı ve tanılama dışa aktarımı.|Minuteur en secondes et export du diagnostic.|Temporizador en segundos y exportación de diagnóstico.|Таймер в секундах и экспорт диагностики.|Czas w sekundach i eksport diagnostyki.
+Spielsuche läuft bereits|Matchmaking already active|Maç araması zaten etkin|Recherche déjà en cours|Búsqueda ya iniciada|Поиск уже идёт|Wyszukiwanie już trwa
+Exportieren|Export|Dışa aktar|Exporter|Exportar|Экспорт|Eksportuj
+Diagnose gespeichert|Diagnostics saved|Tanılama kaydedildi|Diagnostic enregistré|Diagnóstico guardado|Диагностика сохранена|Zapisano diagnostykę
+Export fehlgeschlagen|Export failed|Dışa aktarma başarısız|Échec de l’export|Error de exportación|Ошибка экспорта|Błąd eksportu

@@ -45,8 +45,10 @@ public partial class Window:Form {
  void Ui(Action a){if(!IsDisposed&&IsHandleCreated)try{BeginInvoke(a);}catch(InvalidOperationException){}}
  readonly List<string> rawLog=new List<string>();
  void Log(string text){
+  RecordActivity(text);
   string prefix=DateTime.Now.ToString("HH:mm:ss")+"    ";rawLog.Insert(0,prefix+text);if(rawLog.Count>300)rawLog.RemoveAt(300);
   string entry=prefix+MessageText(text);
+  if(events==null)return;
   events.Items.Insert(0,entry);if(events.Items.Count>300)events.Items.RemoveAt(300);
   RenderRecent();
  }
@@ -71,14 +73,14 @@ public partial class Window:Form {
  }
  void RefreshTray(){tray.ContextMenu.MenuItems[1].Text=T(worker.Live?"Pause":"Start");}
  void Pause(){
-  worker.Live=false;RefreshTray();mode.Text=T("PAUSIERT");mode.ForeColor=Readable(Lilac,Bg);start.Text=T("Start");start.BackColor=Lilac;
+  diagnostics.Add("paused");worker.Live=false;RefreshTray();mode.Text=T("PAUSIERT");mode.ForeColor=Readable(Lilac,Bg);start.Text=T("Start");start.BackColor=Lilac;
   tray.Text=Brand+" · "+T("Pausiert");start.ForeColor=Contrast(Lilac);ShowSave("Automatisch gespeichert");
  }
  void SafeApply(bool live){
-  try{Apply(live);}catch(Exception ex){Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
+  try{Apply(live);}catch(Exception ex){diagnostics.Error("apply",ex);Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
  }
  Settings Snapshot(){
-  return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),RetrySeconds=Retry,RequeueMinutes=WaitMinutes,Role=ProfileRole,Swap=OutgoingMode,AcceptFriends=IncomingPolicy>0,Policy=IncomingPolicy,
+  return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),RetrySeconds=Retry,RequeueSeconds=WaitSeconds,Role=ProfileRole,Swap=OutgoingMode,AcceptFriends=IncomingPolicy>0,Policy=IncomingPolicy,
    Secondary=profiles[selected].Secondary,OtherPicks=profiles[selected].OtherPicks,
    Spell1=Engine.SpellIds[spell1.SelectedIndex],Spell2=Engine.SpellIds[spell2.SelectedIndex],Chat=chat.Checked,Message=line.Text.Trim(),EndChat=endChat.Checked,EndMessage=endLine.Text.Trim(),
    Picks=champs.Take(3).Select(b=>b.Text.Trim()).ToArray(),Bans=champs.Skip(3).Select(b=>values[b]).ToArray(),
@@ -101,7 +103,7 @@ public partial class Window:Form {
   try{Persist(c);}catch(Exception ex){Log("Speichern fehlgeschlagen · "+ex.GetType().Name);return;}
   worker.Config=c;
   if(live){
-   worker.Live=true;RefreshTray();mode.Text=T("AKTIV");mode.ForeColor=Readable(Mint,Bg);start.Text=T("Pause");start.BackColor=Mint;
+   diagnostics.Options(c,true);worker.Live=true;RefreshTray();mode.Text=T("AKTIV");mode.ForeColor=Readable(Mint,Bg);start.Text=T("Pause");start.BackColor=Mint;
    tray.Text=Brand+" · "+T("Aktiv");start.ForeColor=Contrast(Mint);ShowSave("Aktiv · Änderungen nach Pause und Start");
   }
   Log(live?"Aktiv · "+SwapInfo(c):"Gespeichert");
@@ -117,14 +119,16 @@ public partial class Window:Form {
   }catch(ArgumentException){}
  }
  public Window(){
+  worker.Report=diagnostics;diagnostics.Add("session start");
   InitProfiles();ReadLanguage();Text=Brand+" "+Updates.Current;Font=new Font("Segoe UI",11);BackColor=Bg;ForeColor=Ink;
   AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
   CreateLayout();ConfigurePages();
   bool[] values={initial.Hover,initial.Pick,initial.Ban,initial.Accept,initial.TrayOnly};for(int i=0;i<5;i++)flags[i].Checked=values[i];
-  LabelAt(logs,"Aktivität",0,0,180,35,Lilac,13,true);
-  Hint(Btn(logs,"Auswahl kopieren",315,0,218,()=>CopyLog(false)),"Strg + C kopiert die Auswahl. Vor dem Teilen auf Namen prüfen.");
-  Btn(logs,"Alles kopieren",545,0,175,()=>CopyLog(true));
+  LabelAt(logs,"Aktivität",0,0,148,35,Lilac,13,true);
+  Hint(Btn(logs,"Auswahl kopieren",150,0,211,()=>CopyLog(false)),"Strg + C kopiert die Auswahl. Vor dem Teilen auf Namen prüfen.");
+  Btn(logs,"Alles kopieren",370,0,170,()=>CopyLog(true));
+  Btn(logs,"Exportieren",550,0,170,ExportLog);
   events=Add(logs,new ListBox(),0,60,720,330);
   events.BackColor=Card;events.BorderStyle=BorderStyle.None;events.HorizontalScrollbar=true;
   events.SelectionMode=SelectionMode.MultiExtended;

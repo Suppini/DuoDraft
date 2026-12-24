@@ -4,6 +4,14 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.10.0 · 24 December 2026
+
+[556 local checks](Tests.txt) · [Version and SHA-256](dist/version.json)
+
+- Added Instant, 10 s and 20 s to requeue settings. Custom delays now use minutes and seconds up to 59:59. Existing minute values are preserved. Instant keeps an automatically resumed search running.
+- Added Logs → Export for the last 5,000 diagnostic events in this session. The TXT file includes timing, phase changes, settings, actions, client errors and update checks. No chat bodies, profile names, player names or credentials are included. Export before closing the app.
+- Updated all seven languages. Two full local test runs passed at 1280×720 and 1600×1000 under Mono. Verified startup with an existing profile and simulated queue transitions. Live League and the native Windows save dialog remain unverified.
+
 ## 1.9.0 · 24 December 2026
 
 [532 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Party settings](Party.png)

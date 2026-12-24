@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.9.0
+# Suppinis Auto Accept Tool 1.10.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -26,7 +26,7 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 | Timing | Delays for all profiles |
 | Settings | Language, League folder, tray, updates and release notes |
 | Appearance | Six presets including dark mode, plus a custom palette |
-| Logs | Up to 300 entries from this session |
+| Logs | 300 visible entries and a TXT export of up to 5,000 diagnostic events |
 | Auto-start | Delayed requeue and Windows sign-in |
 
 ### Profiles and draft
@@ -68,7 +68,7 @@ Right-click the notification icon and select Start or Pause. Start uses the same
 
 Both options below start off.
 
-- **Requeue after a dodge** waits 1, 5, 10 or a custom 1–59 minutes. Only the party leader can use it. The app must observe the lobby and draft, then a direct return to the lobby or matchmaking with a confirmed dodge by someone outside the party. When League immediately resumes matchmaking the app cancels that search once to honour the delay. Pause cancels the countdown. Starting another search, changing party or queue, or losing the connection cancels the restart. A failed restart requires manual action.
+- **Requeue after a dodge** offers Instant, 10 seconds, 20 seconds, 1 minute, 5 minutes, 10 minutes or a custom time up to 59:59. Existing minute settings carry over. Custom 00:00 means Instant. Off disables this feature. Only the party leader can use it. The app must observe the lobby and draft, then a direct return to the lobby or matchmaking with a confirmed dodge by someone outside the party. Instant leaves an already resumed search alone. With a positive delay the app cancels an immediately resumed search once to honour the delay. Pause cancels the countdown. Starting another search, changing party or queue, or losing the connection cancels the restart. A failed restart requires manual action.
 - **Start minimised and paused at sign-in** registers this EXE for the current Windows user. Untick to remove the entry before moving or deleting the EXE. Right-click the tray icon to start automation after connecting.
 
 ### Chat
@@ -85,6 +85,12 @@ Language, colours, delays, League folder, tray and update preferences apply acro
 
 Choose Dark mode in the colour scheme list. The profile menu highlights the active profile with a check mark. The footer shows the game phase. Routine pause and start entries stay in Logs. Click a visible activity message to open Logs. Select rows and press Ctrl+C or use Copy all. Copied messages include the app version. Review names before sharing. Logs are never sent automatically.
 
+### Sharing diagnostics
+
+After an issue, open **Logs → Export** before quitting or updating. Choose where to save the UTF-8 TXT file and review it before sharing. Only the current session is kept in memory. The report retains the last 5,000 diagnostic events and counts omitted entries. Repeated polls are summarised through phase changes, slow calls and errors.
+
+The report includes timestamps, app and runtime versions, automation settings, phase and role checks, swap and champion actions, queue decisions, update checks, error types and available HTTP status codes. It excludes chat bodies, profile and player names, local paths, raw client requests, tokens and exception messages. The on-screen clipboard copy is separate and can include names.
+
 ### Updates
 
 Check for updates runs on launch and every five minutes, even in the tray. Check now runs a single check. Update now appears across all pages when a newer version is available. You choose when to install. Installation is blocked during ready checks and champion select. The app verifies the SHA-256 digest, keeps a backup and restarts paused.
@@ -95,7 +101,7 @@ The digest comes from the same public GitHub branch as the EXE. Anyone with writ
 
 From src, target the .NET Framework 4.8 reference assemblies explicitly. Use UTF-8 input. Never ship a build against the Mono runtime libraries. On Mono use -nostdlib -noconfig and explicit references to the Microsoft.NETFramework.ReferenceAssemblies.net48 DLLs for both the app and tests. Smoke-test the actual release executable with an existing profile before publishing.
 
-    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs Queue.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
+    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs Queue.cs Diagnostics.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
 
 For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records local checks under Mono using simulated client data. Live League behaviour and the complete Windows update restart were not tested.
 
