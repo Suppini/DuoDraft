@@ -119,15 +119,15 @@ public partial class Window {
   }
  }
  void LanguagePage(){
-  var bar=CardAt(options,0,0,720,70);
-  LabelAt(bar,"Sprache",22,13,220,43,Ink,12,true);
-  language=List(bar,303,18,393,languages,lang);language.Name="Language";
+  var bar=CardAt(options,0,0,720,92);
+  LabelAt(bar,"Sprache",24,24,220,43,Lilac,13,true);
+  language=List(bar,302,31,394,languages,lang);language.Name="Language";
   language.SelectedIndexChanged+=(o,e)=>{if(!loading&&language.SelectedIndex>=0){lang=language.SelectedIndex;RenderLanguage();AutoSave();}};
-  var news=CardAt(options,0,359,720,88);
-  var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
+  var news=CardAt(updatesPage,0,212,720,236);
+  var newsTitle=LabelAt(news,"",24,15,670,40,Lilac,14,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Queue-Timer in Sekunden und Diagnoseexport.",20,32,454,48,Ink,9);
-  Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
+  LabelAt(news,"Neue Navigation und übersichtlichere Einstellungen.",24,65,670,66,Ink,11);
+  Btn(news,"Versionsverlauf",24,160,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
  void Hint(Control target,string key){helpKeys[target]=key;}

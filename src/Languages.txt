@@ -243,3 +243,10 @@ Spielsuche läuft bereits|Matchmaking already active|Maç araması zaten etkin|R
 Exportieren|Export|Dışa aktar|Exporter|Exportar|Экспорт|Eksportuj
 Diagnose gespeichert|Diagnostics saved|Tanılama kaydedildi|Diagnostic enregistré|Diagnóstico guardado|Диагностика сохранена|Zapisano diagnostykę
 Export fehlgeschlagen|Export failed|Dışa aktarma başarısız|Échec de l’export|Error de exportación|Ошибка экспорта|Błąd eksportu
+Queue|Queue|Sıra|File d’attente|Cola|Очередь|Kolejka
+Verzögerung|Delay|Gecikme|Délai|Retraso|Задержка|Opóźnienie
+Updateprüfung|Update check|Güncelleme kontrolü|Recherche de mises à jour|Buscar actualizaciones|Проверка обновлений|Sprawdzanie aktualizacji
+Neue Navigation und übersichtlichere Einstellungen.|New navigation and reorganised settings.|Yeni menü ve düzenlenmiş ayarlar.|Nouvelle navigation et paramètres réorganisés.|Nueva navegación y ajustes reorganizados.|Новая навигация и упорядоченные настройки.|Nowa nawigacja i uporządkowane ustawienia.
+Matchannahme und erneute Suche|Match acceptance and requeue|Maç kabulü ve yeniden arama|Acceptation et relance de la file|Aceptación y nueva búsqueda|Принятие игры и повторный поиск|Akceptowanie meczu i ponowne wyszukiwanie
+Sprache, League-Ordner und Windows|Language, League folder and Windows|Dil, League klasörü ve Windows|Langue, dossier League et Windows|Idioma, carpeta de League y Windows|Язык, папка League и Windows|Język, folder League i Windows
+Updateprüfung und Versionsverlauf|Update checks and changelog|Güncelleme kontrolü ve sürüm geçmişi|Mises à jour et historique des versions|Actualizaciones e historial de versiones|Обновления и история версий|Aktualizacje i historia wersji

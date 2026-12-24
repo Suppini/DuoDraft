@@ -4,7 +4,7 @@ using System.Windows.Forms;
 using System.Collections.Generic;
 
 public partial class Window {
- Panel rail,duoPage,chatPage,timing,spellCard;
+ Panel queuePage,updatesPage,rail,duoPage,chatPage,timing,spellCard;
  Label heading;
  bool compact;
  int height,pageY;
@@ -15,8 +15,9 @@ public partial class Window {
  }
  Panel Section(string name,string hint,int index){
   var p=Add(this,new Panel(),250,pageY,720,448);p.Visible=false;
-  int pitch=compact?47:54;
-  var b=Btn(rail,name,14,(compact?207:232)+pitch*index+(index>=4?16:0),194,()=>Page(p));
+  int pitch=compact?46:51;
+  int position=navigation.Count;
+  var b=Btn(rail,name,14,(compact?207:232)+pitch*position+(position>=5?14:0),194,()=>Page(p));
   b.Height=Math.Max(44,pitch-5);b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(43,0,0,0);
   b.Paint+=(o,a)=>DrawSymbol(a.Graphics,b,index);
   navigation.Add(p,b);Hint(b,hint);
@@ -32,6 +33,7 @@ public partial class Window {
     case 2:g.DrawPolygon(pen,new[]{new Point(0,1),new Point(18,1),new Point(18,14),new Point(8,14),new Point(2,18),new Point(2,14),new Point(0,14)});g.DrawLine(pen,4,7,14,7);break;
     case 3:g.DrawEllipse(pen,0,0,18,18);g.DrawLines(pen,new[]{new Point(9,3),new Point(9,9),new Point(14,12)});break;
     case 4:for(int n=0;n<3;n++){int y=n*7+2,x=n==1?11:3;g.DrawLine(pen,0,y,x,y);g.DrawEllipse(pen,x,y-2,4,4);g.DrawLine(pen,x+4,y,18,y);}break;
+    case 8:g.DrawLine(pen,9,0,9,12);g.DrawLines(pen,new[]{new Point(3,6),new Point(9,12),new Point(15,6)});g.DrawLine(pen,1,17,17,17);break;
     case 7:g.DrawArc(pen,0,0,18,18,-65,294);g.DrawLines(pen,new[]{new Point(8,0),new Point(14,1),new Point(13,7)});break;
     case 5:g.DrawEllipse(pen,0,3,14,14);g.DrawEllipse(pen,6,0,12,12);break;
     default:for(int n=0;n<3;n++){g.DrawLine(pen,0,n*7+2,2,n*7+2);g.DrawLine(pen,6,n*7+2,18,n*7+2);}break;
@@ -48,34 +50,49 @@ public partial class Window {
   }
   heading.Text=navigation[show].Text;
  }
+ TextBox TextField(Panel card,int x,int y,int width,string value){
+  var frame=Add(card,new Panel(),x,y,width,46);frame.BackColor=Bg;
+  var input=Add(frame,new TextBox(),12,11,width-24,28,value);
+  input.BorderStyle=BorderStyle.None;input.Top=(frame.Height-input.Height)/2;
+  frame.Cursor=Cursors.IBeam;frame.Click+=(o,e)=>input.Focus();
+  frame.Paint+=(o,e)=>{using(var pen=new Pen(input.Focused?Lilac:Mix(Card,Ink,22)))e.Graphics.DrawRectangle(pen,0,0,width-1,45);};
+  input.GotFocus+=(o,e)=>frame.Invalidate();input.LostFocus+=(o,e)=>frame.Invalidate();
+  return input;
+ }
  void CreateLayout(){
   var area=Screen.FromPoint(Cursor.Position).WorkingArea;
   compact=area.Height<820;height=compact?658:754;pageY=compact?98:115;
   AutoScroll=true;ClientSize=new Size(Math.Min(1000,area.Width-20),Math.Min(height,area.Height-54));
   rail=CardAt(this,0,0,222,height);
+  rail.Paint+=(o,e)=>{
+   int y=(compact?207+46*5:232+51*5)+5;
+   using(var pen=new Pen(Mix(Card,Ink,16)))e.Graphics.DrawLine(pen,20,y,202,y);
+  };
   LabelAt(rail,"Suppinis",22,13,190,37,Mint,19,true);
   LabelAt(rail,"Auto Accept Tool",24,49,185,24,Muted,10);
   heading=LabelAt(this,"",250,compact?10:21,299,43,Ink,20,true);
 
-  flags[3]=Add(this,new AcceptToggle(),556,compact?10:21,228,56,"Auto-Accept");
+  flags[3]=Add(this,new AcceptToggle(),556,compact?10:21,228,52,"Auto-Accept");
   flags[3].Font=new Font("Segoe UI",11,FontStyle.Bold);flags[3].ForeColor=Mint;flags[3].BackColor=Card;
-  start=Btn(this,"Start",800,compact?14:25,170,()=>SafeApply(true));start.Height=48;
+  start=Btn(this,"Start",800,compact?10:21,170,()=>SafeApply(true));start.Height=52;
   start.Font=new Font("Segoe UI",12,FontStyle.Bold);
-  mode=LabelAt(this,"PAUSIERT",804,compact?64:78,162,22,Lilac,9,true);mode.TextAlign=ContentAlignment.MiddleCenter;
+  mode=LabelAt(this,"PAUSIERT",804,compact?64:75,162,22,Lilac,9,true);mode.TextAlign=ContentAlignment.MiddleCenter;
   Hint(flags[3],"Nimmt ein gefundenes Spiel automatisch an.");
   Hint(start,"Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken.");
   draft=Section("Draft","Championauswahl und Beschwörerzauber",0);
   draftTab=navigation[draft];
+  queuePage=Section("Queue","Matchannahme und erneute Suche",7);
   duoPage=Section("Gruppe && Tausch","Premades und Tauschanfragen",1);
   chatPage=Section("Chat","Nachrichten für dieses Profil",2);
   timing=Section("Timing","Verzögerungen für alle Profile",3);
-  options=Section("Einstellungen","League-Ordner, Infobereich und Updates",4);
+  options=Section("Einstellungen","Sprache, League-Ordner und Windows",4);
   design=Section("Design","Farben für die gesamte App",5);
+  updatesPage=Section("Updates","Updateprüfung und Versionsverlauf",8);
   logs=Section("Logs","Die letzten 300 Meldungen dieser Sitzung",6);
   status=LabelAt(this,"Verbinde …",250,height-91,350,34,Mint,10,true);status.Name="Connection";
   activeHint=LabelAt(this,"",605,height-91,365,34,Muted,9);activeHint.TextAlign=ContentAlignment.MiddleRight;
   recent=LabelAt(this,"",250,height-54,540,40,Muted,10);recent.Name="Recent";recent.Cursor=Cursors.Hand;recent.Click+=(o,e)=>Page(logs);
-  LabelAt(rail,"Version "+Updates.Current,25,height-49,182,32,Muted,9);
+  if(!compact)LabelAt(rail,"Version "+Updates.Current,24,height-44,182,30,Muted,9);
   BuildDesign();BuildUpdates();Page(draft);
  }
  void ConfigurePages(){
@@ -111,37 +128,51 @@ public partial class Window {
   }
   worker.Duo=(value,last)=>Ui(()=>{currentGroup=value;pastGroup=last;RenderGroups();});
   var row=CardAt(duoPage,0,254,720,194);
-  QueuePage(Section("Autostart","Autostart",7),row,initial);
+  RetryControls(row);
+  QueuePage(queuePage);
   LabelAt(row,"Ausgehende Anfrage",22,9,260,42,Ink,11,true);
   swap=List(row,286,15,410,new[]{"Aus","First Pick anfragen","Rolle mit First Pick tauschen","Last Pick fürs Duo → First Pick für mich"},initial.Swap);
-  LabelAt(row,"Eingehende Anfragen",22,69,260,42,Ink,11,true);
-  trust=List(row,286,75,410,new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
+  LabelAt(row,"Eingehende Anfragen",22,134,260,42,Ink,11,true);
+  trust=List(row,286,140,410,new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
   for(int i=0;i<2;i++){
    bool end=i==1;
-   var box=CardAt(chatPage,0,190*i,720,170);
-   var enabled=Add(box,new CheckBox(),24,12,660,43,end?"  Nach dem Spiel":"  Zu Beginn der Championauswahl");
+   var box=CardAt(chatPage,0,232*i,720,216);
+   var enabled=Add(box,new CheckBox(),24,19,660,43,end?"  Nach dem Spiel":"  Zu Beginn der Championauswahl");
    enabled.Checked=end?initial.EndChat:initial.Chat;
    string help=end?"Einmal in der Ergebnislobby. Auch Gegner können mitlesen.":"Sendet die Nachricht einmal pro Championauswahl an dein Team.";
-   var input=Add(box,new TextBox(),24,69,670,34,end?initial.EndMessage:initial.Message);
+   var input=TextField(box,24,81,672,end?initial.EndMessage:initial.Message);
    Hint(enabled,help);Hint(input,help);
    input.Name=end?"EndMessage":"DraftMessage";input.BackColor=Bg;input.MaxLength=200;
    if(end){endLine=input;endChat=enabled;}else{line=input;chat=enabled;}
-   var count=LabelAt(box,"",24,115,650,32,Muted);
+   var count=LabelAt(box,"",24,145,672,36,Muted);count.TextAlign=ContentAlignment.MiddleRight;
    Action updateCount=()=>count.Text=input.Text.Length+" / 200 "+T("Zeichen");
    redrawLanguage.Add(updateCount);input.TextChanged+=(o,e)=>updateCount();updateCount();
   }
-  string[] names={"Hover","Lock-in","Ban","Tauschanfrage","Match annehmen"};
-  var delays=CardAt(timing,0,0,720,414);
-  for(int i=0;i<5;i++){
-   LabelAt(delays,names[i],20,21+i*77,163,40,Ink,11);
-   var l=LabelAt(delays,"",601,21+i*77,114,40,Lilac,11,true);
-   var t=times[i]=Add(delays,new TrackBar(),183,20+i*77,400,44);Hint(t,"Verzögerungen für alle Profile");t.Maximum=100;t.TickStyle=TickStyle.None;t.Value=initial.Delay[i]/50;
-   Action updateDelay=()=>l.Text=t.Value==0?T("Sofort"):(t.Value*50)+" ms";redrawLanguage.Add(updateDelay);t.ValueChanged+=(o,e)=>updateDelay();updateDelay();
-  }
-  LanguagePage();var general=CardAt(options,0,82,720,145);
-  LabelAt(general,"League-Ordner",22,4,430,31,Ink,13,true);
-  folder=Add(general,new TextBox(),22,47,509,31,initial.Folder);folder.BackColor=Bg;
-  Btn(general,"Auswählen",549,38,149,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
-  flags[4]=Add(general,new CheckBox(),22,90,675,43,"  Beim Minimieren nur im Infobereich anzeigen");
+  var delays=CardAt(timing,0,0,720,286);
+  LabelAt(delays,"Draft",24,10,660,42,Lilac,14,true);
+  DelayRow(delays,0,"Hover",60);
+  DelayRow(delays,1,"Lock-in",134);
+  DelayRow(delays,2,"Ban",208);
+  var requests=CardAt(timing,0,302,720,146);
+  LabelAt(requests,"Gruppe && Tausch",24,9,660,41,Mint,14,true);
+  DelayRow(requests,3,"Tauschanfrage",66);
+  LanguagePage();
+  var general=CardAt(options,0,108,720,136);
+  LabelAt(general,"League-Ordner",24,10,620,40,Lilac,13,true);
+  folder=TextField(general,24,59,491,initial.Folder);folder.BackColor=Bg;
+  Btn(general,"Auswählen",531,60,165,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
+  var win=CardAt(options,0,260,720,188);
+  LabelAt(win,"Windows",24,10,660,40,Mint,13,true);
+  var startup=Add(win,new CheckBox(),24,57,670,48,"  Bei der Anmeldung minimiert und pausiert starten");
+  startup.Name="WindowsStartup";BindStartup(startup);
+  flags[4]=Add(win,new CheckBox(),24,113,670,48,"  Beim Minimieren nur im Infobereich anzeigen");
+ }
+ void DelayRow(Panel card,int i,string title,int y){
+  LabelAt(card,title,24,y,194,44,Ink,11);
+  var l=LabelAt(card,"",570,y,126,44,Lilac,11,true);l.TextAlign=ContentAlignment.MiddleRight;
+  var t=times[i]=Add(card,new TrackBar(),220,y,350,44);t.Name="Delay"+i;
+  Hint(t,"Verzögerungen für alle Profile");t.Maximum=100;t.TickStyle=TickStyle.None;t.Value=initial.Delay[i]/50;
+  Action redraw=()=>l.Text=t.Value==0?T("Sofort"):(t.Value*50)+" ms";
+  redrawLanguage.Add(redraw);t.ValueChanged+=(o,e)=>redraw();redraw();
  }
 }

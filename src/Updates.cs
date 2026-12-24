@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.10.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.11.0.0")]
 public static class Updates {
- public const string Current="1.10.0";
+ public const string Current="1.11.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -90,12 +90,12 @@ public partial class Window {
  D available;
  string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
-  var bar=CardAt(options,0,239,720,108);
-  LabelAt(bar,"Updates",22,7,160,36,Ink,13,true);
-  autoCheck=Add(bar,new CheckBox(),22,52,481,42,"  Automatisch nach Updates suchen");
+  var bar=CardAt(updatesPage,0,0,720,196);
+  LabelAt(bar,"Updateprüfung",24,13,654,42,Mint,14,true);
+  autoCheck=Add(bar,new CheckBox(),24,122,672,46,"  Automatisch nach Updates suchen");
   autoCheck.Checked=!File.Exists(preference);
-  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",190,7,312,35,Muted,10);
-  update=Btn(bar,"Jetzt prüfen",516,33,186,()=>CheckUpdate(false));
+  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",24,59,433,44,Ink,11);
+  update=Btn(bar,"Jetzt prüfen",476,58,220,()=>CheckUpdate(false));
   installButton=Btn(this,"Aktualisieren",800,height-55,170,InstallOffered);
   installButton.Visible=false;
   timer.Tick+=(o,e)=>CheckUpdate(true);

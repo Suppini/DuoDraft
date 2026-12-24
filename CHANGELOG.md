@@ -4,6 +4,15 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.11.0 · 24 December 2026
+
+[560 local checks](Tests.txt) · [Draft](Draft.png) · [Queue](Queue.png) · [Party](Party.png)
+
+- Reorganised navigation into five gameplay pages and four app pages. Profile selection, Auto-Accept and Start/Pause remain accessible throughout.
+- Grouped the match acceptance delay and dodge timer under Queue. Moved Windows startup next to minimisation in Settings. Update checks and the changelog now have their own page.
+- Placed retry controls below outgoing swaps, separated draft and swap delays, and aligned the chat fields, colour editor and log actions. Existing automation rules and saved values are unchanged.
+- Checked all seven languages and ran the full simulated suite at 1280×720 and 1600×1000 under Mono. Verified executable startup with an existing profile. Native Windows and live League behaviour remain unverified.
+
 ## 1.10.0 · 24 December 2026
 
 [556 local checks](Tests.txt) · [Version and SHA-256](dist/version.json)

@@ -84,15 +84,20 @@ public partial class Window {
   var n=Add(parent,new NumericUpDown(),x,y,107,34);
   n.Font=new Font("Segoe UI",13);n.BackColor=Bg;n.Minimum=min;n.Maximum=max;n.Value=Math.Max(min,Math.Min(max,value));return n;
  }
- void QueuePage(Panel page,Panel row,Settings initial){
-  retryEnabled=Add(row,new CheckBox(),22,128,463,46,"  Zweite Anfrage nach");
+ void RetryControls(Panel row){
+  retryEnabled=Add(row,new CheckBox(),22,70,472,46,"  Zweite Anfrage nach");
   retryEnabled.Checked=initial.RetrySeconds>0;
-  retrySeconds=Number(row,500,136,2,60,initial.RetrySeconds>0?initial.RetrySeconds:5);
+  retrySeconds=Number(row,512,78,2,60,initial.RetrySeconds>0?initial.RetrySeconds:5);
   retrySeconds.Enabled=retryEnabled.Checked;
-  LabelAt(row,"s",620,127,70,44,Muted,12);
+  LabelAt(row,"s",635,70,70,44,Muted,12);
   retryEnabled.CheckedChanged+=(o,e)=>{retrySeconds.Enabled=retryEnabled.Checked;ApplySwapControls();};
   retrySeconds.ValueChanged+=(o,e)=>ApplySwapControls();
-  var box=CardAt(page,0,0,720,235);
+ }
+ void QueuePage(Panel page){
+  var accept=CardAt(page,0,0,720,150);
+  LabelAt(accept,"Auto-Accept",24,10,660,42,Lilac,14,true);
+  DelayRow(accept,4,"Verzögerung",67);
+  var box=CardAt(page,0,166,720,282);
   LabelAt(box,"Nach einem Dodge erneut suchen",24,15,670,45,Mint,14,true);
   int wait=initial.QueueDelay;
   int i=Array.IndexOf(presets,wait);
@@ -112,11 +117,7 @@ public partial class Window {
   };
   display();
   seconds.ValueChanged+=(o,e)=>change();minutes.ValueChanged+=(o,e)=>change();requeue.SelectedIndexChanged+=(o,e)=>change();
-  LabelAt(box,"Nur als Gruppenleiter bei einem Dodge außerhalb der Gruppe. Pause stoppt den Timer.",24,137,666,78,Muted,11);
-  var win=CardAt(page,0,253,720,130);
-  LabelAt(win,"Windows",24,10,660,40,Lilac,14,true);
-  var startup=Add(win,new CheckBox(),24,56,670,52,"  Bei der Anmeldung minimiert und pausiert starten");
-  BindStartup(startup);
+  LabelAt(box,"Nur als Gruppenleiter bei einem Dodge außerhalb der Gruppe. Pause stoppt den Timer.",24,154,666,88,Muted,11);
  }
  void BindStartup(CheckBox box){
   const string path=@"Software\Microsoft\Windows\CurrentVersion\Run",name="Suppinis Auto Accept Tool";

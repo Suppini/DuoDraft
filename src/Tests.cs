@@ -489,7 +489,11 @@ class Tests:IClient{
    Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==4,"D exhaust F flash");
    var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Einstellungen"));
    button.PerformClick();Application.DoEvents();
-   Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen")).Visible,"update preferences under settings");
+   Check(controls.Single(x=>x.Name=="WindowsStartup").Visible&&controls.Single(x=>x.Name=="Language").Visible,"startup and language under settings");
+   controls.OfType<Button>().Single(b=>b.Text=="Updates").PerformClick();
+   Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen")).Visible&&controls.OfType<Button>().Single(b=>b.Text=="Versionsverlauf").Visible,"update controls grouped with release history");
+   controls.OfType<Button>().Single(b=>b.Text=="Queue").PerformClick();
+   Check(controls.Single(x=>x.Name=="Requeue").Visible&&controls.Single(x=>x.Name=="Delay4").Visible&&!controls.Single(x=>x.Name=="WindowsStartup").Visible,"queue timings grouped away from Windows");
    controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
    Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==2,"chat page");
    controls.OfType<Button>().Single(b=>b.Text=="Gruppe && Tausch").PerformClick();
@@ -497,17 +501,19 @@ class Tests:IClient{
    controls.OfType<Button>().Single(b=>b.Text=="Timing").PerformClick();
 
    Check(!controls.Any(x=>x.Text=="Hauptrolle"||x.Text.Contains("Zweitrolle")),"no redundant role inputs");
-   var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Count(x=>x.Visible)==5,"timing panel");
-   ts.First(x=>x.Visible).Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
+   var ts=controls.OfType<TrackBar>().ToArray();Check(ts.Count(x=>x.Visible)==4,"timing panel");
+   ts.Single(x=>x.Name=="Delay0").Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
    Check(controls.OfType<TextBox>().Where(x=>x.MaxLength==35).All(x=>x.Parent.Height>=44),"larger champion fields");
    Check(controls.OfType<Button>().Where(x=>x.Visible).All(x=>x.Height>=44),"large click targets");
    Check(!controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("First Pick anfragen")),"draft separated from swaps");
    var sticky=controls.OfType<Button>().Single(b=>b.Text=="Start");
    var profile=controls.OfType<ComboBox>().Single(b=>b.Name=="ProfileSelector");
-   foreach(string tab in new[]{"Gruppe && Tausch","Timing","Einstellungen","Chat","Design","Logs","Autostart","Draft"}){
+   foreach(string tab in new[]{"Gruppe && Tausch","Timing","Einstellungen","Chat","Design","Logs","Queue","Updates","Draft"}){
     controls.OfType<Button>().Single(x=>x.Text==tab).PerformClick();
     Check(profile.Visible&&sticky.Visible&&controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept")).Visible,"fixed controls on "+tab);
    }
+   var sections=(Dictionary<Panel,Button>)typeof(Window).GetField("navigation",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
+   Check(sections.Count==9&&sections.Values.All(b=>b.Bottom<=b.Parent.ClientSize.Height&&!sections.Values.Any(other=>other!=b&&b.Bounds.IntersectsWith(other.Bounds))),"nine navigation targets fit the sidebar");
    var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
    var s=Settings.Load(temp);
    Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
@@ -607,7 +613,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.10.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.11.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

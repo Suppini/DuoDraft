@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.10.0
+# Suppinis Auto Accept Tool 1.11.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -21,13 +21,15 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 | Page | Controls |
 | --- | --- |
 | Draft | Picks, bans, two backups each, summoner spells |
+| Queue | Auto-Accept delay and requeue after a dodge |
 | Party & swaps | Current and previous premades, outgoing and incoming requests |
 | Chat | Independent messages for champion select and the post-game lobby |
-| Timing | Delays for all profiles |
-| Settings | Language, League folder, tray, updates and release notes |
+| Timing | Hover, lock-in, ban and swap delays for all profiles |
+| Settings | Language, League folder, Windows sign-in and tray behaviour |
 | Appearance | Six presets including dark mode, plus a custom palette |
+| Updates | Automatic checks, manual checks and release notes |
 | Logs | 300 visible entries and a TXT export of up to 5,000 diagnostic events |
-| Auto-start | Delayed requeue and Windows sign-in |
+
 
 ### Profiles and draft
 
@@ -62,14 +64,16 @@ To receive requests only, set **Outgoing request** to **Off** and **Incoming req
 
 **Send a second request after** allows one retry per outgoing step after 5 seconds by default. Change the interval to 2–60 seconds or clear the checkbox. The same request must be available again with the same target and slots. A pending exchange blocks the retry. This setting and the requeue delay apply across profiles.
 
-### Auto-start
+### Queue and Windows startup
+
+![Queue settings](Queue.png)
 
 Right-click the notification icon and select Start or Pause. Start uses the same checks as the main window. If it cannot start, the window opens so you can check the log.
 
 Both options below start off.
 
-- **Requeue after a dodge** offers Instant, 10 seconds, 20 seconds, 1 minute, 5 minutes, 10 minutes or a custom time up to 59:59. Existing minute settings carry over. Custom 00:00 means Instant. Off disables this feature. Only the party leader can use it. The app must observe the lobby and draft, then a direct return to the lobby or matchmaking with a confirmed dodge by someone outside the party. Instant leaves an already resumed search alone. With a positive delay the app cancels an immediately resumed search once to honour the delay. Pause cancels the countdown. Starting another search, changing party or queue, or losing the connection cancels the restart. A failed restart requires manual action.
-- **Start minimised and paused at sign-in** registers this EXE for the current Windows user. Untick to remove the entry before moving or deleting the EXE. Right-click the tray icon to start automation after connecting.
+- Under **Queue**, **Requeue after a dodge** offers Instant, 10 seconds, 20 seconds, 1 minute, 5 minutes, 10 minutes or a custom time up to 59:59. Existing minute settings carry over. Custom 00:00 means Instant. Off disables this feature. Only the party leader can use it. The app must observe the lobby and draft, then a direct return to the lobby or matchmaking with a confirmed dodge by someone outside the party. Instant leaves an already resumed search alone. With a positive delay the app cancels an immediately resumed search once to honour the delay. Pause cancels the countdown. Starting another search, changing party or queue, or losing the connection cancels the restart. A failed restart requires manual action.
+- Under **Settings**, **Start minimised and paused at sign-in** registers this EXE for the current Windows user. Untick to remove the entry before moving or deleting the EXE. Right-click the tray icon to start automation after connecting.
 
 ### Chat
 
