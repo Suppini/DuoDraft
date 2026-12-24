@@ -4,6 +4,14 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.11.1 · 24 December 2026
+
+[Local checks](Tests.txt) · [Focused dropdown](Selection.png)
+
+- Removed the system-blue selection fill from standard dropdowns. A thin focus indicator keeps the closed field readable. Open lists use the active theme's selection colour.
+- Preserved the existing profile and summoner spell renderers. No changes to automation or stored preferences.
+- Checked keyboard navigation and selection colours under Mono. Native Windows rendering remains unverified.
+
 ## 1.11.0 · 24 December 2026
 
 [560 local checks](Tests.txt) · [Draft](Draft.png) · [Queue](Queue.png) · [Party](Party.png)

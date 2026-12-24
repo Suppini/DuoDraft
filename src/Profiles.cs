@@ -81,7 +81,7 @@ public partial class Window {
  }
  void BuildProfiles(){
   LabelAt(rail,"PROFIL",20,compact?80:95,180,25,Muted,9,true);
-  customProfiles=List(rail,18,compact?109:124,185,titles.ToArray(),selected);
+  customProfiles=List(rail,18,compact?109:124,185,titles.ToArray(),selected,true);
   customProfiles.Name="ProfileSelector";
   customProfiles.DrawMode=DrawMode.OwnerDrawFixed;
   customProfiles.ItemHeight=compact?31:36;
@@ -167,7 +167,7 @@ public partial class Window {
  }
  ComboBox SpellList(int x,int value,string key){
   LabelAt(spellCard,key,x,61,32,44,Mint,13,true);
-  var list=List(spellCard,x+34,62,256,Engine.SpellNames,Math.Max(0,Array.IndexOf(Engine.SpellIds,value)));
+  var list=List(spellCard,x+34,62,256,Engine.SpellNames,Math.Max(0,Array.IndexOf(Engine.SpellIds,value)),true);
   list.DrawMode=DrawMode.OwnerDrawFixed;list.ItemHeight=38;list.Height=44;list.MaxDropDownItems=7;
   list.DrawItem+=(o,e)=>{
    if(e.Index<0)return;

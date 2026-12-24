@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.11.0
+# Suppinis Auto Accept Tool 1.11.1
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 

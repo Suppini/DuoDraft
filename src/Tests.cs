@@ -479,7 +479,7 @@ class Tests:IClient{
    Check(Clipboard.GetText().Contains("Pausiert"),"copy full log");
    controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
 
-   var spells=controls.OfType<ComboBox>().Where(x=>x.Name!="ProfileSelector"&&x.DrawMode==DrawMode.OwnerDrawFixed).OrderBy(x=>x.Left).ToArray();
+   var spells=controls.OfType<ComboBox>().Where(x=>x.Items.Contains("Flash")&&x.DrawMode==DrawMode.OwnerDrawFixed).OrderBy(x=>x.Left).ToArray();
    Check(spells.Length==2&&spells.All(x=>x.Visible),"both spells on draft");
    spells[0].SelectedItem="Exhaust";spells[1].SelectedItem="Heal";
    Check(Settings.Load(temp).Spell1==3&&Settings.Load(temp).Spell2==7,"D exhaust F heal autosaved");
@@ -536,6 +536,18 @@ class Tests:IClient{
    Check(worker.Live&&toggle.Text=="Pause","start without dialog");
    var outgoing=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("First Pick anfragen"));
    var incoming=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Gruppe annehmen · Rest manuell"));
+   Check(controls.OfType<ComboBox>().All(x=>x.DrawMode==DrawMode.OwnerDrawFixed),"all dropdowns use palette rendering");
+   using(var image=new System.Drawing.Bitmap(400,28))
+   using(var g=System.Drawing.Graphics.FromImage(image)){
+    var draw=typeof(ComboBox).GetMethod("OnDrawItem",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance);
+    foreach(var choiceBox in new[]{outgoing,incoming}){
+     Action<DrawItemState> paint=state=>draw.Invoke(choiceBox,new object[]{new DrawItemEventArgs(g,choiceBox.Font,new System.Drawing.Rectangle(0,0,400,28),1,state)});
+     paint(DrawItemState.ComboBoxEdit|DrawItemState.Selected|DrawItemState.Focus);
+     Check(image.GetPixel(395,14).ToArgb()==f.BackColor.ToArgb()&&image.GetPixel(1,14).ToArgb()!=f.BackColor.ToArgb(),"focused closed choice keeps app background and focus marker");
+     paint(DrawItemState.Selected);
+     Check(image.GetPixel(395,14).ToArgb()==System.Drawing.Color.FromArgb(191,169,255).ToArgb(),"open choice uses theme highlight");
+    }
+   }
    var activeSession=worker.Config.SessionKey;
    outgoing.SelectedIndex=3;Check(worker.Config.Swap==3&&Settings.Load(temp).Swap==3,"duo setting live and saved");
    outgoing.SelectedIndex=1;Check(worker.Config.Swap==1,"enable outgoing pick order while live");
@@ -613,7 +625,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.11.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.11.2"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

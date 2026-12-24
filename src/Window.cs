@@ -39,8 +39,31 @@ public partial class Window:Form {
  Button Btn(Control p,string s,int x,int y,int w,Action action){
   var b=Add(p,new Button(),x,y,w,44,s);b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.BackColor=Color.FromArgb(53,54,78);b.Cursor=Cursors.Hand;b.Click+=(o,e)=>action();return b;
  }
- ComboBox List(Control p,int x,int y,int w,string[] data,int index){
-  var b=Add(p,new ComboBox(),x,y,w,28);b.BackColor=Bg;b.FlatStyle=FlatStyle.Flat;b.DropDownStyle=ComboBoxStyle.DropDownList;b.Font=new Font("Segoe UI",12);b.Items.AddRange(data);b.SelectedIndex=index;return b;
+ ComboBox List(Control p,int x,int y,int w,string[] data,int index,bool customDrawing=false){
+  var b=Add(p,new ComboBox(),x,y,w,28);b.BackColor=Bg;b.FlatStyle=FlatStyle.Flat;b.DropDownStyle=ComboBoxStyle.DropDownList;b.Font=new Font("Segoe UI",12);if(!customDrawing){
+   b.DrawMode=DrawMode.OwnerDrawFixed;b.ItemHeight=28;
+   b.DrawItem+=(o,e)=>DrawChoice(b,e);
+   b.GotFocus+=(o,e)=>b.Invalidate();
+   b.LostFocus+=(o,e)=>b.Invalidate();
+   b.DropDownClosed+=(o,e)=>b.Invalidate();
+  }
+  b.Items.AddRange(data);b.SelectedIndex=index;return b;
+ }
+ void DrawChoice(ComboBox box,DrawItemEventArgs e){
+  bool closed=(e.State&DrawItemState.ComboBoxEdit)!=0;
+  bool selected=(e.State&DrawItemState.Selected)!=0;
+  bool focus=closed&&(box.Focused||(e.State&DrawItemState.Focus)!=0);
+  var fill=!closed&&selected?Lilac:Bg;
+  var r=e.Bounds;
+  using(var brush=new SolidBrush(fill))e.Graphics.FillRectangle(brush,r);
+  if(focus){
+   using(var brush=new SolidBrush(Readable(Lilac,Bg)))e.Graphics.FillRectangle(brush,r.Left,r.Top+3,3,Math.Max(1,r.Height-6));
+  }
+  if(e.Index<0||e.Index>=box.Items.Count)return;
+  r.Inflate(-8,0);
+  TextRenderer.DrawText(e.Graphics,box.GetItemText(box.Items[e.Index]),box.Font,r,
+   !closed&&selected?Contrast(fill):Readable(Ink,fill),
+   TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis);
  }
  void Ui(Action a){if(!IsDisposed&&IsHandleCreated)try{BeginInvoke(a);}catch(InvalidOperationException){}}
  readonly List<string> rawLog=new List<string>();
