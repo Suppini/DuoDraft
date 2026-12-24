@@ -90,6 +90,7 @@ public static class Data {
 public class Job {
  public string Key,Label,Path,Body;
  public int Id=-1,Champ;
+ public string Target; public bool Retry;
  public int FromSlot=-1,ToSlot=-1;
  public Job(string k,string label,string path,string body=null){Key=k;Label=label;Path=path;Body=body;}
 }
@@ -101,9 +102,13 @@ public partial class Engine {
  public HashSet<string> Done=new HashSet<string>();
  Dictionary<string,long> since=new Dictionary<string,long>();
  public string Game=null;
- public void Reset(){givenFrom=givenTo=-1;Done.Clear();since.Clear();Picks.Clear();Bans.Clear();MissingBanList=false;Game=null;}
+ readonly Dictionary<string,Job> sent=new Dictionary<string,Job>();
+ readonly Dictionary<string,long> sentAt=new Dictionary<string,long>();
+ public void Reset(){sent.Clear();sentAt.Clear();givenFrom=givenTo=-1;Done.Clear();since.Clear();Picks.Clear();Bans.Clear();MissingBanList=false;Game=null;}
  public bool Due(Job j,long now,int delay){
-  if(j==null||Done.Contains(j.Key))return false;
+  if(j==null)return false;
+  if(j.Retry)return Done.Add(j.Key+"/2");
+  if(Done.Contains(j.Key))return false;
   if(!since.ContainsKey(j.Key))since[j.Key]=now;
   if(now-since[j.Key]<delay)return false;
   Done.Add(j.Key);return true;
@@ -155,7 +160,7 @@ public partial class Engine {
   if(phase=="PLANNING"||phase=="FINALIZATION"||phase=="PICK")return false;
   return a.B("isInProgress")||(phase=="BAN"&&!a.ContainsKey("isInProgress"));
  }
- public IEnumerable<Job> Plan(D s,Settings c){
+ public IEnumerable<Job> Plan(D s,Settings c,long now=0){
   var phase=s.Obj("timer").S("phase").ToUpperInvariant();
   bool draft=phase=="PLANNING"||phase=="BAN_PICK"||phase=="BAN";
   var me=s.N("localPlayerCellId");var team=s.Rows("myTeam").ToArray();
@@ -191,10 +196,20 @@ public partial class Engine {
   }
   if(!draft||Practice||c.Swap<1||c.Swap>3)yield break;
   var request=Outgoing(s,c.Swap,team,me);
-  if(request!=null)yield return request;
+  if(request==null)yield break;
+  if(Done.Contains(request.Key)){
+   Job first;
+   if(c.RetrySeconds<2||Done.Contains(request.Key+"/2")||!sent.TryGetValue(request.Key,out first)||
+      now-sentAt[request.Key]<c.RetrySeconds*1000L||first.Path!=request.Path||first.Target!=request.Target||
+      first.FromSlot!=request.FromSlot||first.ToSlot!=request.ToSlot)yield break;
+   request.Retry=true;request.Label+=" · 2/2";
+  }
+  yield return request;
  }
  int givenFrom=-1,givenTo=-1;
- public void SentSwap(Job job){
+ public void SentSwap(Job job,long now=0){
+  if(job.Retry||(job.Key!="giveLast"&&job.Key!="swap"))return;
+  sent[job.Key]=job;sentAt[job.Key]=now;
   if(job.Key=="giveLast"){givenFrom=job.FromSlot;givenTo=job.ToSlot;}
  }
  Job Outgoing(D s,int mode,D[] team,int me){
@@ -211,24 +226,26 @@ public partial class Engine {
   int target=0;
   bool offer=false;
   if(mode==3){
-   if(picks.Length!=team.Length||party.Length!=1||Done.Contains("swap"))return null;
+   if(picks.Length!=team.Length||party.Length!=1)return null;
    var mates=team.Where(t=>t.N("cellId")!=me&&PartyDecision(t,team,me)==1).ToArray();
    if(mates.Length!=1)return null;
    int mate=Array.FindIndex(picks,p=>p.Cell==mates[0].N("cellId"));
    if(mate<0)return null;
    if(Done.Contains("giveLast")){
     // A successful POST is only a request. Wait for both players to exchange slots.
-    if(own!=givenTo||mate!=givenFrom)return null;
+    if(own==givenFrom&&mate==givenTo&&!Done.Contains("swap")){target=mate;offer=true;}
+    else if(own!=givenTo||mate!=givenFrom)return null;
    }else if(own==picks.Length-1&&picks[mate].Round<picks[own].Round){
     target=mate;offer=true;
    }
   }
   if(picks[target].Locked||(order&&picks[target].Round>=picks[own].Round))return null;
   var swaps=s.Rows(order?"pickOrderSwaps":"positionSwaps").ToArray();
-  if(order&&swaps.Any(x=>x.S("state")=="SENT"||x.S("state")=="RECEIVED"))return null;
+  if(swaps.Any(x=>x.S("state")=="SENT"||x.S("state")=="RECEIVED"))return null;
   var options=swaps.Where(t=>t.N("cellId")==picks[target].Cell&&t.S("state")=="AVAILABLE").ToArray();
   if(options.Length!=1||options[0].N("id")<0)return null;
+  var player=team.Single(t=>t.N("cellId")==picks[target].Cell);
   return new Job(offer?"giveLast":"swap",offer?"Letzten Pick anbieten":(order?"Pickplatz":"Rolle")+" anfragen · First Pick",
-   Session+(order?"/pick-order-swaps/":"/position-swaps/")+options[0].N("id")+"/request"){FromSlot=own,ToSlot=target};
+   Session+(order?"/pick-order-swaps/":"/position-swaps/")+options[0].N("id")+"/request"){Target=player.S("puuid")+"|"+player.S("summonerId")+"|"+player.S("assignedPosition")+"|"+picks[target].Cell,FromSlot=own,ToSlot=target};
  }
 }

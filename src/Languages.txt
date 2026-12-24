@@ -174,7 +174,6 @@ nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без п�
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
 Neu in {0}|New in {0}|{0} yenilikleri|Nouveautés {0}|Novedades {0}|Новое в {0}|Nowości {0}
-Duo-Pickreihenfolge und Öffnen über die Taskleiste.|Duo pick order and taskbar restore.|İkili seçim sırası ve görev çubuğundan açma.|Ordre de sélection en duo et retour depuis la barre des tâches.|Orden de dúo y acceso desde la barra de tareas.|Очередь выбора для дуо и открытие с панели задач.|Kolejność duetu i przywracanie z paska zadań.
 Versionsverlauf|Changelog|Sürüm geçmişi|Historique|Historial|История версий|Historia zmian
 Ohne Haken wird der Ban nur vorausgewählt. Du bestätigst ihn selbst.|Leave unticked to preselect the ban without confirming it.|İşaretlemezsen yasaklama yalnızca ön seçimde kalır.|Décoche pour présélectionner le ban sans le confirmer.|Desmarca para preseleccionar el bloqueo sin confirmarlo.|Сними флажок, чтобы выбрать чемпиона для бана без подтверждения.|Odznacz, aby wskazać bohatera bez zatwierdzania blokady.
 Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne
@@ -221,5 +220,21 @@ Top|Top|Üst koridor|Haut|Superior|Верх|Góra
 Gruppe|Party|Grup|Groupe|Grupo|Группа|Grupa
 Solo|Solo|Tek başına|En solo|En solitario|В одиночку|Solo
 Tauschregeln aktiv|Swap settings applied|Takas ayarları uygulandı|Règles d’échange appliquées|Ajustes de intercambio aplicados|Настройки обмена применены|Zastosowano ustawienia zamian
-Duo zuletzt → dann First Pick|Duo last → then first pick|Duo son → sonra ilk seçim|Duo en dernier → premier choix|Dúo al final → primer turno|Дуо последним → первый выбор|Duo na końcu → pierwszy wybór
 Letzten Pick anbieten|Offer last pick|Son sırayı teklif et|Proposer le dernier choix|Ofrecer el último turno|Предложить последний выбор|Zaproponuj ostatni wybór
+
+Schnellstart, zweite Anfrage und Queue-Neustart.|Quick start, swap retries and requeueing.|Hızlı başlatma, ikinci istek ve yeniden sıraya girme.|Démarrage rapide, deuxième demande et relance de la file.|Inicio rápido, segunda solicitud y reinicio de cola.|Быстрый запуск, повторный запрос и новый поиск.|Szybki start, druga prośba i ponowne wyszukiwanie.
+First Pick anfragen|Request first pick|İlk seçimi iste|Demander le premier choix|Pedir el primer turno|Запросить первый выбор|Poproś o pierwszy wybór
+Rolle mit First Pick tauschen|Swap roles with first pick|İlk seçenle rol değiştir|Échanger les rôles avec le premier choix|Cambiar rol con quien elige primero|Обмен ролями с первым игроком|Zamień role z pierwszym graczem
+Last Pick fürs Duo → First Pick für mich|Last pick for duo → first pick for me|İkiliye son seçim → bana ilk seçim|Dernier choix au duo → premier pour moi|Último para mi dúo → primero para mí|Напарнику последний → мне первый|Dla duo ostatni → dla mnie pierwszy
+Zweite Anfrage nach|Send a second request after|İkinci istek için bekleme süresi|Envoyer une seconde demande après|Enviar otra solicitud después de|Повторить запрос через|Wyślij drugą prośbę po
+Autostart|Auto-start|Otomatik başlat|Démarrage|Inicio automático|Автозапуск|Autostart
+Nach einem Dodge erneut suchen|Requeue after a dodge|Biri seçimden çıkarsa yeniden sıraya gir|Relancer la file après un abandon en sélection|Volver a la cola si alguien abandona la selección|Повторный поиск при выходе из выбора|Wznów wyszukiwanie po wyjściu z wyboru postaci
+Eigene Wartezeit|Custom delay|Özel süre|Délai personnalisé|Tiempo personalizado|Свой интервал|Własny czas
+Nur als Gruppenleiter bei einem Dodge außerhalb der Gruppe. Pause stoppt den Timer.|Only as party leader when someone outside your party dodges. Pause cancels the timer.|Yalnızca grup lideriysen ve gruptan olmayan biri çıkarsa. Duraklatmak sayacı iptal eder.|Uniquement si tu diriges le groupe et qu’un autre joueur hors du groupe quitte la sélection. Pause annule le minuteur.|Solo si lideras el grupo y abandona alguien ajeno a él. Pausar cancela el temporizador.|Только для лидера, если вышел игрок вне группы. Пауза отменяет таймер.|Tylko dla lidera, gdy wyjdzie ktoś spoza grupy. Pauza anuluje odliczanie.
+Bei der Anmeldung minimiert und pausiert starten|Start minimised and paused at sign-in|Oturum açıldığında simge durumunda ve duraklatılmış başlat|Lancer en mode réduit et en pause à la connexion|Iniciar minimizado y en pausa al iniciar sesión|При входе запускать свёрнутым и на паузе|Uruchom po zalogowaniu w tle, z włączoną pauzą
+Autostart nicht verfügbar|Auto-start unavailable|Otomatik başlatma kullanılamıyor|Démarrage automatique indisponible|Inicio automático no disponible|Автозапуск недоступен|Autostart niedostępny
+Dodge erkannt|Dodge detected|Seçimden çıkış algılandı|Abandon en sélection détecté|Abandono en selección detectado|Выход из выбора|Wykryto wyjście z wyboru
+Neustart abgebrochen|Requeue cancelled|Yeniden arama iptal edildi|Relance annulée|Reinicio de cola cancelado|Повторный поиск отменён|Anulowano wznowienie
+Neue Suche in|Requeue in|Yeni aramaya kalan süre|Nouvelle recherche dans|Nueva búsqueda en|Новый поиск через|Ponowne wyszukiwanie za
+Spielsuche gestartet|Matchmaking started|Maç arama başladı|Recherche lancée|Búsqueda iniciada|Поиск начат|Rozpoczęto wyszukiwanie
+Neustart fehlgeschlagen|Requeue failed|Yeniden arama başarısız|Échec de la relance|Error al reiniciar la cola|Не удалось начать поиск|Nie udało się wznowić wyszukiwania

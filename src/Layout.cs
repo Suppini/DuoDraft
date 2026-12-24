@@ -15,9 +15,9 @@ public partial class Window {
  }
  Panel Section(string name,string hint,int index){
   var p=Add(this,new Panel(),250,pageY,720,448);p.Visible=false;
-  int pitch=compact?49:56;
+  int pitch=compact?47:54;
   var b=Btn(rail,name,14,(compact?207:232)+pitch*index+(index>=4?16:0),194,()=>Page(p));
-  b.Height=pitch-5;b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(43,0,0,0);
+  b.Height=Math.Max(44,pitch-5);b.TextAlign=ContentAlignment.MiddleLeft;b.Padding=new Padding(43,0,0,0);
   b.Paint+=(o,a)=>DrawSymbol(a.Graphics,b,index);
   navigation.Add(p,b);Hint(b,hint);
   return p;
@@ -32,6 +32,7 @@ public partial class Window {
     case 2:g.DrawPolygon(pen,new[]{new Point(0,1),new Point(18,1),new Point(18,14),new Point(8,14),new Point(2,18),new Point(2,14),new Point(0,14)});g.DrawLine(pen,4,7,14,7);break;
     case 3:g.DrawEllipse(pen,0,0,18,18);g.DrawLines(pen,new[]{new Point(9,3),new Point(9,9),new Point(14,12)});break;
     case 4:for(int n=0;n<3;n++){int y=n*7+2,x=n==1?11:3;g.DrawLine(pen,0,y,x,y);g.DrawEllipse(pen,x,y-2,4,4);g.DrawLine(pen,x+4,y,18,y);}break;
+    case 7:g.DrawArc(pen,0,0,18,18,-65,294);g.DrawLines(pen,new[]{new Point(8,0),new Point(14,1),new Point(13,7)});break;
     case 5:g.DrawEllipse(pen,0,3,14,14);g.DrawEllipse(pen,6,0,12,12);break;
     default:for(int n=0;n<3;n++){g.DrawLine(pen,0,n*7+2,2,n*7+2);g.DrawLine(pen,6,n*7+2,18,n*7+2);}break;
    }
@@ -109,11 +110,12 @@ public partial class Window {
    }
   }
   worker.Duo=(value,last)=>Ui(()=>{currentGroup=value;pastGroup=last;RenderGroups();});
-  var row=CardAt(duoPage,0,254,720,166);
-  LabelAt(row,"Ausgehende Anfrage",22,20,280,42,Ink,11,true);
-  swap=List(row,322,22,374,new[]{"Aus","Pickreihenfolge","Rolle","Duo zuletzt → dann First Pick"},initial.Swap);
-  LabelAt(row,"Eingehende Anfragen",22,95,282,42,Ink,11,true);
-  trust=List(row,322,96,374,new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
+  var row=CardAt(duoPage,0,254,720,194);
+  QueuePage(Section("Autostart","Autostart",7),row,initial);
+  LabelAt(row,"Ausgehende Anfrage",22,9,260,42,Ink,11,true);
+  swap=List(row,286,15,410,new[]{"Aus","First Pick anfragen","Rolle mit First Pick tauschen","Last Pick fürs Duo → First Pick für mich"},initial.Swap);
+  LabelAt(row,"Eingehende Anfragen",22,69,260,42,Ink,11,true);
+  trust=List(row,286,75,410,new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
   for(int i=0;i<2;i++){
    bool end=i==1;
    var box=CardAt(chatPage,0,190*i,720,170);

@@ -4,6 +4,17 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.9.0 · 24 December 2026
+
+[532 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Party settings](Party.png)
+
+- Replaced the fixed Pause command in the tray with Start or Pause according to the current state. A failed start brings the window back for troubleshooting.
+- Clarified outgoing pick order, role and duo choices in all seven languages. Existing choices keep their meaning.
+- Added one optional retry per outgoing swap step after 5 seconds by default, adjustable from 2 to 60 seconds. The client must offer the same exchange again. Incoming requests remain independent.
+- Added an opt-in requeue timer for party leaders after a confirmed dodge outside the party. Choose 1, 5, 10 or a custom 1–59 minutes. An immediately resumed search is stopped for the delay. Pause cancels the timer.
+- Added optional minimised, paused startup at Windows sign-in for the current user.
+- Passed two local runs under Mono at 1280×720 and 1600×1000 with simulated client data. Checked the release executable with an existing profile. Windows sign-in and live League behaviour remain unverified.
+
 ## 1.8.0 · 24 December 2026
 
 [481 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Party settings](Party.png)

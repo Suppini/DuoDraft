@@ -59,7 +59,7 @@ public class Worker {
   try{
    if(!AllowedRequest(job,c)||!Live||Stop||Config!=c)return;
    client.Call(job.Path,job.Id>=0||job.Key=="spells"?"PATCH":"POST",job.Body);
-   e.SentSwap(job);
+   e.SentSwap(job,clock.ElapsedMilliseconds);
    Log("Gesendet · "+job.Label);
    if(i==1||i==2)pending[job]=now;
   }catch(Exception ex){if(i==2){Log("Ban abgelehnt · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");return;}if(job.Key=="chat"||job.Key=="endchat"||job.Key=="spells"){Log(job.Label+" nicht bestätigt · "+Problem(ex)+" · manuell prüfen");return;}Log("Abgelehnt oder unterbrochen · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");Pause();}
@@ -146,6 +146,7 @@ public class Worker {
   Send(job,c,-1,now,live);
  }
  public void Run(){
+  Requeue queue=null;
   string path=null,phase=""; long partyAt=-1,chatAt=-1;string sentGame=null;Settings old=null;bool wasLive=false;
   while(!Stop){
    var c=Config;bool live=Live;
@@ -171,11 +172,14 @@ public class Worker {
     if(String.IsNullOrEmpty(p))throw new IOException();
     Phase=p;Connected=true;lastError="";
     if(p!="ChampSelect")sentGame=null;
+    if(!live||c.RequeueMinutes<=0||c.RequeueMinutes>59)queue=null;
+    else if(queue==null||old==null||old.SessionKey!=c.SessionKey||old.RequeueMinutes!=c.RequeueMinutes)queue=new Requeue();
+    D observed=null;
     if(p=="Lobby"||p=="Matchmaking"||p=="ReadyCheck"){
 
      if(now>partyAt||phase!=p){
       partyAt=now+1200;
-      try{var lobby=client.Call("/lol-lobby/v2/lobby") as D;if(lobby!=null||p!="ReadyCheck")e.Party(lobby);}catch{e.Party(null);}
+      try{var lobby=observed=client.Call("/lol-lobby/v2/lobby") as D;if(lobby!=null||p!="ReadyCheck")e.Party(lobby);}catch{e.Party(null);}
       if(e.HasPartner&&p!="ReadyCheck")e.ResolveName(client);
      }
     }else if(p!="ChampSelect")e.Party(null);
@@ -192,7 +196,8 @@ public class Worker {
      e.Reset();pending.Clear();phase=p;old=c;wasLive=live;
     }
     PostGame(c,p,now,live);
-    Status("Verbunden  /  "+p);
+    string countdown=queue==null?null:queue.Tick(client,p,observed,now,c.RequeueMinutes,()=>Live&&!Stop&&Config==c,Log);
+    Status(countdown??("Verbunden  /  "+p));
     if(p=="ReadyCheck"&&c.Accept){
      var r=client.Call(Engine.Ready) as D;
      if(r.S("playerResponse")=="Accepted"&&e.Done.Add("confirmed"))Log("Queue angenommen");
@@ -212,6 +217,7 @@ public class Worker {
        if(e.Practice)Log("Practice Tool · Rollenfilter aus");
        if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Gruppe · "+e.PartyNames.Length:"Keine Premades erkannt · Swaps manuell");
       }
+      if(queue!=null&&!e.Practice)queue.Draft();
       Verify(s,now,c);
       var timer=s.Obj("timer").S("phase").ToUpperInvariant();
       var own=s.Rows("myTeam").FirstOrDefault(t=>t.N("cellId")==s.N("localPlayerCellId"));
@@ -243,7 +249,7 @@ public class Worker {
        if(live&&myBan&&configured&&!roleOk&&e.Done.Add("banrole"))Log("Ban pausiert · Rollenfilter");
        if(live&&myBan&&configured&&roleOk&&ban.N("championId")<=0&&!e.Plan(s,c).Any(x=>x.Key.StartsWith("Ban"))&&e.Done.Add("banblocked"))Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
        if(e.Practice)Status("Practice Tool  /  "+timer);
-       foreach(var j in e.Plan(s,profile))Send(j,c,(j.Key=="swap"||j.Key=="giveLast")?3:j.Key.StartsWith("Hover")?0:j.Key.StartsWith("Pick")?1:2,now,live);
+       foreach(var j in e.Plan(s,profile,now))Send(j,c,(j.Key=="swap"||j.Key=="giveLast")?3:j.Key.StartsWith("Hover")?0:j.Key.StartsWith("Pick")?1:2,now,live);
       }
       if(roleOk)Send(Engine.Spells(c,own),c,-1,now,live);
       if(c.Chat&&!e.Practice&&sentGame!=e.Game&&!e.Done.Contains("chat")&&now>=chatAt){
@@ -258,7 +264,7 @@ public class Worker {
     }
     Thread.Sleep(p=="ChampSelect"||p=="ReadyCheck"?130:p=="InProgress"?2000:320);
    }catch(Exception ex){
-    Phase="";Connected=false;client=null;e.Party(null);ShowDuo();
+    queue=null;Phase="";Connected=false;client=null;e.Party(null);ShowDuo();
     if(Live){Pause();Log("Verbindung verloren · Live pausiert");}
     string issue=reason+" · "+Problem(ex);if(issue!=lastError){Log(issue);lastError=issue;}
     Status(ex is FileNotFoundException||ex is DirectoryNotFoundException?"League offline · Ordner prüfen":reason+" · "+Problem(ex));Thread.Sleep(1800);

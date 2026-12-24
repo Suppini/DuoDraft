@@ -126,7 +126,7 @@ public partial class Window {
   var news=CardAt(options,0,359,720,88);
   var newsTitle=LabelAt(news,"",20,5,423,28,Lilac,10,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Duo-Pickreihenfolge und Öffnen über die Taskleiste.",20,32,454,48,Ink,9);
+  LabelAt(news,"Schnellstart, zweite Anfrage und Queue-Neustart.",20,32,454,48,Ink,9);
   Btn(news,"Versionsverlauf",482,22,222,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
@@ -173,7 +173,7 @@ public partial class Window {
     RenderRecent();
    }finally{events.EndUpdate();}
    var menu=tray.ContextMenu.MenuItems;
-   menu[0].Text=T("Öffnen");menu[1].Text=T("Pause");menu[2].Text=T("Beenden");
+   menu[0].Text=T("Öffnen");RefreshTray();menu[2].Text=T("Beenden");
    start.Text=T(worker.Live?"Pause":"Start");mode.Text=T(worker.Live?"AKTIV":"PAUSIERT");
    tray.Text=Brand+" · "+T(worker.Live?"Aktiv":"Pausiert");
    foreach(var kv in helpKeys){

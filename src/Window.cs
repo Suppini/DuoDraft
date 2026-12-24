@@ -69,15 +69,16 @@ public partial class Window:Form {
   var registration=ThreadPool.RegisterWaitForSingleObject(signal,(state,timeout)=>Ui(OpenWindow),null,Timeout.Infinite,false);
   FormClosed+=(o,e)=>registration.Unregister(null);
  }
+ void RefreshTray(){tray.ContextMenu.MenuItems[1].Text=T(worker.Live?"Pause":"Start");}
  void Pause(){
-  worker.Live=false;mode.Text=T("PAUSIERT");mode.ForeColor=Readable(Lilac,Bg);start.Text=T("Start");start.BackColor=Lilac;
+  worker.Live=false;RefreshTray();mode.Text=T("PAUSIERT");mode.ForeColor=Readable(Lilac,Bg);start.Text=T("Start");start.BackColor=Lilac;
   tray.Text=Brand+" · "+T("Pausiert");start.ForeColor=Contrast(Lilac);ShowSave("Automatisch gespeichert");
  }
  void SafeApply(bool live){
   try{Apply(live);}catch(Exception ex){Pause();Log("Einstellungen · "+ex.GetType().Name+" · pausiert");}
  }
  Settings Snapshot(){
-  return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),Role=ProfileRole,Swap=OutgoingMode,AcceptFriends=IncomingPolicy>0,Policy=IncomingPolicy,
+  return new Settings{Folder=folder.Text.Trim().Trim(new char[]{(char)34}),RetrySeconds=Retry,RequeueMinutes=WaitMinutes,Role=ProfileRole,Swap=OutgoingMode,AcceptFriends=IncomingPolicy>0,Policy=IncomingPolicy,
    Secondary=profiles[selected].Secondary,OtherPicks=profiles[selected].OtherPicks,
    Spell1=Engine.SpellIds[spell1.SelectedIndex],Spell2=Engine.SpellIds[spell2.SelectedIndex],Chat=chat.Checked,Message=line.Text.Trim(),EndChat=endChat.Checked,EndMessage=endLine.Text.Trim(),
    Picks=champs.Take(3).Select(b=>b.Text.Trim()).ToArray(),Bans=champs.Skip(3).Select(b=>values[b]).ToArray(),
@@ -100,7 +101,7 @@ public partial class Window:Form {
   try{Persist(c);}catch(Exception ex){Log("Speichern fehlgeschlagen · "+ex.GetType().Name);return;}
   worker.Config=c;
   if(live){
-   worker.Live=true;mode.Text=T("AKTIV");mode.ForeColor=Readable(Mint,Bg);start.Text=T("Pause");start.BackColor=Mint;
+   worker.Live=true;RefreshTray();mode.Text=T("AKTIV");mode.ForeColor=Readable(Mint,Bg);start.Text=T("Pause");start.BackColor=Mint;
    tray.Text=Brand+" · "+T("Aktiv");start.ForeColor=Contrast(Mint);ShowSave("Aktiv · Änderungen nach Pause und Start");
   }
   Log(live?"Aktiv · "+SwapInfo(c):"Gespeichert");
@@ -130,7 +131,8 @@ public partial class Window:Form {
   events.KeyDown+=(o,e)=>{if(e.Control&&e.KeyCode==Keys.C){CopyLog(false);e.SuppressKeyPress=true;}};
   Hint(events,"Strg + C kopiert die Auswahl. Vor dem Teilen auf Namen prüfen.");
   copyStatus=LabelAt(logs,"",0,397,720,38,Muted,9);
-  tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Pause",(o,e)=>{Pause();Log("Im Infobereich pausiert");}),new MenuItem("Beenden",(o,e)=>Close())});
+  tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Start",(o,e)=>{bool starting=!worker.Live;SafeApply(true);if(starting&&!worker.Live)OpenWindow();}),new MenuItem("Beenden",(o,e)=>Close())});
+  tray.ContextMenu.Popup+=(o,e)=>RefreshTray();
   tray.DoubleClick+=(o,e)=>OpenWindow();tray.Visible=true;
   Resize+=(o,e)=>{if(WindowState==FormWindowState.Minimized&&flags[4].Checked)Hide();};
   popup.Face=Face;popup.Choose=name=>FinishSearch(name);Controls.Add(popup);
@@ -145,6 +147,7 @@ public partial class Window:Form {
   worker.Roster=arr=>Ui(()=>SetRoster(arr));
   ActiveControl=draftTab;
   LoadIcons();BuildProfiles();BindLanguage(this);loading=false;Pause();RefreshDesign();RenderLanguage();Log("Pausiert · keine automatischen Aktionen");
+  if(!testing&&!firstLaunch&&Environment.GetCommandLineArgs().Contains("--minimized"))Shown+=(o,e)=>WindowState=FormWindowState.Minimized;
   if(firstLaunch)Shown+=(o,e)=>FirstLanguage();
   if(!testing)Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
   Shown+=(o,e)=>{if(!testing){Updates.Cleanup();if(autoCheck.Checked)CheckUpdate(true);}};

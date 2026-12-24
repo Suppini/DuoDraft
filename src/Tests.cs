@@ -206,7 +206,47 @@ class Tests:IClient{
   engine.Party(null);
   Check(!engine.Incoming(session,strict).Any(),"no stale permissions");
  }
+ class SearchClient:IClient {
+  public string State="StrangerDodged",Phase="Lobby";
+  public D Lobby=Read("{'partyId':'party','localMember':{'puuid':'a','isLeader':true},'members':[{'puuid':'a'}],'gameConfig':{'queueId':420},'canStartActivity':true}");
+  public int starts,stops;
+  public object Call(string path,string method="GET",string body=null){
+   if(path=="/lol-gameflow/v1/gameflow-phase")return Phase;
+   if(path=="/lol-gameflow/v1/session")return Read("{'gameDodge':{'state':'"+State+"','phase':'ChampSelect'}}");
+   if(path=="/lol-lobby/v2/lobby")return Lobby;
+   if(path!="/lol-lobby/v2/lobby/matchmaking/search")throw new Exception(path);
+   if(method=="POST")starts++;else if(method=="DELETE")stops++;
+   return null;
+  }
+ }
+ static void QueueChecks(){
+  foreach(string scenario in new[]{"normal","auto","party","unknown","leader","changed","queue","manual","cancel","pause","blocked","game","practice","lost","minute5","minute10","custom"}){
+   var c=new SearchClient();var q=new Requeue();
+   int delay=scenario=="minute5"?5:scenario=="minute10"?10:scenario=="custom"?7:1;
+   Func<string,long,string> tick=(p,n)=>{c.Phase=p;return q.Tick(c,p,p=="ChampSelect"?null:c.Lobby,n,delay,()=>scenario!="pause"||n<delay*60000,s=>{});};
+   if(scenario=="leader")c.Lobby.Obj("localMember")["isLeader"]=false;
+   tick("ReadyCheck",0);tick("ChampSelect",0);if(scenario!="practice")q.Draft();
+   if(scenario=="game")tick("InProgress",0);
+   if(scenario=="party")c.State="PartyDodged";
+   if(scenario=="unknown")c.State="Invalid";
+   if(scenario=="lost")c.Lobby=null;
+   bool auto=scenario=="auto";
+   tick(auto?"Matchmaking":"Lobby",0);
+   if(auto)tick("Matchmaking",100);
+   tick("Lobby",1000);
+   if(scenario=="changed")c.Lobby["partyId"]="new";
+   if(scenario=="queue")c.Lobby.Obj("gameConfig")["queueId"]=440;
+   if(scenario=="manual"||scenario=="cancel")tick("Matchmaking",2000);
+   if(scenario=="blocked")c.Lobby["canStartActivity"]=false;
+   bool ok=auto||scenario=="normal"||delay!=1;
+   var msg=tick("Lobby",delay*60000-1);
+   Check(c.starts==0&&(!ok||msg.EndsWith("00:01")),"wait until deadline "+scenario);
+   tick("Lobby",delay*60000);tick("Lobby",delay*60000+1000);
+   Check(c.starts==(ok?1:0)&&c.stops==(auto?1:0),"verified requeue "+scenario);
+  }
+ }
  static void OrderChecks(){
+  QueueChecks();
   var mock=new DraftMock{Chain=true};
   var worker=new Worker{Config=new Settings{Swap=3,Policy=1,Pick=false,Hover=false},Live=true,Connect=s=>mock,Log=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{},Status=s=>{}};
   mock.Owner=worker;worker.Run();
@@ -228,6 +268,17 @@ class Tests:IClient{
   Check(give.Path.EndsWith("/42/request")&&Worker.AllowedRequest(give,mode)&&!Worker.AllowedRequest(give,new Settings{Swap=1}),"last pick offered only to mate");
   Check(e.Due(give,0,0),"first request ready");e.SentSwap(give);
   Check(!e.Plan(draft,mode).Any(),"no follow-up on unchanged or declined request");
+  foreach(int m in new[]{1,2,3}){
+   var fresh=new Engine();fresh.Party(party);
+   var config=new Settings{Swap=m};
+   var original=fresh.Plan(draft,config).Single();fresh.Due(original,0,0);fresh.SentSwap(original,10);
+   Check(!fresh.Plan(draft,config,5009).Any(),"retry waits "+m);
+   var target=draft.Rows(m==2?"positionSwaps":"pickOrderSwaps").ElementAt(m==3?1:0);
+   target["state"]="SENT";Check(!fresh.Plan(draft,config,5010).Any(),"no pending retry "+m);
+   target["state"]="AVAILABLE";config.RetrySeconds=0;Check(!fresh.Plan(draft,config,6000).Any(),"retry disabled "+m);
+   config.RetrySeconds=5;var retry=fresh.Plan(draft,config,6000).Single();
+   Check(retry.Retry&&retry.Path==original.Path&&fresh.Due(retry,6000,0)&&!fresh.Plan(draft,config,20000).Any(),"only two attempts "+m);
+  }
   var acts=Engine.Actions(draft);
   acts[3]["actorCellId"]=5;acts[6]["actorCellId"]=2;
   var first=e.Plan(draft,mode).Single();
@@ -418,7 +469,7 @@ class Tests:IClient{
    controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
    Check(controls.OfType<TextBox>().Count(b=>b.Visible&&b.MaxLength==200)==2,"chat page");
    controls.OfType<Button>().Single(b=>b.Text=="Gruppe && Tausch").PerformClick();
-   Check(controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"duo page");
+   Check(controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("First Pick anfragen")),"duo page");
    controls.OfType<Button>().Single(b=>b.Text=="Timing").PerformClick();
 
    Check(!controls.Any(x=>x.Text=="Hauptrolle"||x.Text.Contains("Zweitrolle")),"no redundant role inputs");
@@ -426,10 +477,10 @@ class Tests:IClient{
    ts.First(x=>x.Visible).Value=3;controls.OfType<Button>().Single(b=>b.Text=="Draft").PerformClick();
    Check(controls.OfType<TextBox>().Where(x=>x.MaxLength==35).All(x=>x.Parent.Height>=44),"larger champion fields");
    Check(controls.OfType<Button>().Where(x=>x.Visible).All(x=>x.Height>=44),"large click targets");
-   Check(!controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("Pickreihenfolge")),"draft separated from swaps");
+   Check(!controls.OfType<ComboBox>().Any(b=>b.Visible&&b.Items.Contains("First Pick anfragen")),"draft separated from swaps");
    var sticky=controls.OfType<Button>().Single(b=>b.Text=="Start");
    var profile=controls.OfType<ComboBox>().Single(b=>b.Name=="ProfileSelector");
-   foreach(string tab in new[]{"Gruppe && Tausch","Timing","Einstellungen","Chat","Design","Logs","Draft"}){
+   foreach(string tab in new[]{"Gruppe && Tausch","Timing","Einstellungen","Chat","Design","Logs","Autostart","Draft"}){
     controls.OfType<Button>().Single(x=>x.Text==tab).PerformClick();
     Check(profile.Visible&&sticky.Visible&&controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept")).Visible,"fixed controls on "+tab);
    }
@@ -453,7 +504,7 @@ class Tests:IClient{
    var toggle=controls.OfType<Button>().Single(b=>b.Text=="Start");
    toggle.PerformClick();Application.DoEvents();
    Check(worker.Live&&toggle.Text=="Pause","start without dialog");
-   var outgoing=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Pickreihenfolge"));
+   var outgoing=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("First Pick anfragen"));
    var incoming=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Gruppe annehmen · Rest manuell"));
    var activeSession=worker.Config.SessionKey;
    outgoing.SelectedIndex=3;Check(worker.Config.Swap==3&&Settings.Load(temp).Swap==3,"duo setting live and saved");
@@ -503,7 +554,7 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
-    Check(outgoing.Items[3].ToString()==words["Duo zuletzt → dann First Pick"][languageIndex],"translated duo mode "+cfg.Language);
+    Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
     Check(controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Black Rose")).Items[6].ToString()==words["Dark Mode"][languageIndex],"translated dark palette "+cfg.Language);
@@ -532,7 +583,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.8.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.9.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -579,6 +630,10 @@ class Tests:IClient{
    hex.Text="#ZZ0000";Check(Settings.Load(temp).Custom[2]=="#123ABC","ignore invalid hex");
    controls.OfType<TrackBar>().First(x=>x.Maximum==255).Value=255;
    Check(Settings.Load(temp).Custom[2]=="#FF3ABC","slider sync");
+   var queueChoice=controls.OfType<ComboBox>().Single(b=>b.Name=="Requeue");
+   Check(queueChoice.SelectedIndex==0,"requeue opt in");
+   queueChoice.SelectedIndex=4;controls.OfType<NumericUpDown>().Single(n=>n.Name=="Minutes").Value=13;
+   Check(Settings.Load(temp).RequeueMinutes==13,"save custom queue time");
    languages.SelectedIndex=5;
    using(var restored=new Window()){
     restored.Show();Application.DoEvents();
@@ -594,7 +649,7 @@ class Tests:IClient{
     Check(All(restored).OfType<SuggestionPanel>().Single().Face("Exhaust")!=null,"embedded spell icons");
     restored.Close();
    }
-   s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
+
    var tray=(NotifyIcon)typeof(Window).GetField("tray",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    using(var wake=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset)){
     f.WatchOpen(wake);f.Hide();wake.Set();
@@ -602,7 +657,11 @@ class Tests:IClient{
     Check(f.Visible&&f.ShowInTaskbar,"relaunch signal restores original window");
    }
    f.Hide();tray.ContextMenu.MenuItems[0].PerformClick();Application.DoEvents();Check(f.Visible&&tray.Visible,"tray restore");
-   tray.ContextMenu.MenuItems[1].PerformClick();Check(tray.Text.Contains("Пауза"),"tray pause (Russian)");
+   var quick=tray.ContextMenu.MenuItems[1];
+   Check(quick.Text=="Запустить","tray paused offers start");
+   quick.PerformClick();Check(worker.Live&&quick.Text=="Пауза","tray start switches to pause");
+   quick.PerformClick();Check(!worker.Live&&quick.Text=="Запустить","tray pause switches to start");
+   s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
    tray.ContextMenu.MenuItems[2].PerformClick();Check(f.IsDisposed,"tray exit");
   }
  }

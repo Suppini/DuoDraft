@@ -46,7 +46,7 @@ public partial class Window {
  int OutgoingMode {get{return swap.SelectedIndex>=1&&swap.SelectedIndex<=3?swap.SelectedIndex:0;}}
  int IncomingPolicy {get{return trust.SelectedIndex>=1&&trust.SelectedIndex<=3?trust.SelectedIndex:0;}}
  static string SwapInfo(Settings c){
-  return "Ausgehende Anfrage · "+(c.Swap==1?"Pickreihenfolge":c.Swap==2?"Rolle":c.Swap==3?"Duo zuletzt → dann First Pick":"Aus")+
+  return "Ausgehende Anfrage · "+(c.Swap==1?"First Pick anfragen":c.Swap==2?"Rolle mit First Pick tauschen":c.Swap==3?"Last Pick fürs Duo → First Pick für mich":"Aus")+
    " · Eingehende Anfragen · "+new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"}[c.Policy];
  }
  void ApplySwapControls(){
@@ -55,7 +55,7 @@ public partial class Window {
   // are rejected by Send without resetting the draft or its completed actions.
   if(worker.Live){
    var next=worker.Config.CopyForProfile();
-   next.Swap=OutgoingMode;next.Policy=IncomingPolicy;next.AcceptFriends=next.Policy>0;
+   next.RetrySeconds=Retry;next.Swap=OutgoingMode;next.Policy=IncomingPolicy;next.AcceptFriends=next.Policy>0;
    worker.Config=next;
    Log(SwapInfo(next));
   }

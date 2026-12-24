@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.8.0
+# Suppinis Auto Accept Tool 1.9.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -27,6 +27,7 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 | Settings | Language, League folder, tray, updates and release notes |
 | Appearance | Six presets including dark mode, plus a custom palette |
 | Logs | Up to 300 entries from this session |
+| Auto-start | Delayed requeue and Windows sign-in |
 
 ### Profiles and draft
 
@@ -55,9 +56,20 @@ Last match shows the last observed group in this session after a game ends. It n
 
 To receive requests only, set **Outgoing request** to **Off** and **Incoming requests** to **Accept party · others manual**. This works even if a premade has first pick. These two settings apply independently and immediately. They cannot retract a request already sent. New profiles start with outgoing requests off. Existing choices are preserved. Client restrictions still apply.
 
-**Pick order** requests first pick only if it moves you to an earlier pick round. Simultaneous picks are treated as one round. Role requests remain independent.
+**Request first pick** sends a request only if it moves you to an earlier pick round. Simultaneous picks are treated as one round. Role requests remain independent.
 
-**Duo last → then first pick** requires one identifiable premade. When you have the last slot and your partner picks in an earlier round, the app offers them your slot. It waits until the draft shows both players in the exchanged positions. A declined or unanswered offer does not trigger a follow-up. If first pick still gives you an earlier round, the app requests it once. When you do not have the last slot, the usual earlier-round rule applies. With no unique partner the mode sends nothing.
+**Last pick for duo → first pick for me** requires one identifiable premade. When you have the last slot and your partner picks in an earlier round, the app offers them your slot. It waits until the draft shows both players in the exchanged positions. A declined or unanswered offer does not trigger a follow-up. If first pick still gives you an earlier round, the app requests it. When you do not have the last slot, the usual earlier-round rule applies. With no unique partner the mode sends nothing.
+
+**Send a second request after** allows one retry per outgoing step after 5 seconds by default. Change the interval to 2–60 seconds or clear the checkbox. The same request must be available again with the same target and slots. A pending exchange blocks the retry. This setting and the requeue delay apply across profiles.
+
+### Auto-start
+
+Right-click the notification icon and select Start or Pause. Start uses the same checks as the main window. If it cannot start, the window opens so you can check the log.
+
+Both options below start off.
+
+- **Requeue after a dodge** waits 1, 5, 10 or a custom 1–59 minutes. Only the party leader can use it. The app must observe the lobby and draft, then a direct return to the lobby or matchmaking with a confirmed dodge by someone outside the party. When League immediately resumes matchmaking the app cancels that search once to honour the delay. Pause cancels the countdown. Starting another search, changing party or queue, or losing the connection cancels the restart. A failed restart requires manual action.
+- **Start minimised and paused at sign-in** registers this EXE for the current Windows user. Untick to remove the entry before moving or deleting the EXE. Right-click the tray icon to start automation after connecting.
 
 ### Chat
 
@@ -83,7 +95,7 @@ The digest comes from the same public GitHub branch as the EXE. Anyone with writ
 
 From src, target the .NET Framework 4.8 reference assemblies explicitly. Use UTF-8 input. Never ship a build against the Mono runtime libraries. On Mono use -nostdlib -noconfig and explicit references to the Microsoft.NETFramework.ReferenceAssemblies.net48 DLLs for both the app and tests. Smoke-test the actual release executable with an existing profile before publishing.
 
-    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
+    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs Queue.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
 
 For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records local checks under Mono using simulated client data. Live League behaviour and the complete Windows update restart were not tested.
 
