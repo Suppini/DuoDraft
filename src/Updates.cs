@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.11.3.0")]
+[assembly:System.Reflection.AssemblyVersion("1.11.4.0")]
 public static class Updates {
- public const string Current="1.11.3";
+ public const string Current="1.11.4";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -21,13 +21,36 @@ public static class Updates {
   if(hash==null||!System.Text.RegularExpressions.Regex.IsMatch(hash,@"\A[a-fA-F0-9]{64}\z"))throw new ArgumentException();
   return new Uri(source,"?sha256="+hash);
  }
- public static byte[] Read(string file,string hash=null){
-  var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(RequestUri(file,hash));
+ internal static Uri RevisionUri(string file,string revision){
+  if(revision==null||!System.Text.RegularExpressions.Regex.IsMatch(revision,@"\A[a-f0-9]{40}\z"))throw new ArgumentException();
+  return new Uri(Source(file).AbsoluteUri.Replace("/duolink/dist/","/"+revision+"/dist/"));
+ }
+ internal static D Latest(bool resolveHead){
+  if(resolveHead){
+   try{
+    var head=Manifest(Fetch(new Uri("https://api.github.com/repos/Suppini/DuoDraft/git/ref/heads/duolink"),8192,6000));
+    string revision=head.Obj("object").S("sha");
+    var info=Manifest(Fetch(RevisionUri("version.json",revision),8192,10000));
+    info["revision"]=revision;
+    return info;
+   }catch(System.Net.WebException){}catch(IOException){}catch(ArgumentException){}catch(InvalidOperationException){}
+  }
+  var fallback=Manifest(Fetch(RequestUri("version.json"),8192,20000));
+  fallback.Remove("revision");
+  return fallback;
+ }
+ internal static byte[] Download(D offer){
+  var revision=offer.S("revision");
+  Uri address=revision==""?RequestUri("DuoLink.exe",offer.S("sha256")):RevisionUri("DuoLink.exe",revision);
+  return Fetch(address,8388608,20000);
+ }
+ static byte[] Fetch(Uri address,int limit,int timeout){
+  var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(address);
   req.UserAgent="DuoLink/"+Current;
   req.AllowAutoRedirect=false;
-  req.Timeout=req.ReadWriteTimeout=20000;
+  req.Timeout=req.ReadWriteTimeout=timeout;
   req.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
-  int limit=file=="version.json"?8192:8388608;
+
   using(var res=(System.Net.HttpWebResponse)req.GetResponse()){
    if((int)res.StatusCode!=200||res.ContentLength>limit)throw new IOException();
    using(var input=res.GetResponseStream())using(var bytes=new MemoryStream()){
@@ -94,7 +117,8 @@ public partial class Window {
  string remoteVersion="",checkedAt="";
  internal Func<D> TestManifest;
  Button installButton;
- bool checking,installing;
+ bool checking,installing,checkingBackground,manualQueued;
+ DateTime nextHeadCheck=DateTime.MinValue;
  D available;
  string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
@@ -134,16 +158,26 @@ public partial class Window {
   installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);
  }
  void CheckUpdate(bool automatic){
-  if(checking||installing||automatic&&!autoCheck.Checked||testing&&TestManifest==null)return;
+  if(installing||automatic&&!autoCheck.Checked||testing&&TestManifest==null)return;
+  if(checking){if(!automatic&&checkingBackground)manualQueued=true;return;}
+  bool resolveHead=!automatic||DateTime.UtcNow>=nextHeadCheck;
+  if(resolveHead)nextHeadCheck=DateTime.UtcNow.AddSeconds(110);
+  checkingBackground=automatic;
   var testSource=TestManifest;
   diagnostics.Add("update check automatic="+automatic);checking=true;RenderUpdates();
   new Thread(()=>{
    D m=null;
-   try{m=testSource!=null?testSource():Updates.Manifest(Updates.Read("version.json"));}catch(Exception ex){diagnostics.Error("manifest",ex);}
+   try{m=testSource!=null?testSource():Updates.Latest(resolveHead);}catch(Exception ex){diagnostics.Error("manifest",ex);}
    Ui(()=>{
     checking=false;update.Text=T("Jetzt prüfen");
-    try{if(m==null)throw new IOException();Offer(m);diagnostics.Add("update available="+(available!=null));}
+    try{if(m==null)throw new IOException();
+     // A cached branch response must not supersede a newer revision we just verified.
+     if(m.S("revision")==""&&(new Version(m.S("version"))<new Version(Updates.Current)||
+       available!=null&&available.S("revision")!=""&&new Version(m.S("version"))<=new Version(available.S("version")))){
+      RenderUpdates();diagnostics.Add("stale branch response ignored");
+     }else Offer(m);diagnostics.Add("update available="+(available!=null));}
     catch{remoteVersion="";checkedAt="offline";RenderUpdates();if(!automatic)Log("Updateprüfung fehlgeschlagen · bitte später erneut versuchen.");}
+    if(manualQueued){manualQueued=false;CheckUpdate(false);}
    });
   }){IsBackground=true}.Start();
  }
@@ -156,7 +190,7 @@ public partial class Window {
   installing=true;start.Enabled=false;installButton.Text=T("Lädt …");
   new Thread(()=>{
    byte[] data=null;
-   try{data=Updates.Read("DuoLink.exe",m.S("sha256"));}catch(Exception ex){diagnostics.Error("download",ex);}
+   try{data=Updates.Download(m);}catch(Exception ex){diagnostics.Error("download",ex);}
    Ui(()=>{
     try{
      if(DraftBusy(worker.Phase)){Log("Draft begonnen · Installation verschoben.");return;}

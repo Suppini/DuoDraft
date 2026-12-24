@@ -4,6 +4,14 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.11.4 · 24 December 2026
+
+[Local checks](Tests.txt)
+
+- Fixed a stale response observed after publishing 1.11.3. Manual and on-open checks resolve the branch through GitHub’s API and retrieve the manifest and executable from the same commit.
+- Background checks still run every 60 seconds. They alternate between revision and branch lookups to conserve API requests. A manual check during a background check is queued.
+- Retained branch fallback and SHA-256 verification. Older branch responses cannot replace a newer revision-based offer.
+
 ## 1.11.3 · 24 December 2026
 
 [Local checks](Tests.txt) · [Update panel](Updates.png)
