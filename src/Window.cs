@@ -59,7 +59,16 @@ public partial class Window:Form {
    copyStatus.Text=T("Kopiert · vor dem Teilen auf Namen prüfen.");
   }catch(System.Runtime.InteropServices.ExternalException){copyStatus.Text=T("Zwischenablage belegt · erneut versuchen.");}
  }
- void OpenWindow(){Show();WindowState=FormWindowState.Normal;Activate();}
+ internal void OpenWindow(){
+  if(IsDisposed||Disposing)return;
+  if(!Visible)Show();
+  if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
+  BringToFront();Activate();
+ }
+ internal void WatchOpen(EventWaitHandle signal){
+  var registration=ThreadPool.RegisterWaitForSingleObject(signal,(state,timeout)=>Ui(OpenWindow),null,Timeout.Infinite,false);
+  FormClosed+=(o,e)=>registration.Unregister(null);
+ }
  void Pause(){
   worker.Live=false;mode.Text=T("PAUSIERT");mode.ForeColor=Readable(Lilac,Bg);start.Text=T("Start");start.BackColor=Lilac;
   tray.Text=Brand+" · "+T("Pausiert");start.ForeColor=Contrast(Lilac);ShowSave("Automatisch gespeichert");
@@ -72,7 +81,7 @@ public partial class Window:Form {
    Secondary=profiles[selected].Secondary,OtherPicks=profiles[selected].OtherPicks,
    Spell1=Engine.SpellIds[spell1.SelectedIndex],Spell2=Engine.SpellIds[spell2.SelectedIndex],Chat=chat.Checked,Message=line.Text.Trim(),EndChat=endChat.Checked,EndMessage=endLine.Text.Trim(),
    Picks=champs.Take(3).Select(b=>b.Text.Trim()).ToArray(),Bans=champs.Skip(3).Select(b=>values[b]).ToArray(),
-   Hover=flags[0].Checked,Pick=flags[1].Checked,Ban=flags[2].Checked,Accept=flags[3].Checked,Tray=flags[4].Checked,Delay=times.Select(t=>t.Value*50).ToArray()};
+   Hover=flags[0].Checked,Pick=flags[1].Checked,Ban=flags[2].Checked,Accept=flags[3].Checked,TrayOnly=flags[4].Checked,Delay=times.Select(t=>t.Value*50).ToArray()};
  }
  void Apply(bool live){
   if(worker.Live){Pause();Log("Pausiert");return;}
@@ -111,7 +120,7 @@ public partial class Window:Form {
   AutoScaleMode=AutoScaleMode.None;FormBorderStyle=FormBorderStyle.FixedSingle;MaximizeBox=false;StartPosition=FormStartPosition.CenterScreen;
   Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath)??SystemIcons.Application;
   CreateLayout();ConfigurePages();
-  bool[] values={initial.Hover,initial.Pick,initial.Ban,initial.Accept,initial.Tray};for(int i=0;i<5;i++)flags[i].Checked=values[i];
+  bool[] values={initial.Hover,initial.Pick,initial.Ban,initial.Accept,initial.TrayOnly};for(int i=0;i<5;i++)flags[i].Checked=values[i];
   LabelAt(logs,"Aktivität",0,0,180,35,Lilac,13,true);
   Hint(Btn(logs,"Auswahl kopieren",315,0,218,()=>CopyLog(false)),"Strg + C kopiert die Auswahl. Vor dem Teilen auf Namen prüfen.");
   Btn(logs,"Alles kopieren",545,0,175,()=>CopyLog(true));
@@ -143,9 +152,13 @@ public partial class Window:Form {
  [STAThread] public static void Main(string[] args){
   if(Updates.Replace(args))return;
   System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
-  bool unique;using(var gate=new Mutex(true,"DuoLinkDesktop_4351",out unique)){
-   if(!unique){MessageBox.Show(Brand+" läuft bereits. Schau im Infobereich neben der Uhr nach.");return;}
-   Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);Application.Run(new Window());
+  bool unique;
+  using(var signal=new EventWaitHandle(false,EventResetMode.AutoReset,"DuoLinkDesktop_Show"))
+  using(var gate=new Mutex(true,"DuoLinkDesktop_4351",out unique)){
+   if(!unique){signal.Set();return;}
+   Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);var window=new Window();
+   window.Shown+=(o,e)=>window.WatchOpen(signal);
+   Application.Run(window);
   }
  }
 }

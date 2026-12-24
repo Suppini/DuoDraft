@@ -11,14 +11,14 @@ public partial class Settings {
  public string Folder=@"C:\Riot Games\League of Legends", Role="utility";
  public string[] Picks={"Yuumi","",""}, Bans={"Leona","",""};
  internal readonly object SessionKey=new object();
- public bool Hover=true,Pick=true,Ban=true,Accept=false,Tray=true;
+ public bool Hover=true,Pick=true,Ban=true,Accept=false,TrayOnly=false;
  public int Swap=0;
  public bool AcceptFriends=true;
  public int[] Delay={0,0,0,0,0};
  public static Settings Load(string file){
   try{
    var s=new JavaScriptSerializer().Deserialize<Settings>(File.ReadAllText(file));
-   if(s.Picks.Length==3 && s.Bans.Length==3 && s.Delay.Length==5 && s.Delay.All(n=>n>=0&&n<=5000) && s.Swap>=0 && s.Swap<=2)return s;
+   if(s.Picks.Length==3 && s.Bans.Length==3 && s.Delay.Length==5 && s.Delay.All(n=>n>=0&&n<=5000) && s.Swap>=0 && s.Swap<=3)return s;
   }catch{}
   return new Settings();
  }
@@ -90,6 +90,7 @@ public static class Data {
 public class Job {
  public string Key,Label,Path,Body;
  public int Id=-1,Champ;
+ public int FromSlot=-1,ToSlot=-1;
  public Job(string k,string label,string path,string body=null){Key=k;Label=label;Path=path;Body=body;}
 }
 public partial class Engine {
@@ -100,7 +101,7 @@ public partial class Engine {
  public HashSet<string> Done=new HashSet<string>();
  Dictionary<string,long> since=new Dictionary<string,long>();
  public string Game=null;
- public void Reset(){Done.Clear();since.Clear();Picks.Clear();Bans.Clear();MissingBanList=false;Game=null;}
+ public void Reset(){givenFrom=givenTo=-1;Done.Clear();since.Clear();Picks.Clear();Bans.Clear();MissingBanList=false;Game=null;}
  public bool Due(Job j,long now,int delay){
   if(j==null||Done.Contains(j.Key))return false;
   if(!since.ContainsKey(j.Key))since[j.Key]=now;
@@ -188,13 +189,46 @@ public partial class Engine {
    yield return new Job(kind+id,kind+" · "+name,Session+"/actions/"+id,
      "{\"championId\":"+champ+",\"completed\":"+(hover?"false":"true")+"}"){Id=id,Champ=champ};
   }
-  if(!draft||(c.Swap!=1&&c.Swap!=2)||Practice)yield break;
-  var first=acts.FirstOrDefault(a=>a.S("type")=="pick"&&team.Any(t=>t.N("cellId")==a.N("actorCellId")));
-  if(first==null||first.B("completed"))yield break;
-  int cell=first.N("actorCellId");
-  if(cell<0||cell==me)yield break;
-  bool order=c.Swap==1;
-  var swap=s.Rows(order?"pickOrderSwaps":"positionSwaps").FirstOrDefault(t=>t.N("cellId")==cell&&t.S("state")=="AVAILABLE");
-  if(swap!=null&&swap.N("id")>=0)yield return new Job("swap",(order?"Pickplatz":"Rolle")+" anfragen · "+"First Pick",Session+(order?"/pick-order-swaps/":"/position-swaps/")+swap.N("id")+"/request");
+  if(!draft||Practice||c.Swap<1||c.Swap>3)yield break;
+  var request=Outgoing(s,c.Swap,team,me);
+  if(request!=null)yield return request;
+ }
+ int givenFrom=-1,givenTo=-1;
+ public void SentSwap(Job job){
+  if(job.Key=="giveLast"){givenFrom=job.FromSlot;givenTo=job.ToSlot;}
+ }
+ Job Outgoing(D s,int mode,D[] team,int me){
+  bool order=mode!=2;
+  var cells=team.Select(t=>t.N("cellId")).ToArray();
+  if(cells.Contains(-1)||cells.Distinct().Count()!=cells.Length||!s.ContainsKey("actions"))return null;
+  // Each nested action array is a simultaneous pick round. Keep its index.
+  var picks=Data.Items(s["actions"]).SelectMany((round,index)=>Data.Rows(round)
+   .Where(a=>a.S("type")=="pick"&&cells.Contains(a.N("actorCellId")))
+   .Select(a=>new{Round=index,Cell=a.N("actorCellId"),Locked=a.B("completed")})).ToArray();
+  if(picks.Length<2||picks.Select(p=>p.Cell).Distinct().Count()!=picks.Length)return null;
+  int own=Array.FindIndex(picks,p=>p.Cell==me);
+  if(own<=0||picks[own].Locked)return null;
+  int target=0;
+  bool offer=false;
+  if(mode==3){
+   if(picks.Length!=team.Length||party.Length!=1||Done.Contains("swap"))return null;
+   var mates=team.Where(t=>t.N("cellId")!=me&&PartyDecision(t,team,me)==1).ToArray();
+   if(mates.Length!=1)return null;
+   int mate=Array.FindIndex(picks,p=>p.Cell==mates[0].N("cellId"));
+   if(mate<0)return null;
+   if(Done.Contains("giveLast")){
+    // A successful POST is only a request. Wait for both players to exchange slots.
+    if(own!=givenTo||mate!=givenFrom)return null;
+   }else if(own==picks.Length-1&&picks[mate].Round<picks[own].Round){
+    target=mate;offer=true;
+   }
+  }
+  if(picks[target].Locked||(order&&picks[target].Round>=picks[own].Round))return null;
+  var swaps=s.Rows(order?"pickOrderSwaps":"positionSwaps").ToArray();
+  if(order&&swaps.Any(x=>x.S("state")=="SENT"||x.S("state")=="RECEIVED"))return null;
+  var options=swaps.Where(t=>t.N("cellId")==picks[target].Cell&&t.S("state")=="AVAILABLE").ToArray();
+  if(options.Length!=1||options[0].N("id")<0)return null;
+  return new Job(offer?"giveLast":"swap",offer?"Letzten Pick anbieten":(order?"Pickplatz":"Rolle")+" anfragen · First Pick",
+   Session+(order?"/pick-order-swaps/":"/position-swaps/")+options[0].N("id")+"/request"){FromSlot=own,ToSlot=target};
  }
 }

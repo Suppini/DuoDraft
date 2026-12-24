@@ -47,9 +47,10 @@ public class Worker {
  public void Pause(){Live=false;Paused();}
  internal static bool AllowedRequest(Job job,Settings c){
   if(job==null)return false;
-  if(!job.Path.EndsWith("/request",StringComparison.Ordinal))return job.Key!="swap";
+  if(!job.Path.EndsWith("/request",StringComparison.Ordinal))return job.Key!="swap"&&job.Key!="giveLast";
+  if(job.Key=="giveLast")return c.Swap==3&&job.Path.StartsWith(Engine.Session+"/pick-order-swaps/",StringComparison.Ordinal);
   if(job.Key!="swap")return false;
-  return (c.Swap==1&&job.Path.StartsWith(Engine.Session+"/pick-order-swaps/",StringComparison.Ordinal))||
+  return ((c.Swap==1||c.Swap==3)&&job.Path.StartsWith(Engine.Session+"/pick-order-swaps/",StringComparison.Ordinal))||
          (c.Swap==2&&job.Path.StartsWith(Engine.Session+"/position-swaps/",StringComparison.Ordinal));
  }
  void Send(Job job,Settings c,int i,long now,bool live){
@@ -58,6 +59,7 @@ public class Worker {
   try{
    if(!AllowedRequest(job,c)||!Live||Stop||Config!=c)return;
    client.Call(job.Path,job.Id>=0||job.Key=="spells"?"PATCH":"POST",job.Body);
+   e.SentSwap(job);
    Log("Gesendet · "+job.Label);
    if(i==1||i==2)pending[job]=now;
   }catch(Exception ex){if(i==2){Log("Ban abgelehnt · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");return;}if(job.Key=="chat"||job.Key=="endchat"||job.Key=="spells"){Log(job.Label+" nicht bestätigt · "+Problem(ex)+" · manuell prüfen");return;}Log("Abgelehnt oder unterbrochen · "+job.Label+" · "+Problem(ex)+" · manuell prüfen");Pause();}
@@ -241,7 +243,7 @@ public class Worker {
        if(live&&myBan&&configured&&!roleOk&&e.Done.Add("banrole"))Log("Ban pausiert · Rollenfilter");
        if(live&&myBan&&configured&&roleOk&&ban.N("championId")<=0&&!e.Plan(s,c).Any(x=>x.Key.StartsWith("Ban"))&&e.Done.Add("banblocked"))Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
        if(e.Practice)Status("Practice Tool  /  "+timer);
-       foreach(var j in e.Plan(s,profile))Send(j,c,j.Key=="swap"?3:j.Key.StartsWith("Hover")?0:j.Key.StartsWith("Pick")?1:2,now,live);
+       foreach(var j in e.Plan(s,profile))Send(j,c,(j.Key=="swap"||j.Key=="giveLast")?3:j.Key.StartsWith("Hover")?0:j.Key.StartsWith("Pick")?1:2,now,live);
       }
       if(roleOk)Send(Engine.Spells(c,own),c,-1,now,live);
       if(c.Chat&&!e.Practice&&sentGame!=e.Game&&!e.Done.Contains("chat")&&now>=chatAt){

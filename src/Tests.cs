@@ -34,6 +34,8 @@ class Tests:IClient{
  }
  class DraftMock:IClient {
   public Worker Owner;
+  public bool Chain;
+  public List<string> requests=new List<string>();
   public bool Trio,ReceiveOnly;public int Outbound;
   public List<string> accepted=new List<string>();
   public int EndPosts;public int Step,Selected,Complete,Alternative;
@@ -48,7 +50,7 @@ class Tests:IClient{
     return "ChampSelect";
    }
    if(Trio&&path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22},{'summonerId':33,'gameName':'Second','tagLine':'TAG'}]}");
-   if(method=="POST"&&path.EndsWith("/request"))Outbound++;
+   if(method=="POST"&&path.EndsWith("/request")){Outbound++;requests.Add(Step+" "+path);}
    if((Trio||ReceiveOnly)&&method=="POST"&&path.EndsWith("/accept"))accepted.Add(path);
    if(path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22}]}");
    if(path.EndsWith("eog-stats-block"))return Read("{'gameId':77,'multiUserChatId':'result'}");
@@ -61,6 +63,13 @@ class Tests:IClient{
    if(path.Contains("team-builder")&&path.Contains("bannable")){Alternative++;return Empty?null:new object[]{89};}
    if(path==Engine.Session){
     var s=Read("{'gameId':77,'localPlayerCellId':2,'myTeam':[{'cellId':2,'assignedPosition':'utility'},{'cellId':3}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':11,'type':'ban','actorCellId':2,'isInProgress':true}]]}");
+    if(Chain){
+     s=Read(@"{'gameId':77,'localPlayerCellId':2,'timer':{'phase':'PLANNING'},
+     'myTeam':[{'cellId':2,'summonerId':11,'assignedPosition':'utility'},{'cellId':3,'summonerId':22},{'cellId':4,'summonerId':44}],
+     'actions':[[{'id':11,'actorCellId':4,'type':'pick'}],[{'id':12,'actorCellId':3,'type':'pick'}],[{'id':13,'actorCellId':2,'type':'pick'}]],
+     'pickOrderSwaps':[{'id':51,'cellId':3,'state':'AVAILABLE'},{'id':52,'cellId':4,'state':'AVAILABLE'}]}");
+     if(Step>=5){var turns=Engine.Actions(s);turns[1]["actorCellId"]=2;turns[2]["actorCellId"]=3;}
+    }
     if(ReceiveOnly){
      s=Read(@"{'gameId':77,'localPlayerCellId':2,'timer':{'phase':'PLANNING'},
      'myTeam':[{'cellId':2,'summonerId':11,'assignedPosition':'utility'},{'cellId':3,'summonerId':22},{'cellId':4,'summonerId':44}],
@@ -197,8 +206,53 @@ class Tests:IClient{
   engine.Party(null);
   Check(!engine.Incoming(session,strict).Any(),"no stale permissions");
  }
+ static void OrderChecks(){
+  var mock=new DraftMock{Chain=true};
+  var worker=new Worker{Config=new Settings{Swap=3,Policy=1,Pick=false,Hover=false},Live=true,Connect=s=>mock,Log=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{},Status=s=>{}};
+  mock.Owner=worker;worker.Run();
+  Check(mock.requests.SequenceEqual(new[]{"2 "+Engine.Session+"/pick-order-swaps/51/request","5 "+Engine.Session+"/pick-order-swaps/52/request"}),"live simulation sends mate first and waits three polls for seat confirmation");
+
+  var draft=Read(@"{'localPlayerCellId':5,'timer':{'phase':'PLANNING'},
+   'myTeam':[{'cellId':1,'summonerId':11},{'cellId':2,'summonerId':22},{'cellId':3,'summonerId':33},{'cellId':4,'summonerId':44},{'cellId':5,'summonerId':55}],
+   'actions':[[{'type':'pick','actorCellId':1}],[{'type':'pick','actorCellId':7},{'type':'pick','actorCellId':8}],
+   [{'type':'pick','actorCellId':2},{'type':'pick','actorCellId':3}],[{'type':'pick','actorCellId':4},{'type':'pick','actorCellId':5}]],
+   'pickOrderSwaps':[{'id':41,'cellId':1,'state':'AVAILABLE'},{'id':42,'cellId':2,'state':'AVAILABLE'}],
+   'positionSwaps':[{'id':51,'cellId':1,'state':'AVAILABLE'}]}");
+  var team=draft.Rows("myTeam").ToArray();
+  var e=new Engine();
+  var mode=new Settings{Swap=3};
+  Check(!e.Plan(draft,mode).Any(),"duo mode needs an identified premade");
+  var party=Read("{'localMember':{'summonerId':55},'members':[{'summonerId':55},{'summonerId':22}]}");
+  e.Party(party);
+  var give=e.Plan(draft,mode).Single();
+  Check(give.Path.EndsWith("/42/request")&&Worker.AllowedRequest(give,mode)&&!Worker.AllowedRequest(give,new Settings{Swap=1}),"last pick offered only to mate");
+  Check(e.Due(give,0,0),"first request ready");e.SentSwap(give);
+  Check(!e.Plan(draft,mode).Any(),"no follow-up on unchanged or declined request");
+  var acts=Engine.Actions(draft);
+  acts[3]["actorCellId"]=5;acts[6]["actorCellId"]=2;
+  var first=e.Plan(draft,mode).Single();
+  Check(first.Path.EndsWith("/41/request")&&e.Due(first,1,0),"confirmed mate last then request earlier pick");
+  Check(!e.Plan(draft,mode).Any(),"no further duo request");
+  e.Reset();acts[3]["actorCellId"]=2;acts[6]["actorCellId"]=5;
+  e.Party(Read("{'localMember':{'summonerId':55},'members':[{'summonerId':55},{'summonerId':22},{'summonerId':33}]}"));
+  Check(!e.Plan(draft,mode).Any(),"do not choose between multiple premades");
+  e.Party(party);
+  draft["actions"]=new object[]{new[]{acts[1]},new[]{acts[0],acts[3]},new[]{acts[4],acts[5]},new[]{acts[6]}};
+  give=e.Plan(draft,mode).Single();e.Due(give,0,0);e.SentSwap(give);
+  team[1]["summonerId"]=55;team[4]["summonerId"]=22;draft["localPlayerCellId"]=2;
+  Check(!e.Plan(draft,mode).Any(),"same opening pair after seat change skips follow-up");
+  e.Reset();
+  Check(!e.Plan(draft,new Settings{Swap=1}).Any(),"second simultaneous pick never requests first");
+  Check(e.Plan(draft,new Settings{Swap=2}).Single().Path.EndsWith("/51/request"),"role swap still independent");
+  draft["localPlayerCellId"]=3;
+  Check(e.Plan(draft,new Settings{Swap=1}).Single().Path.EndsWith("/41/request"),"later round still requests earlier pick");
+  draft["localPlayerCellId"]=1;
+  Check(!e.Plan(draft,new Settings{Swap=1}).Any(),"never request self");
+  Check(!SettingsDefaultTray(), "existing tray users default to taskbar");
+ }
+ static bool SettingsDefaultTray(){return js.Deserialize<Settings>("{\"Tray\":true}").TrayOnly;}
  [STAThread] static void Main(){
-  ReceiveOnlyTest();PartyChecks();
+  OrderChecks();ReceiveOnlyTest();PartyChecks();
   var e=new Engine{Names=new Dictionary<string,int>{{"Yuumi",1},{"Janna",2},{"Leona",3},{"Nautilus",4}},Picks=new HashSet<int>{1,2},Bans=new HashSet<int>{3,4}};
   var c=new Settings{Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
   var a=Engine.Actions(session);
@@ -209,7 +263,7 @@ class Tests:IClient{
   c.Swap=1;var pickJob=e.Plan(session,c).Last();
   Check(Worker.AllowedRequest(pickJob,c)&&!Worker.AllowedRequest(roleJob,c),"explicit order only");
   c.Swap=2;Check(Worker.AllowedRequest(roleJob,c)&&!Worker.AllowedRequest(pickJob,c),"explicit role only");
-  foreach(int mode in new[]{-1,0,3}){
+  foreach(int mode in new[]{-1,0,4}){
    c.Swap=mode;
    Check(!e.Plan(session,c).Any(j=>j.Key=="swap")&&!Worker.AllowedRequest(pickJob,c)&&!Worker.AllowedRequest(roleJob,c),"off or invalid stops both requests "+mode);
   }
@@ -402,6 +456,7 @@ class Tests:IClient{
    var outgoing=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Pickreihenfolge"));
    var incoming=controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Gruppe annehmen · Rest manuell"));
    var activeSession=worker.Config.SessionKey;
+   outgoing.SelectedIndex=3;Check(worker.Config.Swap==3&&Settings.Load(temp).Swap==3,"duo setting live and saved");
    outgoing.SelectedIndex=1;Check(worker.Config.Swap==1,"enable outgoing pick order while live");
    outgoing.SelectedIndex=0;
    Check(worker.Config.Swap==0&&worker.Config.Policy==1&&worker.Config.AcceptFriends&&Settings.Load(temp).Swap==0,"off applies immediately and survives save");
@@ -448,6 +503,7 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    Check(outgoing.Items[3].ToString()==words["Duo zuletzt → dann First Pick"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
     Check(controls.OfType<ComboBox>().Single(b=>b.Items.Contains("Black Rose")).Items[6].ToString()==words["Dark Mode"][languageIndex],"translated dark palette "+cfg.Language);
@@ -476,7 +532,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.7.2"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.8.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -540,6 +596,11 @@ class Tests:IClient{
    }
    s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
    var tray=(NotifyIcon)typeof(Window).GetField("tray",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
+   using(var wake=new System.Threading.EventWaitHandle(false,System.Threading.EventResetMode.AutoReset)){
+    f.WatchOpen(wake);f.Hide();wake.Set();
+    for(int k=0;k<100&&!f.Visible;k++){System.Threading.Thread.Sleep(10);Application.DoEvents();}
+    Check(f.Visible&&f.ShowInTaskbar,"relaunch signal restores original window");
+   }
    f.Hide();tray.ContextMenu.MenuItems[0].PerformClick();Application.DoEvents();Check(f.Visible&&tray.Visible,"tray restore");
    tray.ContextMenu.MenuItems[1].PerformClick();Check(tray.Text.Contains("Пауза"),"tray pause (Russian)");
    tray.ContextMenu.MenuItems[2].PerformClick();Check(f.IsDisposed,"tray exit");

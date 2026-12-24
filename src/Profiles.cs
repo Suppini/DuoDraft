@@ -43,10 +43,10 @@ public partial class Window {
   c.Language=codes[lang];c.Profiles=profiles;c.Titles=titles;c.SelectedProfile=selected;c.Theme=theme;c.Custom=custom;
   c.Save(file);
  }
- int OutgoingMode {get{return swap.SelectedIndex==1||swap.SelectedIndex==2?swap.SelectedIndex:0;}}
+ int OutgoingMode {get{return swap.SelectedIndex>=1&&swap.SelectedIndex<=3?swap.SelectedIndex:0;}}
  int IncomingPolicy {get{return trust.SelectedIndex>=1&&trust.SelectedIndex<=3?trust.SelectedIndex:0;}}
  static string SwapInfo(Settings c){
-  return "Anfrage an First Pick · "+(c.Swap==1?"Pickreihenfolge":c.Swap==2?"Rolle":"Aus")+
+  return "Ausgehende Anfrage · "+(c.Swap==1?"Pickreihenfolge":c.Swap==2?"Rolle":c.Swap==3?"Duo zuletzt → dann First Pick":"Aus")+
    " · Eingehende Anfragen · "+new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"}[c.Policy];
  }
  void ApplySwapControls(){

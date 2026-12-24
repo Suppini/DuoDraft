@@ -51,7 +51,7 @@ Warte auf die League-Lobby …|Waiting for lobby …|Lobi bekleniyor …|En atte
 Noch kein Spiel erfasst|No match recorded yet|Henüz maç kaydedilmedi|Aucune partie enregistrée|Aún no hay partidas|Пока нет данных об играх|Brak zapisanych gier
 Keine Gruppendaten|Party data unavailable|Grup bilgisi yok|Groupe indisponible|Sin datos del grupo|Нет данных о группе|Brak danych grupy
 Name nicht verfügbar|Name unavailable|İsim yok|Nom indisponible|Nombre no disponible|Имя недоступно|Nazwa niedostępna
-Anfrage an First Pick|Ask the first player|İlk oyuncuya istek|Demande au premier joueur|Solicitud al primer jugador|Запрос первому игроку|Prośba do pierwszego gracza
+Ausgehende Anfrage|Outgoing request|Giden istek|Demande envoyée|Solicitud saliente|Исходящий запрос|Prośba wychodząca
 Aus|Off|Kapalı|Désactivé|Desactivado|Выкл.|Wył.
 Pickreihenfolge|Pick order|Seçim sırası|Ordre de sélection|Orden de selección|Порядок выбора|Kolejność wyboru
 Rolle|Role|Rol|Rôle|Rol|Роль|Rola
@@ -68,7 +68,7 @@ Match annehmen|Accept match|Maçı kabul et|Accepter|Aceptar partida|Приня�
 Sofort|Instant|Anında|Immédiat|Inmediato|Сразу|Od razu
 League-Ordner|League folder|League klasörü|Dossier de League|Carpeta de League|Папка League|Folder League
 Auswählen|Browse|Göz at|Parcourir|Examinar|Обзор|Przeglądaj
-Beim Minimieren im Infobereich weiterlaufen|Keep running in the system tray when minimised|Simge durumuna küçültünce arka planda çalış|Réduire dans la zone de notification|Seguir en la bandeja del sistema al minimizar|При сворачивании оставлять в системном трее|Po zminimalizowaniu działaj w zasobniku
+Beim Minimieren nur im Infobereich anzeigen|Hide from the taskbar when minimised|Küçültünce yalnızca sistem tepsisinde göster|Réduire uniquement dans la zone de notification|Al minimizar, mostrar solo en la bandeja del sistema|При сворачивании показывать только в трее|Po zminimalizowaniu pokazuj tylko w zasobniku
 Updates|Updates|Güncellemeler|Mises à jour|Actualizaciones|Обновления|Aktualizacje
 Automatisch nach Updates suchen|Check for updates automatically|Güncellemeleri otomatik denetle|Rechercher automatiquement les mises à jour|Buscar actualizaciones automáticamente|Автоматически проверять обновления|Automatycznie sprawdzaj aktualizacje
 Jetzt prüfen|Check now|Şimdi denetle|Vérifier|Comprobar|Проверить|Sprawdź teraz
@@ -174,7 +174,7 @@ nicht bestätigt|unconfirmed|onaylanmadı|non confirmé|sin confirmar|без п�
 Einstellungen|Settings|Ayarlar|Paramètres|Ajustes|Настройки|Ustawienia
 Speichern|Save|Kaydet|Enregistrer|Guardar|Сохранить|Zapisz
 Neu in {0}|New in {0}|{0} yenilikleri|Nouveautés {0}|Novedades {0}|Новое в {0}|Nowości {0}
-Tauschregeln gelten sofort.|Swap settings now apply immediately.|Takas ayarları anında uygulanır.|Les règles d’échange s’appliquent immédiatement.|Los ajustes de intercambio se aplican al instante.|Настройки обмена применяются сразу.|Ustawienia zamian działają od razu.
+Duo-Pickreihenfolge und Öffnen über die Taskleiste.|Duo pick order and taskbar restore.|İkili seçim sırası ve görev çubuğundan açma.|Ordre de sélection en duo et retour depuis la barre des tâches.|Orden de dúo y acceso desde la barra de tareas.|Очередь выбора для дуо и открытие с панели задач.|Kolejność duetu i przywracanie z paska zadań.
 Versionsverlauf|Changelog|Sürüm geçmişi|Historique|Historial|История версий|Historia zmian
 Ohne Haken wird der Ban nur vorausgewählt. Du bestätigst ihn selbst.|Leave unticked to preselect the ban without confirming it.|İşaretlemezsen yasaklama yalnızca ön seçimde kalır.|Décoche pour présélectionner le ban sans le confirmer.|Desmarca para preseleccionar el bloqueo sin confirmarlo.|Сними флажок, чтобы выбрать чемпиона для бана без подтверждения.|Odznacz, aby wskazać bohatera bez zatwierdzania blokady.
 Ban-Einstellung aktiv|Ban settings applied|Yasak ayarı uygulandı|Réglage de ban appliqué|Ajuste de bloqueo aplicado|Настройки бана применены|Ustawienia blokady aktywne
@@ -221,3 +221,5 @@ Top|Top|Üst koridor|Haut|Superior|Верх|Góra
 Gruppe|Party|Grup|Groupe|Grupo|Группа|Grupa
 Solo|Solo|Tek başına|En solo|En solitario|В одиночку|Solo
 Tauschregeln aktiv|Swap settings applied|Takas ayarları uygulandı|Règles d’échange appliquées|Ajustes de intercambio aplicados|Настройки обмена применены|Zastosowano ustawienia zamian
+Duo zuletzt → dann First Pick|Duo last → then first pick|Duo son → sonra ilk seçim|Duo en dernier → premier choix|Dúo al final → primer turno|Дуо последним → первый выбор|Duo na końcu → pierwszy wybór
+Letzten Pick anbieten|Offer last pick|Son sırayı teklif et|Proposer le dernier choix|Ofrecer el último turno|Предложить последний выбор|Zaproponuj ostatni wybór

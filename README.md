@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.7.1
+# Suppinis Auto Accept Tool 1.8.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -53,7 +53,11 @@ Last match shows the last observed group in this session after a game ends. It n
 | Accept party · decline others | Also covers champion trades. Only decline identified outsiders when the whole premade group can be matched to the draft. |
 | Decline all | Decline all three types, including requests from premades. |
 
-To receive requests only, set **Ask the first player** to **Off** and **Incoming requests** to **Accept party · others manual**. This works even if a premade has first pick. These two settings apply independently and immediately. They cannot retract a request already sent. New profiles start with outgoing requests off. Existing choices are preserved. Client restrictions still apply.
+To receive requests only, set **Outgoing request** to **Off** and **Incoming requests** to **Accept party · others manual**. This works even if a premade has first pick. These two settings apply independently and immediately. They cannot retract a request already sent. New profiles start with outgoing requests off. Existing choices are preserved. Client restrictions still apply.
+
+**Pick order** requests first pick only if it moves you to an earlier pick round. Simultaneous picks are treated as one round. Role requests remain independent.
+
+**Duo last → then first pick** requires one identifiable premade. When you have the last slot and your partner picks in an earlier round, the app offers them your slot. It waits until the draft shows both players in the exchanged positions. A declined or unanswered offer does not trigger a follow-up. If first pick still gives you an earlier round, the app requests it once. When you do not have the last slot, the usual earlier-round rule applies. With no unique partner the mode sends nothing.
 
 ### Chat
 
@@ -62,6 +66,8 @@ Each profile has two optional messages, up to 200 characters each. The first is 
 For post-game delivery the running app must observe champion select and the game in progress. It looks for a unique conversation matching the results for that game for up to 20 seconds. If the client omits the room ID or you leave the lobby early, delivery may be skipped. No other conversation is used as a fallback. There is no automatic retry after a send attempt.
 
 ### Appearance and logs
+
+Minimised windows now stay on the Windows taskbar by default, including after upgrading. To use the notification area alone, enable **Hide from the taskbar when minimised** in Settings. Launching the EXE again signals the existing window to reopen.
 
 Language, colours, delays, League folder, tray and update preferences apply across profiles. Choose an element and use a six-digit hex value, RGB sliders or number fields (0–255). Editing a preset overwrites the custom palette. Text colours adjust for contrast.
 

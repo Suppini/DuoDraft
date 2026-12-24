@@ -110,8 +110,8 @@ public partial class Window {
   }
   worker.Duo=(value,last)=>Ui(()=>{currentGroup=value;pastGroup=last;RenderGroups();});
   var row=CardAt(duoPage,0,254,720,166);
-  LabelAt(row,"Anfrage an First Pick",22,20,280,42,Ink,11,true);
-  swap=List(row,322,22,374,new[]{"Aus","Pickreihenfolge","Rolle"},initial.Swap);
+  LabelAt(row,"Ausgehende Anfrage",22,20,280,42,Ink,11,true);
+  swap=List(row,322,22,374,new[]{"Aus","Pickreihenfolge","Rolle","Duo zuletzt → dann First Pick"},initial.Swap);
   LabelAt(row,"Eingehende Anfragen",22,95,282,42,Ink,11,true);
   trust=List(row,322,96,374,new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"},PolicyIndex(initial));
   for(int i=0;i<2;i++){
@@ -140,6 +140,6 @@ public partial class Window {
   LabelAt(general,"League-Ordner",22,4,430,31,Ink,13,true);
   folder=Add(general,new TextBox(),22,47,509,31,initial.Folder);folder.BackColor=Bg;
   Btn(general,"Auswählen",549,38,149,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
-  flags[4]=Add(general,new CheckBox(),22,90,675,43,"  Beim Minimieren im Infobereich weiterlaufen");
+  flags[4]=Add(general,new CheckBox(),22,90,675,43,"  Beim Minimieren nur im Infobereich anzeigen");
  }
 }

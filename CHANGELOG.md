@@ -4,9 +4,19 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.8.0 · 24 December 2026
+
+[481 local checks](Tests.txt) · [Version and SHA-256](dist/version.json) · [Party settings](Party.png)
+
+- Added the optional Duo last → then first pick mode. A follow-up waits for confirmation that the two players actually exchanged slots. An ambiguous premade selection sends no request.
+- Skip pick order requests within the same pick round. Role swaps remain independent.
+- Keep minimised windows on the taskbar by default. Previous tray-only preferences are reset once. The new tray-only option remains available in Settings.
+- Launching the app again asks the original window to reopen instead of showing an already-running dialog.
+- Updated seven languages. Completed two local runs with simulated client data under Mono. Native Windows activation and live League behaviour remain unverified.
+
 ## 1.7.1 · 23 December 2026
 
-[458 local checks](Tests.txt) · [Version and SHA-256](dist/version.json)
+[458 local checks and release files](https://github.com/Suppini/DuoDraft/tree/b349df72cd0b46845a8d838ebc76aa6a665dc053)
 
 - Fixed an issue where switching outgoing requests off during automation saved the new value but left the previous request mode running.
 - Apply incoming and outgoing swap changes immediately without resetting the draft. Reject disabled, invalid or mismatched outgoing requests before sending. Default to off for new settings.
