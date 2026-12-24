@@ -4,6 +4,15 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.11.3 · 24 December 2026
+
+[Local checks](Tests.txt) · [Update panel](Updates.png)
+
+- Reduced the optional background check interval from five minutes to 60 seconds. Opening Updates also triggers a check. Concurrent requests are coalesced.
+- Added a unique query to version checks and keyed executable downloads by the expected SHA-256 digest. Verification and manual installation remain in place.
+- Show installed and online versions separately, with the time of the check. On failure, show offline and clear the online version display.
+- Updated all seven languages. Native Windows installation remains unverified.
+
 ## 1.11.2 · 24 December 2026
 
 [Local checks](Tests.txt) · [Version and SHA-256](dist/version.json)

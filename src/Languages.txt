@@ -253,3 +253,8 @@ Updateprüfung und Versionsverlauf|Update checks and changelog|Güncelleme kontr
 Auswahlfelder verwenden das aktive Farbschema.|Dropdowns use the active colour scheme.|Açılır listeler etkin renk düzenini kullanır.|Les listes déroulantes utilisent les couleurs du thème actif.|Las listas desplegables usan los colores del tema activo.|Выпадающие списки используют цвета текущей темы.|Listy rozwijane używają kolorów bieżącego motywu.
 Ausgehende Anfragen pausiert|Outgoing requests paused|Giden istekler duraklatıldı|Demandes sortantes suspendues|Solicitudes salientes en pausa|Исходящие запросы приостановлены|Wstrzymano prośby wychodzące
 Der Rollenfilter gilt auch für ausgehende Tauschanfragen.|The role filter also applies to outgoing swap requests.|Rol filtresi artık gönderilen takas istekleri için de geçerli.|Le filtre de rôle s’applique aussi aux demandes d’échange envoyées.|El filtro de rol también se aplica a las solicitudes de intercambio salientes.|Фильтр роли теперь действует и на исходящие запросы обмена.|Filtr roli obejmuje również wysyłane prośby o zamianę.
+Installiert|Installed|Yüklü|Installée|Instalada|Установлено|Zainstalowana
+Online|Online|Çevrimiçi|En ligne|En línea|На сервере|Online
+alle 60 Sek.|every 60 s|60 saniyede bir|toutes les 60 s|cada 60 s|каждые 60 с|co 60 s
+Geprüft um|Checked at|Son kontrol|Vérifié à|Comprobado a las|Проверено в|Sprawdzono o
+Schnellere Updateprüfung und direkter Versionsvergleich.|Faster update checks and a direct version comparison.|Daha hızlı güncelleme kontrolü ve sürüm karşılaştırması.|Vérification accélérée et comparaison des versions.|Comprobación más rápida y comparación de versiones.|Ускоренная проверка обновлений и сравнение версий.|Szybsze sprawdzanie aktualizacji i porównanie wersji.

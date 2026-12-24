@@ -393,6 +393,9 @@ class Tests:IClient{
   Check(e.Queue(Read("{'state':'InProgress','playerResponse':'Accepted'}"))==null,"skip accepted");
   Check(e.Queue(Read("{'state':'InProgress','playerResponse':'Declined'}"))==null,"skip declined");
   Check(Updates.Source("version.json").AbsoluteUri=="https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/version.json","public manifest URL");
+  var fresh=Updates.RequestUri("version.json");
+  Check(fresh.AbsolutePath==Updates.Source("version.json").AbsolutePath&&fresh!=Updates.RequestUri("version.json"),"unique query for every manifest check");
+  Check(Updates.RequestUri("DuoLink.exe",new string('a',64)).Query=="?sha256="+new string('a',64),"executable cache key matches digest");
   bool refused=false;try{Updates.Source("../other.exe");}catch(ArgumentException){refused=true;}Check(refused,"reject unknown update path");
   var t=new Tests();t.Sim(true,false,false,1);t.Sim(false,false,false,0);t.Sim(true,true,false,1);t.Sim(true,false,true,0);
   var group=Read("{'localMember':{'puuid':'self-1234567'},'members':[{'puuid':'self-1234567'},{'puuid':'friend-1234567'}]}");
@@ -513,7 +516,17 @@ class Tests:IClient{
    var button=controls.OfType<Button>().First(b=>b.Text.StartsWith("Einstellungen"));
    button.PerformClick();Application.DoEvents();
    Check(controls.Single(x=>x.Name=="WindowsStartup").Visible&&controls.Single(x=>x.Name=="Language").Visible,"startup and language under settings");
+   int checks=0;
+   f.TestManifest=()=>{System.Threading.Interlocked.Increment(ref checks);return new D{{"version",Updates.Current}};};
+   var clock=(Timer)typeof(Window).GetField("timer",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
+   Check(clock.Interval==60000,"automatic checks every minute");
+   Action waitCheck=()=>{for(int n=0;n<100;n++){Application.DoEvents();if(controls.OfType<Button>().Any(b=>b.Text=="Jetzt prüfen"))return;System.Threading.Thread.Sleep(10);}};
    controls.OfType<Button>().Single(b=>b.Text=="Updates").PerformClick();
+   waitCheck();
+   Check(checks==1&&controls.Single(x=>x.Name=="OnlineVersion").Text.Contains(Updates.Current)&&controls.Single(x=>x.Name=="InstalledVersion").Text.Contains(Updates.Current),"opening updates fetches and shows online and installed versions");
+   controls.OfType<Button>().Single(b=>b.Text=="Jetzt prüfen").PerformClick();waitCheck();
+   Check(checks==2,"manual refresh issues a new check");
+   f.TestManifest=null;
    Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen")).Visible&&controls.OfType<Button>().Single(b=>b.Text=="Versionsverlauf").Visible,"update controls grouped with release history");
    controls.OfType<Button>().Single(b=>b.Text=="Queue").PerformClick();
    Check(controls.Single(x=>x.Name=="Requeue").Visible&&controls.Single(x=>x.Name=="Delay4").Visible&&!controls.Single(x=>x.Name=="WindowsStartup").Visible,"queue timings grouped away from Windows");
@@ -648,7 +661,7 @@ class Tests:IClient{
    cb.Checked=false;cb.Checked=true;
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.11.3"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.11.4"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

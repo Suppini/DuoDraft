@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.11.2
+# Suppinis Auto Accept Tool 1.11.3
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -97,7 +97,7 @@ The report includes timestamps, app and runtime versions, automation settings, p
 
 ### Updates
 
-Check for updates runs on launch and every five minutes, even in the tray. Check now runs a single check. Update now appears across all pages when a newer version is available. You choose when to install. Installation is blocked during ready checks and champion select. The app verifies the SHA-256 digest, keeps a backup and restarts paused.
+When enabled, background checks run on launch and every 60 seconds, even in the tray. Opening Updates or choosing Check now requests a fresh manifest even with background checks off. The page shows installed and online versions and the last check time. Network and host caching may still cause delays. Update now appears across all pages when a newer version is available. You choose when to install. Installation is blocked during ready checks and champion select. The app verifies the SHA-256 digest, keeps a backup and restarts paused.
 
 The digest comes from the same public GitHub branch as the EXE. Anyone with write access could change both. The digest does not establish publisher identity. Preferences and backups remain in %LOCALAPPDATA%\DuoLink. No GitHub account is required.
 

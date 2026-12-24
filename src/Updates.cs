@@ -8,15 +8,21 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.11.2.0")]
+[assembly:System.Reflection.AssemblyVersion("1.11.3.0")]
 public static class Updates {
- public const string Current="1.11.2";
+ public const string Current="1.11.3";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
  }
- public static byte[] Read(string file){
-  var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(Source(file));
+ internal static Uri RequestUri(string file,string hash=null){
+  var source=Source(file);
+  if(file=="version.json")return new Uri(source,"?check="+Guid.NewGuid().ToString("N"));
+  if(hash==null||!System.Text.RegularExpressions.Regex.IsMatch(hash,@"\A[a-fA-F0-9]{64}\z"))throw new ArgumentException();
+  return new Uri(source,"?sha256="+hash);
+ }
+ public static byte[] Read(string file,string hash=null){
+  var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(RequestUri(file,hash));
   req.UserAgent="DuoLink/"+Current;
   req.AllowAutoRedirect=false;
   req.Timeout=req.ReadWriteTimeout=20000;
@@ -82,20 +88,26 @@ public static class Updates {
  }
 }
 public partial class Window {
- readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer{Interval=300000};
+ readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer{Interval=60000};
  CheckBox autoCheck;
- Label updateState;
+ Label updateState,installedVersion,onlineVersion;
+ string remoteVersion="",checkedAt="";
+ internal Func<D> TestManifest;
  Button installButton;
  bool checking,installing;
  D available;
  string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
   var bar=CardAt(updatesPage,0,0,720,196);
-  LabelAt(bar,"Updateprüfung",24,13,654,42,Mint,14,true);
+  LabelAt(bar,"Updateprüfung",24,10,384,42,Mint,14,true);
   autoCheck=Add(bar,new CheckBox(),24,122,672,46,"  Automatisch nach Updates suchen");
   autoCheck.Checked=!File.Exists(preference);
-  updateState=LabelAt(bar,"v"+Updates.Current+" · alle 5 Min.",24,59,433,44,Ink,11);
-  update=Btn(bar,"Jetzt prüfen",476,58,220,()=>CheckUpdate(false));
+  updateState=LabelAt(bar,"",412,10,284,42,Muted,10);
+  updateState.TextAlign=System.Drawing.ContentAlignment.MiddleRight;
+  installedVersion=LabelAt(bar,"",24,52,425,34,Ink,11);
+  onlineVersion=LabelAt(bar,"",24,86,425,34,Ink,11);
+  onlineVersion.Name="OnlineVersion";installedVersion.Name="InstalledVersion";
+  update=Btn(bar,"Jetzt prüfen",476,64,220,()=>CheckUpdate(false));
   installButton=Btn(this,"Aktualisieren",800,height-55,170,InstallOffered);
   installButton.Visible=false;
   timer.Tick+=(o,e)=>CheckUpdate(true);
@@ -106,9 +118,9 @@ public partial class Window {
    }catch{Log("Update-Einstellung konnte nicht gespeichert werden.");}
    timer.Enabled=autoCheck.Checked&&!testing;
    if(autoCheck.Checked&&!testing)CheckUpdate(true);
-   else if(available==null){updateInfo=autoCheck.Checked?"alle 5 Min.":"manuelle Prüfung";RenderUpdates();}
+   else RenderUpdates();
   };
-  if(!autoCheck.Checked)updateInfo="manuelle Prüfung";
+
   timer.Enabled=autoCheck.Checked&&!testing;
  }
  internal void Offer(D m){
@@ -116,21 +128,22 @@ public partial class Window {
   if(v>new Version(Updates.Current)&&!System.Text.RegularExpressions.Regex.IsMatch(m.S("sha256"),"^[a-fA-F0-9]{64}$"))throw new IOException();
   available=v>new Version(Updates.Current)?m:null;
   bool newer=available!=null;
-  updateInfo="aktuell um "+DateTime.Now.ToString("HH:mm");RenderUpdates();
+  remoteVersion=v.ToString();checkedAt=DateTime.Now.ToString("HH:mm:ss");RenderUpdates();
   updateState.ForeColor=newer?Mint:Muted;
 
   installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);
  }
  void CheckUpdate(bool automatic){
-  if(checking||installing||automatic&&!autoCheck.Checked)return;
-  diagnostics.Add("update check automatic="+automatic);checking=true;update.Text=T("Prüfe …");
+  if(checking||installing||automatic&&!autoCheck.Checked||testing&&TestManifest==null)return;
+  var testSource=TestManifest;
+  diagnostics.Add("update check automatic="+automatic);checking=true;RenderUpdates();
   new Thread(()=>{
    D m=null;
-   try{m=Updates.Manifest(Updates.Read("version.json"));}catch(Exception ex){diagnostics.Error("manifest",ex);}
+   try{m=testSource!=null?testSource():Updates.Manifest(Updates.Read("version.json"));}catch(Exception ex){diagnostics.Error("manifest",ex);}
    Ui(()=>{
     checking=false;update.Text=T("Jetzt prüfen");
     try{if(m==null)throw new IOException();Offer(m);diagnostics.Add("update available="+(available!=null));}
-    catch{if(available==null){updateInfo="offline";RenderUpdates();}if(!automatic)Log("Updateprüfung fehlgeschlagen · bitte später erneut versuchen.");}
+    catch{remoteVersion="";checkedAt="offline";RenderUpdates();if(!automatic)Log("Updateprüfung fehlgeschlagen · bitte später erneut versuchen.");}
    });
   }){IsBackground=true}.Start();
  }
@@ -143,7 +156,7 @@ public partial class Window {
   installing=true;start.Enabled=false;installButton.Text=T("Lädt …");
   new Thread(()=>{
    byte[] data=null;
-   try{data=Updates.Read("DuoLink.exe");}catch(Exception ex){diagnostics.Error("download",ex);}
+   try{data=Updates.Read("DuoLink.exe",m.S("sha256"));}catch(Exception ex){diagnostics.Error("download",ex);}
    Ui(()=>{
     try{
      if(DraftBusy(worker.Phase)){Log("Draft begonnen · Installation verschoben.");return;}

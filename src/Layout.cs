@@ -42,6 +42,7 @@ public partial class Window {
   g.ResetTransform();
  }
  void Page(Panel show){
+  bool enteringUpdates=show==updatesPage&&currentPage!=show;
   FinishSearch();currentPage=show;
   foreach(var pair in navigation){
    var b=pair.Value;bool on=pair.Key==show;
@@ -49,6 +50,7 @@ public partial class Window {
    b.FlatAppearance.MouseOverBackColor=on?Lilac:Mix(Card,Contrast(Card),9);
   }
   heading.Text=navigation[show].Text;
+  if(enteringUpdates)CheckUpdate(false);
  }
  TextBox TextField(Panel card,int x,int y,int width,string value){
   var frame=Add(card,new Panel(),x,y,width,46);frame.BackColor=Bg;

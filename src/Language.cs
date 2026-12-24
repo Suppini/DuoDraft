@@ -34,7 +34,7 @@ public partial class Window {
  ComboBox language;
  bool firstLaunch;
  string currentStatus="Verbinde …";
- string updateInfo="alle 5 Min.",saveInfo="Automatisch gespeichert";
+ string saveInfo="Automatisch gespeichert";
  string[] currentGroup,pastGroup;
  readonly Label[] groupCounts=new Label[2];
  readonly Label[,] groupRows=new Label[2,4];
@@ -126,7 +126,7 @@ public partial class Window {
   var news=CardAt(updatesPage,0,212,720,236);
   var newsTitle=LabelAt(news,"",24,15,670,40,Lilac,14,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Der Rollenfilter gilt auch für ausgehende Tauschanfragen.",24,65,670,66,Ink,11);
+  LabelAt(news,"Schnellere Updateprüfung und direkter Versionsvergleich.",24,65,670,66,Ink,11);
   Btn(news,"Versionsverlauf",24,160,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
@@ -154,7 +154,11 @@ public partial class Window {
 
  }
  void RenderUpdates(){
-  updateState.Text="v"+Updates.Current+(available!=null?" → "+available.S("version"):" · "+(updateInfo.StartsWith("aktuell um ")?T("aktuell um")+updateInfo.Substring(10):T(updateInfo)));
+  installedVersion.Text=T("Installiert")+"   v"+Updates.Current;
+  onlineVersion.Text=T("Online")+"   "+(remoteVersion==""?"—":"v"+remoteVersion);
+  updateState.Text=checking?T("Prüfe …"):checkedAt=="offline"?T("offline"):checkedAt==""?
+   T(autoCheck.Checked?"alle 60 Sek.":"manuelle Prüfung"):T("Geprüft um")+" "+checkedAt;
+  autoCheck.Text="  "+T("Automatisch nach Updates suchen")+"  ·  "+T("alle 60 Sek.");
   update.Text=T(checking?"Prüfe …":"Jetzt prüfen");installButton.Text=T(installing?"Lädt …":"Aktualisieren");
  }
  void RenderLanguage(){
