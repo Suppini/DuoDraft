@@ -4,6 +4,15 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.11.6 · 25 December 2026
+
+[Local checks](Tests.txt)
+
+- Show a neutral waiting status when the client is closed. Keep connection loss and permission errors visible.
+- In strict party mode, decline requests from anonymous slots once all premades are uniquely mapped elsewhere. A known solo lobby has no premades. Unknown groups remain manual. The manual-outsiders policy leaves outside requests alone.
+- Recognise both slots in the last simultaneous team pick round for duo offers. Still require one identifiable partner in an earlier round and confirmed seat movement before the first-pick follow-up.
+- Retain the observed lobby on a transient ready-check read error. Added translated notices for unresolved senders and missing duo data.
+
 ## 1.11.5 · 24 December 2026
 
 [Local checks](Tests.txt) · [Update panel](Updates.png)

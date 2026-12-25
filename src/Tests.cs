@@ -183,7 +183,7 @@ class Tests:IClient{
    Check(engine.PartyNames.Length==size-1&&!engine.Trusted(self,strict),"exclude local player at size "+size);
    var jobs=engine.Incoming(session,strict).ToArray();
    Check(jobs.Count(j=>j.Path.EndsWith("/accept"))==3*(size-1),"all party request types at size "+size);
-   Check(jobs.Count(j=>j.Path.EndsWith("/decline"))==(size==1?0:3*(5-size)),"identified outsiders at size "+size);
+   Check(jobs.Count(j=>j.Path.EndsWith("/decline"))==(3*(5-size)),"identified outsiders at size "+size);
    var normal=engine.Incoming(session,new Settings{Policy=1}).ToArray();
    Check(normal.Length==2*(size-1)&&normal.All(j=>j.Path.EndsWith("/accept")&&!j.Path.Contains("/trades/")),"manual outsiders at size "+size);
    Check(!engine.Incoming(session,new Settings{Policy=0}).Any(),"manual setting at size "+size);
@@ -195,6 +195,11 @@ class Tests:IClient{
   Check(!engine.HasPartner,"missing local player blocked");
   engine.Party(new D{{"localMember",self},{"members",team.Take(3).ToArray()}});
   Check(engine.PartyNames.SequenceEqual(new[]{"Player1#EUW","Player2#EUW"}),"both Riot IDs in order");
+  var anon=new D{{"cellId",3},{"summonerId",0},{"puuid",Guid.Empty.ToString()}};
+  session["myTeam"]=new[]{self,team[1],team[2],anon};
+  Check(engine.Incoming(session,strict).Count(j=>j.Path.EndsWith("/decline"))==3,"anonymous outsider after full trio match");
+  session["myTeam"]=new[]{self,team[1],anon};
+  Check(!engine.Incoming(session,strict).Any(j=>j.Path.EndsWith("/decline")),"unresolved trio member prevents decline");
   var bad=new D(team[1]);bad["summonerId"]=999;
   session["myTeam"]=new[]{self,bad,team[2],team[3]};
   Check(engine.Incoming(session,strict).All(j=>j.Path.EndsWith("/2/accept")),"conflicting ID never accepted or declined");
@@ -297,6 +302,10 @@ class Tests:IClient{
   Check(!e.Plan(draft,mode).Any(),"duo mode needs an identified premade");
   var party=Read("{'localMember':{'summonerId':55},'members':[{'summonerId':55},{'summonerId':22}]}");
   e.Party(party);
+  var paired=Engine.Actions(draft);
+  paired[5]["actorCellId"]=5;paired[6]["actorCellId"]=4;
+  Check(e.Plan(draft,mode).Single().Path.EndsWith("/42/request"),"first slot of final simultaneous round also offers last round to duo");
+  paired[5]["actorCellId"]=4;paired[6]["actorCellId"]=5;
   var give=e.Plan(draft,mode).Single();
   Check(give.Path.EndsWith("/42/request")&&Worker.AllowedRequest(give,mode)&&!Worker.AllowedRequest(give,new Settings{Swap=1}),"last pick offered only to mate");
   Check(e.Due(give,0,0),"first request ready");e.SentSwap(give);
@@ -478,7 +487,14 @@ class Tests:IClient{
   Check(new Engine().Incoming(trades,new Settings{Policy=3}).Count(x=>x.Path.EndsWith("/decline"))==3,"decline all");
   Check(!new Engine().Incoming(trades,strict).Any(),"unknown duo leaves decisions manual");
   trades.Rows("myTeam").Last().Remove("puuid");
-  Check(testDuo.Incoming(trades,strict).Count()==1,"missing sender identity remains manual");
+  Check(testDuo.Incoming(trades,strict).Count(j=>j.Path.EndsWith("/decline"))==2,"hidden outsiders declined after mapping duo");
+  Check(!testDuo.Incoming(trades,new Settings{Policy=1}).Any(),"manual policy leaves hidden outsiders alone");
+  trades.Rows("myTeam").First().Remove("puuid");
+  Check(!testDuo.Incoming(trades,strict).Any()&&testDuo.UnresolvedRequest,"hidden duo cannot be guessed");
+  var offlineLog=new List<string>();string offlineStatus="";
+  var offline=new Worker{Config=new Settings(),Log=offlineLog.Add,Duo=(nowGroup,priorGroup)=>{},Connect=path=>{throw new FileNotFoundException();}};
+  offline.Status=messageText=>{offlineStatus=messageText;offline.Stop=true;};offline.Run();
+  Check(offlineStatus=="Warte auf League …"&&offlineLog.Count==0,"closed League waits quietly");
   BanModeTest(false);BanModeTest(true);
   var sim=Read("{'timer':{'phase':'BAN'},'localPlayerCellId':2,'myTeam':[{'cellId':2,'assignedPosition':'utility'}],'actions':[[{'id':13,'actorCellId':2,'type':'ban'}]]}");
   var mal=new Engine{Names=new Dictionary<string,int>{{"Malphite",54}},Bans=new HashSet<int>{54}};
@@ -664,7 +680,7 @@ class Tests:IClient{
    Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.11.6"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.11.7"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

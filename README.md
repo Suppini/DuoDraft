@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.11.5
+# Suppinis Auto Accept Tool 1.11.6
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -47,20 +47,20 @@ Open the app before joining the queue. The client identifies up to four other lo
 
 ![Example party lists with sample data](Party.png)
 
-Last match shows the last observed group in this session after a game ends. It never authorises swaps. A dodged draft does not overwrite that list. Names are for display only. Matching uses the IDs provided by the client. If the party or sender cannot be identified, party-based decisions stay manual.
+Last match shows the last observed group in this session after a game ends. It never authorises swaps. A dodged draft does not overwrite that list. Names are for display only. Matching uses the IDs provided by the client. If party membership is uncertain, requests stay manual. When all partners have unique matches, an anonymous sender in another slot can be classified as outside the party.
 
 | Incoming policy | Behaviour |
 | --- | --- |
 | Manual | Handle all requests yourself. |
 | Accept party · others manual | Accept role and pick order requests from identified premades. Champion trades remain manual. |
-| Accept party · decline others | Also covers champion trades. Only decline identified outsiders when the whole premade group can be matched to the draft. |
+| Accept party · decline others | Also covers champion trades. Decline other slots once every premade is accounted for. A confirmed solo lobby has no premades, so this declines all incoming requests. |
 | Decline all | Decline all three types, including requests from premades. |
 
 To receive requests only, set **Outgoing request** to **Off** and **Incoming requests** to **Accept party · others manual**. This works even if a premade has first pick. These two settings apply independently and immediately. They cannot retract a request already sent. New profiles start with outgoing requests off. Existing choices are preserved. Client restrictions still apply.
 
 **Request first pick** sends a request only if it moves you to an earlier pick round. Simultaneous picks are treated as one round. Role requests remain independent.
 
-**Last pick for duo → first pick for me** requires one identifiable premade. When you have the last slot and your partner picks in an earlier round, the app offers them your slot. It waits until the draft shows both players in the exchanged positions. A declined or unanswered offer does not trigger a follow-up. If first pick still gives you an earlier round, the app requests it. When you do not have the last slot, the usual earlier-round rule applies. With no unique partner the mode sends nothing.
+**Last pick for duo → first pick for me** requires one identifiable premade. When you pick in the final team round, including either slot in a simultaneous pair, and your partner picks in an earlier round, the app offers them your slot. It waits until the draft shows both players in the exchanged positions. A declined or unanswered offer does not trigger a follow-up. If first pick still gives you an earlier round, the app requests it. When you are outside the final round, the usual earlier-round rule applies. With no unique partner the mode sends nothing.
 
 **Send a second request after** allows one retry per outgoing step after 5 seconds by default. Change the interval to 2–60 seconds or clear the checkbox. The same request must be available again with the same target and slots. A pending exchange blocks the retry. This setting and the requeue delay apply across profiles.
 

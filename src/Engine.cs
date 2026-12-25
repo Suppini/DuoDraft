@@ -130,7 +130,9 @@ public partial class Engine {
   if(Guid.TryParse(id,out g)&&g==Guid.Empty)return "";
   return id.Length>10?id:"";
  }
+ internal bool UnresolvedRequest;
  public IEnumerable<Job> Incoming(D s,Settings rules=null){
+  UnresolvedRequest=false;
   rules=rules??new Settings();
   var active=new HashSet<string>();
   var results=new List<Job>();
@@ -142,7 +144,7 @@ public partial class Engine {
     bool rejectAll=rules.Policy==3;
     if(!rejectAll&&(!rules.AcceptFriends||rules.Policy==0))continue;
     int decision=rejectAll?0:PartyDecision(from[0],s.Rows("myTeam").ToArray(),s.N("localPlayerCellId"));
-    if(decision<0)continue;
+    if(decision<0){UnresolvedRequest=true;continue;}
     bool accept=decision==1;
     if(type=="trades"&&rules.Policy<2)continue;
     if(!accept&&!rejectAll&&rules.Policy!=2)continue;
@@ -215,7 +217,9 @@ public partial class Engine {
   sent[job.Key]=job;sentAt[job.Key]=now;
   if(job.Key=="giveLast"){givenFrom=job.FromSlot;givenTo=job.ToSlot;}
  }
+ internal string SwapReason="";
  Job Outgoing(D s,int mode,D[] team,int me){
+  SwapReason="";
   bool order=mode!=2;
   var cells=team.Select(t=>t.N("cellId")).ToArray();
   if(cells.Contains(-1)||cells.Distinct().Count()!=cells.Length||!s.ContainsKey("actions"))return null;
@@ -229,16 +233,17 @@ public partial class Engine {
   int target=0;
   bool offer=false;
   if(mode==3){
-   if(picks.Length!=team.Length||party.Length!=1)return null;
+   if(party.Length!=1){SwapReason="Duo nicht eindeutig";return null;}
+   if(picks.Length!=team.Length){SwapReason="Warte auf Pickreihenfolge";return null;}
    var mates=team.Where(t=>t.N("cellId")!=me&&PartyDecision(t,team,me)==1).ToArray();
-   if(mates.Length!=1)return null;
+   if(mates.Length!=1){SwapReason="Duo nicht eindeutig";return null;}
    int mate=Array.FindIndex(picks,p=>p.Cell==mates[0].N("cellId"));
    if(mate<0)return null;
    if(Done.Contains("giveLast")){
     // A successful POST is only a request. Wait for both players to exchange slots.
     if(own==givenFrom&&mate==givenTo&&!Done.Contains("swap")){target=mate;offer=true;}
     else if(own!=givenTo||mate!=givenFrom)return null;
-   }else if(own==picks.Length-1&&picks[mate].Round<picks[own].Round){
+   }else if(picks[own].Round==picks[picks.Length-1].Round&&picks[mate].Round<picks[own].Round){
     target=mate;offer=true;
    }
   }

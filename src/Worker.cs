@@ -185,7 +185,7 @@ public class Worker {
 
      if(now>partyAt||phase!=p){
       partyAt=now+1200;
-      try{var lobby=observed=client.Call("/lol-lobby/v2/lobby") as D;if(lobby!=null||p!="ReadyCheck")e.Party(lobby);}catch{e.Party(null);}
+      try{var lobby=observed=client.Call("/lol-lobby/v2/lobby") as D;if(lobby!=null||p!="ReadyCheck")e.Party(lobby);}catch{if(p!="ReadyCheck")e.Party(null);}
       if(e.HasPartner&&p!="ReadyCheck")e.ResolveName(client);
      }
     }else if(p!="ChampSelect")e.Party(null);
@@ -222,7 +222,7 @@ public class Worker {
        }
        Trace("draft practice="+e.Practice+" premades="+(e.PartyNames==null?-1:e.PartyNames.Length));
        if(e.Practice)Log("Practice Tool · Rollenfilter aus");
-       if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Gruppe · "+e.PartyNames.Length:"Keine Premades erkannt · Swaps manuell");
+       if(c.AcceptFriends&&c.Policy!=3&&!e.Practice)Log(e.HasPartner?"Gruppe · "+e.PartyNames.Length:e.KnownSolo?"Solo":"Keine Premades erkannt · Swaps manuell");
       }
       if(queue!=null&&!e.Practice)queue.Draft();
       Verify(s,now,c);
@@ -237,6 +237,7 @@ public class Worker {
       if((c.AcceptFriends||c.Policy==3)&&!e.Practice){
 
        var incoming=e.Incoming(s,c).FirstOrDefault(j=>!e.Done.Contains(j.Key));
+       if(live&&e.UnresolvedRequest&&e.Done.Add("unclearSender"))Log("Gruppenzuordnung unklar · Anfrage manuell");
        if(incoming!=null){Send(incoming,c,-1,now,live);}
       }
       int me=s.N("localPlayerCellId");
@@ -265,6 +266,7 @@ public class Worker {
        if(live&&myBan&&configured&&roleOk&&ban.N("championId")<=0&&!e.Plan(s,c).Any(x=>x.Key.StartsWith("Ban"))&&e.Done.Add("banblocked"))Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
        if(e.Practice)Status("Practice Tool  /  "+timer);
        foreach(var j in e.Plan(s,profile,now))Send(j,c,(j.Key=="swap"||j.Key=="giveLast")?3:j.Key.StartsWith("Hover")?0:j.Key.StartsWith("Pick")?1:2,now,live);
+       if(live&&roleOk&&!e.Practice&&profile.Swap==3&&e.SwapReason!=""&&e.Done.Add("reason/"+e.SwapReason))Log(e.SwapReason);
       }
       if(roleOk)Send(Engine.Spells(c,own),c,-1,now,live);
       if(c.Chat&&!e.Practice&&sentGame!=e.Game&&!e.Done.Contains("chat")&&now>=chatAt){
@@ -279,11 +281,13 @@ public class Worker {
     }
     Thread.Sleep(p=="ChampSelect"||p=="ReadyCheck"?130:p=="InProgress"?2000:320);
    }catch(Exception ex){
-    if(Report!=null&&lastError!=reason+" · "+Problem(ex))Report.Error(reason,ex);
+    bool waiting=reason=="League suchen"&&(ex is FileNotFoundException||ex is DirectoryNotFoundException);
+    if(!waiting&&Report!=null&&lastError!=reason+" · "+Problem(ex))Report.Error(reason,ex);
     queue=null;Phase="";Connected=false;client=null;e.Party(null);ShowDuo();
     if(Live){Pause();Log("Verbindung verloren · Live pausiert");}
-    string issue=reason+" · "+Problem(ex);if(issue!=lastError){Log(issue);lastError=issue;}
-    Status(ex is FileNotFoundException||ex is DirectoryNotFoundException?"League offline · Ordner prüfen":reason+" · "+Problem(ex));Thread.Sleep(1800);
+    string issue=waiting?"Warte auf League …":reason+" · "+Problem(ex);
+    if(issue!=lastError){if(waiting)Trace("waiting for League");else Log(issue);lastError=issue;}
+    Status(issue);Thread.Sleep(1800);
    }
   }
  }

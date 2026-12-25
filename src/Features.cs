@@ -12,6 +12,7 @@ public partial class Settings {
 public partial class Engine {
  D[] party=new D[0];
  bool partyKnown;
+ internal bool KnownSolo {get{return partyKnown&&!HasPartner;}}
  readonly Dictionary<string,string> resolved=new Dictionary<string,string>();
  public bool HasPartner {get{return party.Length>0;}}
  public string[] PartyNames {get{return partyKnown?party.Select(m=>{
@@ -70,15 +71,21 @@ public partial class Engine {
  // Only an unambiguous draft row may represent a premade. Decline outsiders
  // only when all premades are accounted for in the current team.
  int PartyDecision(D sender,D[] team,int me){
-  if(!HasPartner||me<0||team.Any(t=>t!=sender&&
+  if(!partyKnown||me<0||team.Any(t=>t.N("cellId")<0)||team.Select(t=>t.N("cellId")).Distinct().Count()!=team.Length)return -1;
+  if(team.Any(t=>t!=sender&&
     ((FriendId(sender)!=""&&FriendId(sender)==FriendId(t))||(Sid(sender)!=""&&Sid(sender)==Sid(t)))))return -1;
+  // Anonymous slots can only be excluded after every lobby partner has
+  // a distinct, positive match elsewhere. Never infer a partner by elimination.
+  bool hidden=Key(sender)=="/";
+  var mapped=new HashSet<int>();
   bool complete=true,match=false;
   foreach(var member in party){
    int relation=CompareMember(sender,member);
-   if(relation<0)return -1;
+   if(relation<0&&!hidden)return -1;
    var rows=team.Where(t=>CompareMember(t,member)==1).ToArray();
    if(rows.Length>1||rows.Any(t=>t.N("cellId")==me))return -1;
    if(rows.Length==0)complete=false;
+   else if(!mapped.Add(rows[0].N("cellId")))return -1;
    if(relation==1)match=true;
   }
   return match?1:complete?0:-1;
