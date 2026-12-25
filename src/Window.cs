@@ -40,7 +40,7 @@ public partial class Window:Form {
   var b=Add(p,new Button(),x,y,w,44,s);b.FlatStyle=FlatStyle.Flat;b.FlatAppearance.BorderSize=0;b.BackColor=Color.FromArgb(53,54,78);b.Cursor=Cursors.Hand;b.Click+=(o,e)=>action();return b;
  }
  ComboBox List(Control p,int x,int y,int w,string[] data,int index,bool customDrawing=false){
-  var b=Add(p,new ComboBox(),x,y,w,28);b.BackColor=Bg;b.FlatStyle=FlatStyle.Flat;b.DropDownStyle=ComboBoxStyle.DropDownList;b.Font=new Font("Segoe UI",12);if(!customDrawing){
+  var b=Add(p,new ThemeList(),x,y,w,28);b.BackColor=Bg;b.FlatStyle=FlatStyle.Flat;b.DropDownStyle=ComboBoxStyle.DropDownList;b.Font=new Font("Segoe UI",12);if(!customDrawing){
    b.DrawMode=DrawMode.OwnerDrawFixed;b.ItemHeight=28;
    b.DrawItem+=(o,e)=>DrawChoice(b,e);
    b.GotFocus+=(o,e)=>b.Invalidate();
@@ -168,13 +168,15 @@ public partial class Window:Form {
   foreach(var section in draft.Controls.OfType<Panel>())section.MouseDown+=(o,e)=>FinishSearch();
   worker.Portrait=(name,data)=>Ui(()=>SetPortrait(name,data));
   FormClosed+=(o,e)=>{foreach(var img in faces.Values)img.Dispose();faces.Clear();};
-  FormClosing+=(o,e)=>{FinishSearch();timer.Stop();worker.Live=false;worker.Stop=true;tray.Visible=false;tray.Dispose();};
+  FormClosing+=(o,e)=>{FinishSearch();timer.Stop();worker.Shutdown();tray.Visible=false;tray.Dispose();};
+  worker.Warn=message=>Ui(()=>{if(!worker.Live||testing)return;try{tray.ShowBalloonTip(4500,Brand,T(message),ToolTipIcon.Warning);}catch(Exception ex){diagnostics.Error("notification",ex);}});
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
   worker.Status=s=>Ui(()=>{currentStatus=s;RenderStatus();});
   worker.Roster=arr=>Ui(()=>SetRoster(arr));
   ActiveControl=draftTab;
   LoadIcons();BuildProfiles();BindLanguage(this);loading=false;Pause();RefreshDesign();RenderLanguage();Log("Pausiert · keine automatischen Aktionen");
   if(!testing&&!firstLaunch&&Environment.GetCommandLineArgs().Contains("--minimized"))Shown+=(o,e)=>WindowState=FormWindowState.Minimized;
+  if(initial.Recovery!=null)Log(initial.Recovery);
   if(firstLaunch)Shown+=(o,e)=>FirstLanguage();
   if(!testing)Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
   Shown+=(o,e)=>{if(!testing)Updates.Cleanup();StartUpdateChecks();};

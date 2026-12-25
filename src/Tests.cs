@@ -34,7 +34,7 @@ class Tests:IClient{
  }
  class DraftMock:IClient {
   public Worker Owner;
-  public bool Chain,MidFill;
+  public bool Chain,MidFill,Faults;public int Rejected;
   public List<string> requests=new List<string>();
   public bool Trio,ReceiveOnly;public int Outbound;
   public List<string> accepted=new List<string>();
@@ -44,6 +44,7 @@ class Tests:IClient{
    if(path.Contains("champion-summary"))return new object[]{Read("{'id':54,'name':'Malphite'}"),Read("{'id':89,'name':'Leona'}"),Read("{'id':350,'name':'Yuumi'}")};
    if(path.EndsWith("gameflow-phase")){
     Step++;
+    if(Faults&&Step==3)throw new TimeoutException();
     if(Step==1)return "Lobby";
     if(Step==8)return "InProgress";
     if(Step>=9){Owner.Stop=Step>=11;return "EndOfGame";}
@@ -51,6 +52,7 @@ class Tests:IClient{
    }
    if(Trio&&path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22},{'summonerId':33,'gameName':'Second','tagLine':'TAG'}]}");
    if(method=="POST"&&path.EndsWith("/request")){Outbound++;requests.Add(Step+" "+path);}
+   if(Faults&&path.EndsWith("/52/accept")){Rejected++;throw new IOException();}
    if((Trio||ReceiveOnly)&&method=="POST"&&path.EndsWith("/accept"))accepted.Add(path);
    if(path.EndsWith("/lobby"))return Read("{'localMember':{'summonerId':11},'members':[{'summonerId':11},{'summonerId':22}]}");
    if(path.EndsWith("eog-stats-block"))return Read("{'gameId':77,'multiUserChatId':'result'}");
@@ -409,6 +411,19 @@ class Tests:IClient{
   Check(Updates.RevisionUri("version.json",revision).AbsolutePath.EndsWith("/"+revision+"/dist/version.json")&&Updates.RevisionUri("DuoLink.exe",revision).AbsolutePath.EndsWith("/"+revision+"/dist/DuoLink.exe"),"same revision for manifest and app");
   bool badRef=false;try{Updates.RevisionUri("DuoLink.exe","../main");}catch(ArgumentException){badRef=true;}Check(badRef,"reject invalid revision");
   bool refused=false;try{Updates.Source("../other.exe");}catch(ArgumentException){refused=true;}Check(refused,"reject unknown update path");
+  var faulty=new DraftMock{ReceiveOnly=true,Faults=true};
+  var retryLog=new List<string>();
+  var recover=new Worker{Live=true,Config=new Settings{Policy=1},Log=retryLog.Add,Status=x=>{},Roster=x=>{},Connect=x=>faulty,Paused=()=>{}};
+  faulty.Owner=recover;recover.Run();
+  Check(recover.Live&&faulty.Rejected==1,"expired role swap does not pause or repeat after a read timeout");
+  Check(faulty.accepted.Count==1&&faulty.accepted[0].EndsWith("/51/accept"),"later incoming request processed after recovery");
+  var blocked=new DraftMock{Protected=true};
+  int warnings=0;
+  var warningWorker=new Worker{Live=true,Config=new Settings(),Log=x=>{},Status=x=>{},Roster=x=>{},Connect=x=>blocked,Paused=()=>{},Warn=x=>warnings++};
+  blocked.Owner=warningWorker;warningWorker.Run();
+  Check(warnings==1&&blocked.Selected==0,"protected ban warns once without overriding teammate");
+  Check(Window.codes.Select(Updates.FailureText).Distinct().Count()==7,"localized updater fallback for all languages");
+  var closed=new Worker();closed.Shutdown();Check(!closed.Live&&closed.Stop,"shutdown disables future work");
   var t=new Tests();t.Sim(true,false,false,1);t.Sim(false,false,false,0);t.Sim(true,true,false,1);t.Sim(true,false,true,0);
   var group=Read("{'localMember':{'puuid':'self-1234567'},'members':[{'puuid':'self-1234567'},{'puuid':'friend-1234567'}]}");
   var sender=Read("{'puuid':'friend-1234567'}");var duo=new Settings();e.Party(null);
@@ -459,6 +474,15 @@ class Tests:IClient{
   byte[] testFile=File.ReadAllBytes(Application.ExecutablePath);
   using(var sha=System.Security.Cryptography.SHA256.Create())Check(Updates.Valid(testFile,BitConverter.ToString(sha.ComputeHash(testFile)).Replace("-","")),"matching hash");
   string temp=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString(),"test.json");
+  var saved=new Settings{Language="TR",Swap=2};
+  saved.Save(temp);new Settings().Save(temp);
+  File.WriteAllText(temp,"null");
+  Check(Settings.Load(temp).Language=="TR"&&Settings.Load(temp).Recovery!=null,"null settings recover previous language");
+  Check(File.ReadAllText(temp+".invalid")=="null","corrupt file retained separately");
+  File.Delete(temp+".bak");
+  File.WriteAllText(temp,"{\"Picks\":null}");
+  Check(Settings.Load(temp).Picks.Length==3&&Settings.Load(temp).Recovery!=null,"null array safely rejected");
+  File.Delete(temp+".invalid");File.Delete(temp);
   Window.TestFile(temp);
   var map=new Dictionary<string,int>();
   Worker.Register(map,Read("{'name':'Leona','id':89}"));Worker.Register(map,Read("{'name':'Leona','id':60089,'alias':'Jade_Leona'}"));
@@ -660,7 +684,8 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
-    Check(noteBody.Text.Contains(words["Eigene Profile lassen sich nach Bestätigung löschen."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
+    Check(controls.Single(el=>el.Name=="Overview").Text==words["Übersicht"][languageIndex],"overview button "+cfg.Language);
+    Check(noteBody.Text.Contains(words["Kurze Verbindungsfehler werden erneut geprüft."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
@@ -688,7 +713,7 @@ class Tests:IClient{
    Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.12.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.13.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -720,6 +745,9 @@ class Tests:IClient{
    Check(!worker.Live&&Settings.Load(temp).Role=="top","switch pauses and loads top");
    selector.SelectedItem="Support";
    Check(Settings.Load(temp).Picks[0]=="Yuumi"&&Settings.Load(temp).Spell2==4,"support restores selection");
+   Check(f.OverviewText().Contains("Yuumi")&&f.OverviewText().Contains("Flash"),"overview shows current champion and summoner spells");
+   Check(f.SetName("Copy",true,true)&&Settings.Load(temp).Picks[0]=="Yuumi"&&Settings.Load(temp).Role=="utility","duplicate keeps support role and picks");
+   Check(f.RemoveSelectedProfile(),"remove copy independently");selector.SelectedItem="Support";
    var remove=controls.Single(el=>el.Name=="RemoveProfile");
    for(int lane=0;lane<5;lane++){
     selector.SelectedIndex=lane;
@@ -787,7 +815,7 @@ class Tests:IClient{
    Check(quick.Text=="Запустить","tray paused offers start");
    quick.PerformClick();Check(worker.Live&&quick.Text=="Пауза","tray start switches to pause");
    quick.PerformClick();Check(!worker.Live&&quick.Text=="Запустить","tray pause switches to start");
-   s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
+   s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp+".bak");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
    tray.ContextMenu.MenuItems[2].PerformClick();Check(f.IsDisposed,"tray exit");
   }
  }

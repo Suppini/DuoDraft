@@ -1,0 +1,26 @@
+name: Windows build and checks
+on:
+  push:
+    branches: [duolink]
+    paths: ['src/**', 'Build.ps1', '.github/workflows/verify.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: ./Build.ps1
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Suppinis-Auto-Accept-Tool
+          path: |
+            build/Suppinis-Auto-Accept-Tool.exe
+            build/Tests.txt
+            build/version.json
+          if-no-files-found: error

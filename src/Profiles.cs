@@ -204,19 +204,28 @@ public partial class Window {
    UpdateProfiles();
   }finally{loading=false;}
  }
- internal bool SetName(string name,bool create){
+ internal bool SetName(string name,bool create,bool duplicate=false){
   name=name.Trim();
   if(name.Length==0||name.Length>24||titles.Any(t=>String.Equals(t,name,StringComparison.OrdinalIgnoreCase)))return false;
-  if(create){titles.Add(name);profiles.Add(Empty(""));Switch(titles.Count-1);}
+  if(create){
+    FinishSearch();if(!AutoSave())return false;
+    var copy=duplicate?Snapshot():Empty("");
+    titles.Add(name);profiles.Add(copy);
+    if(worker.Live)Pause();
+    int before=selected;LoadProfile(titles.Count-1);
+    if(!AutoSave()){titles.RemoveAt(selected);profiles.RemoveAt(selected);LoadProfile(before);return false;}
+    Log("Profil · "+titles[selected]+" · pausiert");
+  }
   else if(selected>=5){titles[selected]=name;UpdateProfiles();AutoSave();}else return false;
   return true;
  }
  void NameDialog(bool create){
-  using(var f=new Form{Text=T(create?"Profil erstellen":"Profil umbenennen"),Font=Font,BackColor=Card,ClientSize=new Size(340,150),FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,MinimizeBox=false}){
+  using(var f=new Form{Text=T(create?"Profil erstellen":"Profil umbenennen"),Font=Font,BackColor=Card,ClientSize=new Size(340,create?192:150),FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,MinimizeBox=false}){
    var msg=LabelAt(f,T("Profilname · bis zu 24 Zeichen"),16,6,310,30,Ink);
    var input=Add(f,new TextBox(),16,42,308,30,create?"":titles[selected]);input.BackColor=Bg;input.MaxLength=24;
-   f.AcceptButton=Btn(f,T(create?"Erstellen":"Umbenennen"),172,84,152,()=>{if(SetName(input.Text,create))f.Close();else msg.Text=T("Bitte einen freien Namen wählen.");});
-   f.CancelButton=Btn(f,T("Abbrechen"),16,84,139,()=>f.Close());f.ShowDialog(this);
+   var copy=Add(f,new CheckBox(),16,77,310,40,T("Aktuelles Profil kopieren"));copy.Visible=create;
+   f.AcceptButton=Btn(f,T(create?"Erstellen":"Umbenennen"),172,create?132:84,152,()=>{if(SetName(input.Text,create,copy.Checked))f.Close();else msg.Text=T("Bitte einen freien Namen wählen.");});
+   f.CancelButton=Btn(f,T("Abbrechen"),16,create?132:84,139,()=>f.Close());f.ShowDialog(this);
   }
  }
  void LoadIcons(){

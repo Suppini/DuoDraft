@@ -79,6 +79,8 @@ public partial class Window {
   start=Btn(this,"Start",800,compact?10:21,170,()=>SafeApply(true));start.Height=52;
   start.Font=new Font("Segoe UI",12,FontStyle.Bold);
   mode=LabelAt(this,"PAUSIERT",804,compact?64:75,162,22,Lilac,9,true);mode.TextAlign=ContentAlignment.MiddleCenter;
+  var overview=Btn(this,"Übersicht",630,height-55,158,Overview);
+  overview.Name="Overview";overview.Height=44;overview.Font=new Font("Segoe UI",10);
   Hint(flags[3],"Nimmt ein gefundenes Spiel automatisch an.");
   Hint(start,"Zum Übernehmen der Änderungen auf „Pause“ und dann auf „Start“ klicken.");
   draft=Section("Draft","Championauswahl und Beschwörerzauber",0);
@@ -93,7 +95,7 @@ public partial class Window {
   logs=Section("Logs","Die letzten 300 Meldungen dieser Sitzung",6);
   status=LabelAt(this,"Verbinde …",250,height-91,350,34,Mint,10,true);status.Name="Connection";
   activeHint=LabelAt(this,"",605,height-91,365,34,Muted,9);activeHint.TextAlign=ContentAlignment.MiddleRight;
-  recent=LabelAt(this,"",250,height-54,540,40,Muted,10);recent.Name="Recent";recent.Cursor=Cursors.Hand;recent.Click+=(o,e)=>Page(logs);
+  recent=LabelAt(this,"",250,height-54,370,40,Muted,10);recent.Name="Recent";recent.Cursor=Cursors.Hand;recent.Click+=(o,e)=>Page(logs);
   if(!compact)LabelAt(rail,"Version "+Updates.Current,24,height-44,182,30,Muted,9);
   BuildDesign();BuildUpdates();Page(draft);
  }

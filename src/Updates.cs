@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.12.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.13.0.0")]
 public static class Updates {
- public const string Current="1.12.0";
+ public const string Current="1.13.0";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -46,7 +46,7 @@ public static class Updates {
  }
  static byte[] Fetch(Uri address,int limit,int timeout){
   var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create(address);
-  req.UserAgent="DuoLink/"+Current;
+  req.UserAgent="Suppinis-Auto-Accept-Tool/"+Current;
   req.AllowAutoRedirect=false;
   req.Timeout=req.ReadWriteTimeout=timeout;
   req.CachePolicy=new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
@@ -69,6 +69,11 @@ public static class Updates {
  public static bool Valid(byte[] data,string expected){
   if(data.Length<2||data[0]!=77||data[1]!=90)return false;
   using(var sha=SHA256.Create())return BitConverter.ToString(sha.ComputeHash(data)).Replace("-","").Equals(expected,StringComparison.OrdinalIgnoreCase);
+ }
+ internal static string FailureText(string language){
+   int i=Array.IndexOf(Window.codes,language);
+   string[] text={"Update fehlgeschlagen. App erneut öffnen.","Update failed. Reopen the app.","Güncelleme başarısız. Uygulamayı yeniden aç.","Échec de la mise à jour. Rouvre l’application.","Error al actualizar. Vuelve a abrir la aplicación.","Обновление не удалось. Открой приложение снова.","Aktualizacja nie powiodła się. Otwórz aplikację ponownie."};
+   return text[i<0?1:i]+Environment.NewLine+Cache;
  }
  static readonly string Cache=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"DuoLink","updates");
  static readonly string Helper=Path.Combine(Cache,"DuoLink.next.exe");
@@ -104,9 +109,13 @@ public static class Updates {
    }
    string backup=Path.Combine(Cache,"DuoLink.previous");
    SwapFile(app,Helper,backup);
-   try{Process.Start(new ProcessStartInfo(app){UseShellExecute=false});}
+   try{
+    using(var child=Process.Start(new ProcessStartInfo(app){UseShellExecute=false})){
+     if(child.WaitForExit(6000)&&child.ExitCode!=0)throw new IOException();
+    }
+   }
    catch{File.Copy(backup,app,true);throw;}
-  }catch{MessageBox.Show("Update fehlgeschlagen. App erneut öffnen. Die Sicherung liegt unter %LOCALAPPDATA%\\DuoLink\\updates.");}
+  }catch{MessageBox.Show(FailureText(Settings.Load(Path.Combine(Cache,"..","desktop.json")).Language));}
   return true;
  }
 }
@@ -184,7 +193,7 @@ public partial class Window {
     try{
      if(DraftBusy(worker.Phase)){Log("Draft begonnen · Installation verschoben.");return;}
      if(data==null||!Updates.Valid(data,m.S("sha256"))){Log("Download oder Prüfsumme fehlerhaft · erneut prüfen.");return;}
-     FinishSearch();Persist(Snapshot());Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
+     FinishSearch();Persist(Snapshot());File.Copy(file,file+".before-update",true);Pause();Updates.Cleanup();Updates.Install(data,m.S("sha256"));Close();
     }catch(Exception ex){diagnostics.Error("install",ex);Log("Update fehlgeschlagen · Schreibrechte und Verbindung prüfen.");}
     finally{if(!IsDisposed){installing=false;start.Enabled=true;installButton.Text=T("Aktualisieren");}}
    });

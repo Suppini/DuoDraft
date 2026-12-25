@@ -131,7 +131,7 @@ public partial class Window {
   var body=LabelAt(changes,"",0,0,640,32,Ink,11);
   body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
   body.AutoSize=true;body.MaximumSize=new Size(640,0);
-  string[] notes={"Eigene Profile lassen sich nach Bestätigung löschen.","Die Profilliste zeigt bis zu sechs Einträge. Weitere erreichst du durch Scrollen.","Längere Patchnotes lassen sich direkt hier durchscrollen."};
+  string[] notes={"Kurze Verbindungsfehler werden erneut geprüft.","Abgelaufene Tauschanfragen stoppen den Draft nicht mehr.","Profile kopieren und aktive Regeln in der Übersicht prüfen."};
   redrawLanguage.Add(()=>{
    changes.AutoScrollPosition=Point.Empty;
    body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));
@@ -160,6 +160,7 @@ public partial class Window {
  };
  void RenderStatus(){
   status.Text=MessageText(currentStatus);
+  status.ForeColor=Readable(worker.Connected?Mint:currentStatus=="Warte auf League …"?Muted:Color.FromArgb(245,182,96),Bg);
 
  }
  void RenderUpdates(){
@@ -200,11 +201,12 @@ public partial class Window {
   }finally{loading=was;syncing=false;ResumeLayout();}
  }
  void FirstLanguage(){
-  using(var f=new Form{Text=Brand,BackColor=Card,Font=Font,ClientSize=new Size(398,192),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){
+  using(var f=new Form{Text=Brand,BackColor=Card,Font=Font,ClientSize=new Size(398,270),StartPosition=FormStartPosition.CenterParent,FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,MinimizeBox=false}){
    var title=LabelAt(f,T("Sprache"),24,16,350,34,Ink,14,true);
    var choice=List(f,24,65,350,languages,lang);
-   var next=Btn(f,T("Weiter"),194,122,180,()=>{language.SelectedIndex=choice.SelectedIndex;AutoSave();f.Close();});
-   choice.SelectedIndexChanged+=(o,e)=>{int i=choice.SelectedIndex;if(i>=0){title.Text=words["Sprache"][i];next.Text=words["Weiter"][i];}};
+   var risk=LabelAt(f,T("Automatisierung kann zu einer Kontosperre führen."),24,107,350,85,Readable(Color.Salmon,Card),11,true);
+   var next=Btn(f,T("Weiter"),194,205,180,()=>{language.SelectedIndex=choice.SelectedIndex;AutoSave();f.Close();});
+   choice.SelectedIndexChanged+=(o,e)=>{int i=choice.SelectedIndex;if(i>=0){risk.Text=words["Automatisierung kann zu einer Kontosperre führen."][i];title.Text=words["Sprache"][i];next.Text=words["Weiter"][i];}};
    f.AcceptButton=next;f.ShowDialog(this);
   }
  }
