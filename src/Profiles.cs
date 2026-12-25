@@ -41,7 +41,9 @@ public partial class Window {
   var copy=c.CopyForProfile();
   profiles[selected]=copy;
   c.BetaUpdates=channel.SelectedIndex==1;c.Language=codes[lang];c.Profiles=profiles;c.Titles=titles;c.SelectedProfile=selected;c.Theme=theme;c.Custom=custom;
+  c.PreserveBackup=initial.PreserveBackup;
   c.Save(file);
+  initial.PreserveBackup=false;
  }
  int OutgoingMode {get{return swap.SelectedIndex>=1&&swap.SelectedIndex<=3?swap.SelectedIndex:0;}}
  int IncomingPolicy {get{return trust.SelectedIndex>=1&&trust.SelectedIndex<=3?trust.SelectedIndex:0;}}

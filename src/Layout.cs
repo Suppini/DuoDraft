@@ -166,7 +166,8 @@ public partial class Window {
   folder=TextField(general,24,59,491,initial.Folder);folder.BackColor=Bg;
   Btn(general,"Auswählen",531,60,165,()=>{using(var dlg=new FolderBrowserDialog()){if(dlg.ShowDialog()==DialogResult.OK)folder.Text=dlg.SelectedPath;}});
   var win=CardAt(options,0,260,720,188);
-  LabelAt(win,"Windows",24,10,660,40,Mint,13,true);
+  LabelAt(win,"Windows",24,10,320,40,Mint,13,true);
+  Btn(win,"Systemdiagnose",376,10,320,ShowHealth).Name="SystemHealth";
   var startup=Add(win,new CheckBox(),24,57,670,48,"  Bei der Anmeldung minimiert und pausiert starten");
   startup.Name="WindowsStartup";BindStartup(startup);
   flags[4]=Add(win,new CheckBox(),24,113,670,48,"  Beim Minimieren nur im Infobereich anzeigen");

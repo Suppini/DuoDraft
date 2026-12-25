@@ -4,6 +4,14 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. League inputs in automated checks are simulated. Windows release builds and their verification runs are linked below.
 
+## 1.15.0 · Under review
+
+- Added local system diagnostics in Settings and direct access to the session report in all seven languages.
+- Shared the editor checks with Start. The diagnostic report includes a reason code, startup recovery state, last interruption time and update check state.
+- Keep the known-good backup through the first save after settings recovery. Record successful reconnects after a complete poll.
+- Reject inconsistent translation placeholder counts. Test a future update relative to the installed version and explicitly reject an older offer.
+- No changes to Instant timing, optional chat or second swap requests. Stable distribution remains at 1.14.1 pending review.
+
 ## 1.14.1 · 25 December 2026
 
 - A short read timeout or an empty champion select response now preserves a previously verified draft. Before restarting the search after another player's dodge, the app checks the party, queue and leader again. The log explains cancellations.

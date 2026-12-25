@@ -2,7 +2,7 @@
 
 ## Automated
 
-The Windows workflow builds and runs the test suite against .NET Framework 4.8, then compiles the release. On a disposable runner it opens the published 1.14.0 desktop app using a sample German support profile. A harness stages the candidate as the real replacement helper, waits for its acknowledgement, and closes the old window. It checks the child window, executable, backup and settings. A separate failure-only test binary deliberately damages the test profile and exits with code 23 to exercise rollback. This binary is excluded from distribution.
+The Windows workflow builds and runs the test suite against .NET Framework 4.8, then compiles the release. On a disposable runner it opens the published 1.14.1 desktop app using a sample German support profile. A harness stages the candidate as the real replacement helper, waits for its acknowledgement, and closes the old window. It checks the child window, executable, backup and settings. A separate failure-only test binary deliberately damages the test profile and exits with code 23 to exercise rollback. This binary is excluded from distribution.
 
 The harness starts at the replacement handoff. It does not click the download button. Manifest selection, hash rejection, channel changes and scheduling have separate tests. League responses in automated checks are simulated.
 
@@ -14,6 +14,7 @@ Record Windows version, display scaling, League patch, profile and app build. Ke
 
 | Scenario | Expected result |
 | --- | --- |
+| Diagnostics | Check the offline count, connect, disconnect and recover. Switch all seven languages. Export and inspect a report with a private test chat message. Verify no real names, paths or message contents. |
 | New install with no existing data | English language picker, warning, paused, Stable channel, Auto-Accept only. All champion slots empty. |
 | Upgrade on a test PC | Back up the settings folder. Use Check now and Update now outside a draft. App returns paused at the expected version. Verify custom profile, timing and colours. |
 | Client closed, opened and restarted | Quiet waiting, connection and correct status. Verify that a stale party is never used. |

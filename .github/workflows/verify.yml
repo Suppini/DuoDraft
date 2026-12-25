@@ -1,7 +1,7 @@
 name: Windows build and checks
 on:
   push:
-    branches: [duolink]
+    branches: [duolink, 'review/1.15.0']
     paths: ['src/**', 'ci/**', 'Build.ps1', '.github/workflows/verify.yml']
   workflow_dispatch:
 permissions:
@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 7b3b3d140080f3cd40bfd0d0978745f3e8c3c272
+          ref: 90f51f2a07073f7c47e414c1425524fbdf64a1fb
           path: baseline
           persist-credentials: false
       - run: ./Build.ps1

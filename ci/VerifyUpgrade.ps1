@@ -9,7 +9,7 @@ $helper = Join-Path $cache DuoLink.next.exe
 $file = Join-Path $settings desktop.json
 $old = Join-Path $root baseline/dist/Suppinis-Auto-Accept-Tool.exe
 $app = Join-Path $env:RUNNER_TEMP 'Suppinis Upgrade Check.exe'
-if ((Get-FileHash $old).Hash -ne 'ee867c3d49dee8ccaff214fcd6e8d5751e50430fcebef84e3dbb285d235d0ba1') {throw 'Unexpected baseline'}
+if ((Get-FileHash $old).Hash -ne '266f9dbaf224350b98d4ad4ead7286c6d0542a453064e2a42c02f42883d54cd4') {throw 'Unexpected baseline'}
 $profile = '{"Language":"DE","Role":"utility","Picks":["Yuumi","",""],"Bans":["Leona","",""],"Hover":true,"Ban":true,"Pick":true,"Accept":true,"Swap":3,"Policy":2,"AcceptFriends":true,"Delay":[0,50,100,150,200]}'
 Set-Content $file $profile -Encoding utf8NoBOM
 $expected = (Get-FileHash $file).Hash
@@ -27,7 +27,7 @@ function Stop-AppWindow($process) {
 foreach ($rollback in @($false,$true)) {
     Copy-Item $old $app -Force
     $initial = Start-Process $app -PassThru
-    $oldProcess = Wait-AppWindow '1.14.0'
+    $oldProcess = Wait-AppWindow '1.14.1'
     Start-Sleep -Seconds 1
     $payload = if ($rollback) { "$root/build/FailedStart.exe" } else { "$root/build/Suppinis-Auto-Accept-Tool.exe" }
     Copy-Item $payload $helper -Force

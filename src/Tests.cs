@@ -33,7 +33,7 @@ class Tests:IClient{
   w.Run();Check(posts==expected&&(lost?!w.Live:w.Live==live),"Queue live="+live+" reject="+fail+" lost="+lost+" posts="+posts);
  }
 class RecoveryClient:IClient{
- Worker w;
+ internal Worker w;
  internal int tick,posts,picks,pauses,accepts,flow; internal List<int> acceptedAt=new List<int>(); internal bool live;
  string mode;
  internal List<string> logs=new List<string>();
@@ -44,6 +44,7 @@ class RecoveryClient:IClient{
   tick++;
   if(tick>8)w.Stop=true;
   if(mode.StartsWith("accept"))return tick==1||tick==3?"Matchmaking":"ReadyCheck";
+  if((tick==3||tick==4)&&mode=="twoTimeouts")throw new TimeoutException();
   if(tick==3&&mode=="readTimeout")throw new TimeoutException();
   return tick==1||tick>=5?"Lobby":"ChampSelect";
  }
@@ -71,19 +72,22 @@ class RecoveryClient:IClient{
  }
  internal void Run(string test){
  mode=test;
- w=new Worker{Live=true,Config=new Settings{RequeueSeconds=0,Accept=true,Pick=(mode=="pickTimeout"||mode=="practice"),Picks=new[]{"Yuumi","",""}},Connect=s=>this,Log=logs.Add,Paused=()=>pauses++,Status=x=>{},Roster=x=>{}};
+ w=new Worker{Report=new SessionReport(),Live=true,Config=new Settings{RequeueSeconds=0,Accept=true,Pick=(mode=="pickTimeout"||mode=="practice"),Picks=new[]{"Yuumi","",""}},Connect=s=>this,Log=logs.Add,Paused=()=>pauses++,Status=x=>{},Roster=x=>{}};
  w.Run();
  live=w.Live; Console.WriteLine(mode+" queueStarts="+posts+" accepts="+accepts+" picks="+picks+" live="+w.Live+" paused="+pauses+" log="+string.Join(" / ",logs));
  }
 }
  static void RecoveryTests(){
-  var cases=new[]{"normal","empty","exitEmpty","readTimeout","acceptNormal","acceptTimeout","pickTimeout","practice","changed","lobbyTimeout","dodgeTimeout","writeTimeout"};
+  var cases=new[]{"normal","empty","exitEmpty","readTimeout","twoTimeouts","acceptNormal","acceptTimeout","pickTimeout","practice","changed","lobbyTimeout","dodgeTimeout","writeTimeout"};
   var clients=cases.ToDictionary(x=>x,x=>new RecoveryClient());
   var threads=cases.Select(name=>new System.Threading.Thread(()=>clients[name].Run(name)){IsBackground=true}).ToArray();
   foreach(var t in threads)t.Start();
   foreach(var t in threads)Check(t.Join(10000),"recovery scenario finished");
   foreach(string name in cases){
     var c=clients[name];
+    if(name=="readTimeout")Check(c.w.LastInterruption!=null&&c.w.Connected,"interruption retained after reconnect");
+    if(name=="twoTimeouts")Check(c.w.Report.Report().Split(new[]{"client connection restored"},StringSplitOptions.None).Length==2,"one recovery event after two failed polls");
+    if(name=="normal")Check(c.w.LastInterruption==null,"no false interruption");
     Check(c.live&&c.pauses==0,"automation remains live "+name);
     if(name.StartsWith("accept"))Check(c.accepts==2&&c.acceptedAt.SequenceEqual(new[]{2,4}),"no duplicate, next check still accepted "+name);
     else if(name=="practice")Check(c.flow>=2&&c.picks==1&&c.posts==0,"late practice data recovered without requeue");
@@ -478,10 +482,10 @@ class RecoveryClient:IClient{
    var copy=new D(session);copy.Remove(key);Check(!DraftGuard.Valid(copy),"missing draft field "+key);
   }
   var bad=new D(session);bad["timer"]=Read("{'phase':'unexpected'}");Check(!DraftGuard.Valid(bad),"unknown draft phase");
-  foreach(var sample in new[]{"C:"+Path.DirectorySeparatorChar+"Users"+(char)92+"private","Bearer secret","player#123","https://example.test","private@example.com","payload {private}","token:secret","fake\nentry"}){
+  foreach(var sample in new[]{"C:"+Path.DirectorySeparatorChar+"Users"+(char)92+"private","Bearer secret","player#123","https://example.test","private@example.com","payload {private}","token:secret","fake\nentry","fake\tentry","fake\0entry"}){
    var log=new SessionReport();log.Add(sample);Check(log.Report().Contains("[redacted]")&&!log.Report().Contains(sample),"redact sensitive diagnostic");
   }
-  foreach(var row in new[]{"Test|Missing","{0}|b|c|d|e|f|g","a| |c|d|e|f|g"}){
+  foreach(var row in new[]{"Test|Missing","{0}|{0}|{0}|{0}|{0}|{0}|{0}{0}","{0}|b|c|d|e|f|g","a| |c|d|e|f|g"}){
    bool invalid=false;try{Window.TranslationRow(row);}catch(InvalidDataException){invalid=true;}
    Check(invalid,"reject malformed localization row");
   }
@@ -491,6 +495,15 @@ class RecoveryClient:IClient{
  }
  [STAThread] static void Main(){
   RecoveryTests();QualityChecks();
+  var names15=new[]{"Yuumi","Leona"};
+  Check(ProfileCheck.Inspect(new Settings(),new[]{""},names15)==ProfileIssue.None,"empty slots allowed");
+  Check(ProfileCheck.Inspect(new Settings(),new[]{"Yuumi","Yuu-mi"},names15)==ProfileIssue.Duplicate,"duplicate editor selection");
+  Check(ProfileCheck.Inspect(new Settings(),new[]{"Yumi"},names15)==ProfileIssue.Champion,"unfinished editor selection");
+  Check(ProfileCheck.Inspect(new Settings{Folder=" "},names15,names15)==ProfileIssue.Folder,"empty folder");
+  Check(ProfileCheck.Inspect(new Settings{Chat=true,Message=" "},names15,names15)==ProfileIssue.Chat,"missing draft message");
+  Check(ProfileCheck.Inspect(new Settings{EndChat=true},names15,names15)==ProfileIssue.Chat,"missing end message");
+  Check(ProfileCheck.Inspect(new Settings{Spell1=4,Spell2=4},names15,names15)==ProfileIssue.Spells,"duplicate spells");
+  Check(ProfileCheck.Inspect(new Settings{Spell1=3,Spell2=7},names15,names15)==ProfileIssue.None,"support spells");
   OrderChecks();ReceiveOnlyTest();PartyChecks();
   var e=new Engine{Names=new Dictionary<string,int>{{"Yuumi",1},{"Janna",2},{"Leona",3},{"Nautilus",4}},Picks=new HashSet<int>{1,2},Bans=new HashSet<int>{3,4}};
   var c=new Settings{Hover=true,Pick=true,Ban=true,AcceptFriends=true,Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
@@ -610,6 +623,10 @@ class RecoveryClient:IClient{
   File.WriteAllText(temp,"null");
   Check(Settings.Load(temp).Language=="TR"&&Settings.Load(temp).Recovery!=null,"null settings recover previous language");
   Check(File.ReadAllText(temp+".invalid")=="null","corrupt file retained separately");
+  Settings.Load(temp).Save(temp);
+  Check(Settings.Load(temp+".bak").Language=="TR","first save after recovery preserves valid backup");
+  new Settings{Language="GB"}.Save(temp);
+  Check(Settings.Load(temp+".bak").Language=="TR"&&Settings.Load(temp).Language=="GB","normal backup rotation resumes");
   File.Delete(temp+".bak");
   File.WriteAllText(temp,"{\"Picks\":null}");
   Check(Settings.Load(temp).Picks.Length==3&&Settings.Load(temp).Recovery!=null,"null array safely rejected");
@@ -827,9 +844,18 @@ class RecoveryClient:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    Check(controls.Single(el=>el.Name=="SystemHealth").Text==words["Systemdiagnose"][languageIndex],"diagnostic button "+cfg.Language);
+    using(var health=f.HealthDialog()){
+     health.Show(f);Application.DoEvents();
+     var rows=All(health).OfType<Label>().Where(l=>l.Name.StartsWith("Health")).ToArray();
+     Check(rows.Length==6&&rows[0].Text==words["Verbunden"][languageIndex]&&rows[5].Text=="—","health rows "+cfg.Language);
+     Check(All(health).OfType<Button>().Any(b=>b.Text==words["Diagnosebericht exportieren"][languageIndex]),"diagnostic export "+cfg.Language);
+     Check(!rows.Any(l=>l.Text.Contains("тест")||l.Text.Contains("gg wp")),"private messages absent "+cfg.Language);
+     health.Close();
+    }
     Check(controls.OfType<ComboBox>().Single(b=>b.Name=="UpdateChannel").Items[0].ToString()==words["Stabil"][languageIndex],"localized channel "+cfg.Language);
     Check(controls.Single(el=>el.Name=="Overview").Text==words["Übersicht"][languageIndex],"overview button "+cfg.Language);
-    Check(noteBody.Text.Contains(words["Kurze Lesefehler löschen den Queue-Neustart nicht mehr."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
+    Check(noteBody.Text.Contains(words["Systemdiagnose in den Einstellungen."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
@@ -855,9 +881,13 @@ class RecoveryClient:IClient{
    }
    Check(ac is AcceptToggle&&ac.Width>=220,"large auto-accept switch");
    Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
-   bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
+   var installed=new Version(Updates.Current);
+   var future=new Version(installed.Major,installed.Minor,installed.Build+1).ToString();
+   f.Offer(new D{{"version","1.14.2"}});
+   Check(!install.Visible,"older version cannot trigger downgrade");
+   bool bad=false;try{f.Offer(new D{{"version",future},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.14.2"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version",future},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

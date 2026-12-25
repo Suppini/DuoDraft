@@ -12,7 +12,7 @@ sealed class SessionReport
     int skipped;
     internal static bool Sensitive(string entry)
     {
-        if (String.IsNullOrEmpty(entry) || entry.Length > 1024)
+        if (String.IsNullOrEmpty(entry) || entry.Length > 1024 || entry.Any(Char.IsControl))
             return true;
         return new[] { "\r",     "\n",      "\\",       "/home/", "/Users/",
                        "/tmp/",  "file:",   "http:",    "https:", "authorization",
@@ -108,7 +108,8 @@ public partial class Window
         return phases.ContainsKey(value);
     }
     internal readonly SessionReport diagnostics = new SessionReport();
-    void ExportLog()
+    void ExportLog() { ExportLog(this, copyStatus); }
+    void ExportLog(Form owner, Label status)
     {
         try
         {
@@ -117,19 +118,25 @@ public partial class Window
                 FileName = "Suppinis-Diagnostics-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt"
             })
             {
-                if (picker.ShowDialog(this) != DialogResult.OK)
+                if (picker.ShowDialog(owner) != DialogResult.OK)
                     return;
                 diagnostics.Add("export language=" + codes[lang] + " connected=" + worker.Connected +
                                 " live=" + worker.Live);
                 diagnostics.Options(worker.Config, worker.Live);
+                diagnostics.Add("editor=" + InspectEditor(Snapshot()) + " rosterCount=" + roster.Length +
+                    " settingsAtStart=" + (initial.Recovery == null ? "normal" :
+                    initial.Recovery == "Sicherung geladen" ? "backup" : "defaults") +
+                    " lastInterruption=" + (worker.LastInterruption ?? "none") +
+                    " update=" + (checking ? "checking" : checkedAt == "" ? "unknown" :
+                    checkedAt == "offline" ? "failed" : "checked"));
                 diagnostics.Save(picker.FileName);
-                copyStatus.Text = T("Diagnose gespeichert");
+                status.Text = T("Diagnose gespeichert");
             }
         }
         catch (Exception ex)
         {
             diagnostics.Error("export", ex);
-            copyStatus.Text = T("Export fehlgeschlagen");
+            status.Text = T("Export fehlgeschlagen");
         }
     }
     void RecordActivity(string text)

@@ -263,6 +263,7 @@ public partial class Worker
             return "Zugriff auf League-Ordner verweigert";
         return ex.GetType().Name;
     }
+    internal volatile string LastInterruption;
     int failures;
 
     string lastDraft = null;
@@ -313,6 +314,7 @@ public partial class Worker
                 if (Report != null && (old != c || wasLive != live))
                     Report.Options(c, live);
                 Phase = p;
+                bool restoring = !Connected && LastInterruption != null;
                 Connected = true;
                 PublishCatalog();
                 lastError = "";
@@ -379,6 +381,7 @@ public partial class Worker
                     ReadyCheck(c, now, live);
                 else if (p == "ChampSelect")
                     Draft(c, now, live);
+                if (restoring) Trace("client connection restored");
                 failures = 0;
                 shutdown.Token.WaitHandle.WaitOne(p == "ChampSelect" || p == "ReadyCheck" ? 130
                                                   : p == "InProgress"                     ? 2000
@@ -392,6 +395,8 @@ public partial class Worker
                                (ex is FileNotFoundException || ex is DirectoryNotFoundException);
                 if (!waiting && Report != null && lastError != reason + " · " + Problem(ex))
                     Report.Error(reason, ex);
+                if (Connected && failures == 0)
+                    LastInterruption = DateTime.Now.ToString("HH:mm:ss");
                 Connected = false;
                 pending.Clear();
                 if (client != null && reason != "League suchen" && !waiting &&

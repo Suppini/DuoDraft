@@ -114,14 +114,11 @@ public partial class Window:Form {
   if(loading||installing)return;
   FinishSearch();
   var c=Snapshot();
-  var filled=Slots().Select(b=>Finder.Key(b.Text)).Where(k=>k!="").ToArray();
-  if(filled.Distinct().Count()!=filled.Length){Log("Jeder Champion darf nur einmal ausgewählt werden.");return;}
-  if(c.Folder.Length==0){Log("Bitte einen lokalen League-Ordner wählen.");return;}
-  if(live){
-   if(!worker.Connected||worker.Config.Folder!=c.Folder){Log("League starten und auf Verbindung warten.");return;}
-   if((c.Chat&&c.Message=="")||(c.EndChat&&c.EndMessage=="")){Log("Bitte einen Chattext eintragen.");return;}
-   if(c.Spell1>0&&c.Spell1==c.Spell2){Log("Bitte zwei verschiedene Spells wählen.");return;}
-   if(champs.Any(b=>b.Text.Trim()!=""&&!roster.Contains(b.Text.Trim()))){Log("Champion aus der Liste wählen.");return;}
+  var issue=InspectEditor(c);
+  if(live||issue==ProfileIssue.Folder||issue==ProfileIssue.Duplicate){
+   if(issue!=ProfileIssue.Folder&&issue!=ProfileIssue.Duplicate&&
+      (!worker.Connected||worker.Config.Folder!=c.Folder)){Log("League starten und auf Verbindung warten.");return;}
+   if(issue!=ProfileIssue.None){Log(ProfileCheck.Message(issue));return;}
   }
   try{Persist(c);}catch(Exception ex){Log("Speichern fehlgeschlagen · "+ex.GetType().Name);return;}
   worker.Config=c;

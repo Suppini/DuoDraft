@@ -55,7 +55,7 @@ public partial class Window {
   var parts=row.Split('|');
   if(parts.Length!=codes.Length||parts.Any(String.IsNullOrWhiteSpace))throw new InvalidDataException();
   foreach(var value in parts){
-    if(value.Contains("{0}")!=parts[0].Contains("{0}")||value.Replace("{0}","").IndexOfAny(new[]{'{','}'})>=0)throw new InvalidDataException();
+    if(value.Split(new[]{"{0}"},StringSplitOptions.None).Length!=parts[0].Split(new[]{"{0}"},StringSplitOptions.None).Length||value.Replace("{0}","").IndexOfAny(new[]{'{','}'})>=0)throw new InvalidDataException();
   }
   return parts;
  }
@@ -139,7 +139,7 @@ public partial class Window {
   var body=LabelAt(changes,"",0,0,640,32,Ink,11);
   body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
   body.AutoSize=true;body.MaximumSize=new Size(640,0);
-  string[] notes={"Kurze Lesefehler löschen den Queue-Neustart nicht mehr.","Timeouts bei Annahme oder Pick pausieren nicht mehr alles.","Der Übungsmodus wird bei fehlenden Daten erneut geprüft."};
+  string[] notes={"Systemdiagnose in den Einstellungen.","Profilprüfung vor dem Start.","Diagnoseberichte zeigen Verbindungsabbrüche."};
   redrawLanguage.Add(()=>{
    changes.AutoScrollPosition=Point.Empty;
    body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));

@@ -1,4 +1,6 @@
-# Suppinis Auto Accept Tool 1.14.1
+# Suppinis Auto Accept Tool 1.15.0 · review build
+
+**Pre-release source.** The download below and the files in dist remain on Stable 1.14.1. Build this branch for review only. Use a disposable Windows account to keep your normal profiles separate.
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -9,6 +11,14 @@ A Windows desktop companion for queue acceptance, optional draft profiles and pr
 Save the single EXE in a writable folder and run it with .NET Framework 4.8. The app is unsigned. Respect Windows security warnings. Riot Games does not endorse this project. Automating client actions may result in account suspension.
 
 ![Fresh Support profile in dark mode](Draft.png)
+
+## System diagnostics
+
+Open **Settings → System diagnostics**. The panel shows the connection, number of available champions (including offline data), first problem in the editor, settings recovery on launch, last update check and last interrupted poll this session. It reads local state and does not issue extra client or update requests. An OK in the editor does not verify the account, role or live draft.
+
+![System diagnostics with the client offline](Diagnostics.png)
+
+**Export diagnostic report** saves the session report locally. Review it before sharing. The report separates editor validation from worker options, which may differ while automation is running.
 
 ## Getting started
 

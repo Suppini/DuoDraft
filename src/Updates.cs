@@ -8,14 +8,14 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D = System.Collections.Generic.Dictionary<string, object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.14.1.0")]
+[assembly:System.Reflection.AssemblyVersion("1.15.0.0")]
 [assembly:System.Reflection.AssemblyProduct("Suppinis Auto Accept Tool")]
 [assembly:System.Reflection.AssemblyTitle("Suppinis Auto Accept Tool")]
 public static class Updates
 {
     internal const string PreviewName = "Suppinis-Auto-Accept-Tool-Beta.exe";
     internal const string DownloadName = "Suppinis-Auto-Accept-Tool.exe";
-    public const string Current = "1.14.1";
+    public const string Current = "1.15.0";
     public static Uri Source(string file)
     {
         if (file != "version.json" && file != "DuoLink.exe" && file != PreviewName && file != DownloadName)

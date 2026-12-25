@@ -46,6 +46,7 @@ public partial class Settings
         }
     }
     internal string Recovery;
+    internal bool PreserveBackup;
     static bool Valid(Settings s)
     {
         return s != null && s.Picks != null && s.Bans != null && s.Delay != null && s.Picks.Length == 3 &&
@@ -103,6 +104,7 @@ public partial class Settings
                 catch (UnauthorizedAccessException)
                 {
                 }
+            restored.PreserveBackup = true;
             return restored;
         }
     }
@@ -111,8 +113,12 @@ public partial class Settings
         Directory.CreateDirectory(Path.GetDirectoryName(file));
         File.WriteAllText(file + ".tmp", new JavaScriptSerializer().Serialize(this));
         if (File.Exists(file))
-            File.Replace(file + ".tmp", file, file + ".bak");
+        {
+            // After recovery, the invalid primary must not replace the only good backup.
+            File.Replace(file + ".tmp", file, PreserveBackup ? null : file + ".bak");
+        }
         else
             File.Move(file + ".tmp", file);
+        PreserveBackup = false;
     }
 }
