@@ -2,7 +2,24 @@
 
 [Download and instructions](README.md) · [Current source](src/)
 
-The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
+The Windows app ships from the duolink branch. Earlier versions were called DuoLink. League inputs in automated checks are simulated. Windows release builds and their verification runs are linked below.
+
+## 1.14.0 · 25 December 2026
+
+### Changes for players
+
+- [Fresh profiles](Draft.png) start with only Auto-Accept selected. Start is still required. Picks and bans are empty, incoming swaps are manual and outgoing swaps are off. Existing profiles, instant actions and custom delays are preserved.
+- [Update channels](UpdateChannels.png) default to Stable. Beta is optional and follows Stable when no newer preview exists. Installation remains manual.
+- Automatic checks run at launch and every 15 minutes. Checks wait during ready checks and draft, back off after failures, and reuse recent results when reopening Updates. Check now remains available.
+- Incomplete or ambiguous draft snapshots suspend draft actions until the data is valid again. Three consecutive unsuccessful swap sends suspend further swaps for the draft.
+- The replacement helper backs up settings and can restore them together with the old EXE and reopen it if the new version fails at startup.
+
+### Internal changes and verification
+
+- Separated local client access, settings storage, catalog loading, draft processing, chat and update scheduling. Added translation and diagnostic privacy checks.
+- [Windows verification](https://github.com/Suppini/DuoDraft/actions/runs/51787619263) includes 683 checks and exercises a staged upgrade from the released 1.13.1 EXE and a deliberately failed launch. The runner verified window titles, executable digests and byte-for-byte preservation of test settings. Three local runs passed the [same suite](Tests.txt).
+- The Windows harness starts at the updater handoff. The in-app download click, physical displays and live League matches remain [manual checks](Verification.md).
+- Unsigned Windows SHA-256 `ee867c3d49dee8ccaff214fcd6e8d5751e50430fcebef84e3dbb285d235d0ba1`.
 
 ## 1.13.1 · 25 December 2026
 

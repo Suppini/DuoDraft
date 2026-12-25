@@ -1,12 +1,14 @@
-# Suppinis Auto Accept Tool 1.13.1
+# Suppinis Auto Accept Tool 1.14.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
-If 1.6.0 closes immediately, download the fixed EXE above and run it directly. Keep the existing DuoLink settings directory.
+[Windows checks](https://github.com/Suppini/DuoDraft/actions/workflows/verify.yml) · [Verification guide](Verification.md) · [Update channels](#updates)
+
+A Windows desktop companion for queue acceptance, optional draft profiles and premade swaps. **New installations open paused.** Only Auto-Accept is selected. Champion slots start empty and manual swap handling is the default. Review your active profile in Overview before starting. Existing profiles keep their saved choices.
 
 Save the single EXE in a writable folder and run it with .NET Framework 4.8. The app is unsigned. Respect Windows security warnings. Riot Games does not endorse this project. Automating client actions may result in account suspension.
 
-![Draft in dark mode with sample settings](Draft.png)
+![Fresh Support profile in dark mode](Draft.png)
 
 ## Getting started
 
@@ -27,7 +29,7 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 | Timing | Hover, lock-in, ban and swap delays for all profiles |
 | Settings | Language, League folder, Windows sign-in and tray behaviour |
 | Appearance | Six presets including dark mode, plus a custom palette |
-| Updates | Automatic checks, manual checks and release notes |
+| Updates | Stable or Beta, manual checks and release notes |
 | Logs | 300 visible entries and a TXT export of up to 5,000 diagnostic events |
 
 
@@ -37,11 +39,13 @@ The live champion list loads independently of client status and Auto-Accept. Whe
 
 Short interruptions during polling trigger up to two fresh reads. A sustained outage pauses automation. A rejected or expired swap is logged and skipped. A failed read discards pending requeue and ban confirmation work. If the configured champions are unavailable during an active turn, check the log or Windows notification and act manually. Notification visibility depends on Windows settings.
 
+If a draft snapshot lacks a game ID, unique local slot, supported phase or valid action structure, the app holds draft actions until a valid snapshot arrives. Repeated swap failures stop automatic swap attempts for that draft after three consecutive failures. Other actions stay independent.
+
 ### Profiles and draft
 
 The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. The [profile menu](Profiles.png) shows up to six entries. Scroll to reach the rest. Select a custom profile and use the pencil to rename it or the bin to delete it. Check the name before confirming. Deletion pauses automation and selects the next profile, or the previous one at the end of the list. Top, Jungle, Mid, ADC and Support are protected.
 
-[Updates](PatchNotes.png) shows highlights for the installed version in your selected language. Scroll inside the notes for longer releases. The full English changelog stays accessible below.
+[Updates](UpdateChannels.png) shows highlights for the installed version in your selected language. Scroll inside the notes for longer releases. The full English changelog stays accessible below.
 
 **Ban controls changed in 1.5.1.** With at least one target and automatic confirmation off, the app now preselects a ban and leaves confirmation to you. With automatic confirmation on, it requests a confirmed ban. To disable both, clear all three ban slots. Changes cannot undo an action already sent to League.
 
@@ -105,21 +109,23 @@ The report includes timestamps, app and runtime versions, automation settings, p
 
 ### Updates
 
-Background checks run on launch and every 60 seconds, even in the tray. Opening Updates or choosing Check now requests a fresh manifest. The page shows installed and online versions and the last check time. When opening Updates or checking manually, the app requests the branch revision from GitHub and reads both the manifest and executable at that revision. Background checks alternate this with a branch lookup to reduce API usage. If GitHub limits requests, the branch lookup remains available. Network and host caching may still cause delays. Update now appears across all pages when a newer version is available. You choose when to install. Installation is blocked during ready checks and champion select. The app verifies the SHA-256 digest, keeps a backup and restarts paused.
+![Updates with Stable selected](UpdateChannels.png)
+
+**Stable** is selected by default. **Beta** also considers newer preview builds. If no newer preview exists, Beta follows Stable. Switching back changes future offers and never automatically downgrades the installed app.
+
+Checks run at launch and every 15 minutes. Background checks are postponed during ready checks and champion select. On failure, intervals increase to 30, 60 and 120 minutes, resetting on success. Opening Updates reuses a result for one minute. **Check now** requests a fresh check and attempts to resolve the GitHub commit. Routine polling reads only the distribution manifest. Installation always requires a click. It is blocked during ready checks and champion select.
 
 The digest comes from the same public GitHub branch as the EXE. Anyone with write access could change both. The digest does not establish publisher identity. Preferences and backups remain in %LOCALAPPDATA%\DuoLink. No GitHub account is required.
 
-Starting with 1.13.0, local settings have a rolling desktop.json.bak and an additional desktop.json.before-update copy when installing a subsequent update. An invalid settings file is preserved as desktop.json.invalid when possible. The updater attempts to restore the previous executable if launching fails or the new process exits with a non-zero code in the first six seconds. DuoDraft and DuoLink remain internal compatibility names for existing links, paths and older updaters.
+Starting with 1.13.0, local settings have a rolling desktop.json.bak and an additional desktop.json.before-update copy when installing a subsequent update. An invalid settings file is preserved as desktop.json.invalid when possible. The 1.14 helper restores the previous executable and settings if launch fails or the new process exits during the first ten seconds with an error or without signalling that the window appeared. It then tries to reopen the previous app. A running but unresponsive window is not forcibly closed. DuoDraft and DuoLink remain internal compatibility names for existing links, paths and older updaters.
 
 ## Building
 
 Run [Build.ps1](Build.ps1) with PowerShell 7, Visual Studio Build Tools and .NET Framework 4.8 targeting pack on Windows. The [Windows workflow](.github/workflows/verify.yml) runs the tests before packaging an unsigned build and checksum. It cannot write to the distribution branch. Only an explicit release changes the in-app update.
 
-From src, target the .NET Framework 4.8 reference assemblies explicitly. Use UTF-8 input. Never ship a build against the Mono runtime libraries. On Mono use -nostdlib -noconfig and explicit references to the Microsoft.NETFramework.ReferenceAssemblies.net48 DLLs for both the app and tests. Smoke-test the actual release executable with an existing profile before publishing.
+For a preview, add an optional **beta** object with its own higher numeric **version** and **sha256** to dist/version.json alongside the stable fields. Publish its binary as dist/Suppinis-Auto-Accept-Tool-Beta.exe in the same commit. A later stable build should have a higher version. Leave the stable fields and stable EXEs unchanged until promotion.
 
-    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs Queue.cs Diagnostics.cs Overview.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
-
-For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records checks with simulated client data. The [1.13.1 Windows run](https://github.com/Suppini/DuoDraft/actions/runs/51784373233) produced the published EXE and the same check results as both local Mono runs. Live League behaviour and the complete Windows update restart were not tested.
+[Automated checks](Tests.txt) use simulated League data. See the [verification guide](Verification.md) for what the Windows test covers and what still requires live testing.
 
 ## Compatibility and artwork
 
