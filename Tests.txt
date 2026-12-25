@@ -178,463 +178,467 @@
 178 OK same revision for manifest and app
 179 OK reject invalid revision
 180 OK reject unknown update path
-181 OK expired role swap does not pause or repeat after a read timeout
-182 OK later incoming request processed after recovery
-183 OK protected ban warns once without overriding teammate
-184 OK localized updater fallback for all languages
-185 OK shutdown disables future work
-186 OK Queue live=True reject=False lost=False posts=1
-187 OK Queue live=False reject=False lost=False posts=0
-188 OK Queue live=True reject=True lost=False posts=1
-189 OK Queue live=True reject=False lost=True posts=0
-190 OK friend outside party blocked
-191 OK selected duo
-192 OK other friend blocked
-193 OK manual mode
-194 OK any current duo option
-195 OK no party blocked
-196 OK automatic duo via summoner id
-197 OK missing ID
-198 OK trio detects both partners
-199 OK solo clears partner
-200 OK change duo without configuration
-201 OK update and backup with renamed executable
-202 OK second update replaces backup
-203 OK legacy secondary data isolated
-204 OK spells
-205 OK same spells skipped
-206 OK chat off
-207 OK one draft message
-208 OK ambiguous room blocked
-209 OK wrong room blocked
-210 OK post-game default off
-211 OK one post-game message
-212 OK previous match blocked
-213 OK unrelated chat blocked
-214 OK ambiguous post-game blocked
-215 OK mismatched hash blocked
-216 OK matching hash
-217 OK null settings recover previous language
-218 OK corrupt file retained separately
-219 OK null array safely rejected
-220 OK base champion wins over variant
-221 OK base champion regardless of order
-222 OK search yummi
-223 OK search aatrx
-224 OK search leona
-225 OK search loena
-226 OK search kaisa
-227 OK search cho gath
-228 OK search janan
-229 OK exclude existing picks
-230 OK update installation guard
-231 OK decline non-duo role and order
-232 OK strict accepts duo champion
-233 OK legacy policy never trades champions
-234 OK decline all
-235 OK unknown duo leaves decisions manual
-236 OK hidden outsiders declined after mapping duo
-237 OK manual policy leaves hidden outsiders alone
-238 OK hidden duo cannot be guessed
-239 OK closed League waits quietly
-240 OK one post-game message across repeated polls
-241 OK own active ban identified
-242 OK Malphite preselect only, no completion
-243 OK one post-game message across repeated polls
-244 OK own active ban identified
-245 OK Malphite confirm plus verification
-246 OK ban phase without progress property
-247 OK inactive ban stays manual
-248 OK no ban in planning
-249 OK empty ban list disables preselection
-250 OK practice full cycle with confirmation
-251 OK alternate ban list
-252 OK Leona selected, completed and verified, empty=False
-253 OK duo name retained after match only for display
-254 OK alternate ban list
-255 OK Leona selected, completed and verified, empty=True
-256 OK duo name retained after match only for display
-257 OK alternate ban list
-258 OK protect hover or manual selection
-259 OK duo name retained after match only for display
-260 OK alternate ban list
-261 OK protect hover or manual selection
-262 OK duo name retained after match only for display
-263 OK default English
-264 OK Live offline returns without crash
-265 OK log tab
-266 OK copy log selection with version
-267 OK copy full log
-268 OK both spells on draft
-269 OK D exhaust F heal autosaved
-270 OK reverse D and F
-271 OK D exhaust F flash
-272 OK startup and language under settings
-273 OK automatic checks every minute
-274 OK opening updates fetches and shows online and installed versions
-275 OK manual refresh issues a new check
-276 OK timer tick performs a background check without a checkbox
-277 OK no update checkbox and release history retained
-278 OK long notes scroll inside the panel with fixed history button
-279 OK queue timings grouped away from Windows
-280 OK chat page
-281 OK duo page
-282 OK no redundant role inputs
-283 OK timing panel
-284 OK larger champion fields
-285 OK large click targets
-286 OK draft separated from swaps
-287 OK fixed controls on Gruppe && Tausch
-288 OK fixed controls on Timing
-289 OK fixed controls on Einstellungen
-290 OK fixed controls on Chat
-291 OK fixed controls on Design
-292 OK fixed controls on Logs
-293 OK fixed controls on Queue
-294 OK fixed controls on Updates
-295 OK fixed controls on Draft
-296 OK nine navigation targets fit the sidebar
-297 OK auto accept off on first launch
-298 OK trim quotes
-299 OK save and reload
-300 OK six champion slots have portraits
-301 OK custom search boxes
-302 OK start without dialog
-303 OK all dropdowns use palette rendering
-304 OK focused closed choice keeps app background and focus marker
-305 OK open choice uses theme highlight
-306 OK focused closed choice keeps app background and focus marker
-307 OK open choice uses theme highlight
-308 OK duo setting live and saved
-309 OK enable outgoing pick order while live
-310 OK off applies immediately and survives save
-311 OK incoming manual immediately
-312 OK role independent of incoming
-313 OK receive only without draft reset
-314 OK uncheck while active without draft reset
-315 OK recheck while active without draft reset
-316 OK panels and fields enabled in live mode
-317 OK labels enabled in live mode
-318 OK suggestions open on focus and exclude bans
-319 OK live search with typo
-320 OK confirmation canonicalizes spelling
-321 OK typed duplicate rejected
-322 OK no install button when current
-323 OK seven complete text columns
-324 OK phase and tooltip coverage
-325 OK current and previous group counts
-326 OK seven supported languages
-327 OK save post-game message
-328 OK overview button GB
-329 OK patch notes and removal label GB
-330 OK translated duo mode GB
-331 OK receive only preserved GB
-332 OK preserve member names GB
-333 OK translated dark palette GB
-334 OK blue label unobstructed GB
-335 OK accessibility language GB
-336 OK phase GB InProgress
-337 OK phase GB GameStart
-338 OK phase GB Lobby
-339 OK phase GB Matchmaking
-340 OK phase GB ReadyCheck
-341 OK phase GB ChampSelect
-342 OK phase GB EndOfGame
-343 OK phase GB WaitingForStats
-344 OK phase GB PreEndOfGame
-345 OK phase GB Reconnect
-346 OK phase GB None
-347 OK phase GB FailedToLaunch
-348 OK phase GB TerminatedInError
-349 OK phase GB CheckedIntoTournament
-350 OK phase GB PLANNING
-351 OK phase GB BAN_PICK
-352 OK phase GB PICK
-353 OK phase GB BAN
-354 OK phase GB FINALIZATION
-355 OK phase GB GAME_STARTING
-356 OK support role GB
-357 OK practice phase GB
-358 OK unknown phase fallback GB
-359 OK help text removed GB
-360 OK localized release panel GB
-361 OK live language GB
-362 OK menu GB
-363 OK overview button TR
-364 OK patch notes and removal label TR
-365 OK translated duo mode TR
-366 OK receive only preserved TR
-367 OK preserve member names TR
-368 OK translated dark palette TR
-369 OK blue label unobstructed TR
-370 OK accessibility language TR
-371 OK phase TR InProgress
-372 OK phase TR GameStart
-373 OK phase TR Lobby
-374 OK phase TR Matchmaking
-375 OK phase TR ReadyCheck
-376 OK phase TR ChampSelect
-377 OK phase TR EndOfGame
-378 OK phase TR WaitingForStats
-379 OK phase TR PreEndOfGame
-380 OK phase TR Reconnect
-381 OK phase TR None
-382 OK phase TR FailedToLaunch
-383 OK phase TR TerminatedInError
-384 OK phase TR CheckedIntoTournament
-385 OK phase TR PLANNING
-386 OK phase TR BAN_PICK
-387 OK phase TR PICK
-388 OK phase TR BAN
-389 OK phase TR FINALIZATION
-390 OK phase TR GAME_STARTING
-391 OK support role TR
-392 OK practice phase TR
-393 OK unknown phase fallback TR
-394 OK help text removed TR
-395 OK localized release panel TR
-396 OK live language TR
-397 OK menu TR
-398 OK overview button FR
-399 OK patch notes and removal label FR
-400 OK translated duo mode FR
-401 OK receive only preserved FR
-402 OK preserve member names FR
-403 OK translated dark palette FR
-404 OK blue label unobstructed FR
-405 OK accessibility language FR
-406 OK phase FR InProgress
-407 OK phase FR GameStart
-408 OK phase FR Lobby
-409 OK phase FR Matchmaking
-410 OK phase FR ReadyCheck
-411 OK phase FR ChampSelect
-412 OK phase FR EndOfGame
-413 OK phase FR WaitingForStats
-414 OK phase FR PreEndOfGame
-415 OK phase FR Reconnect
-416 OK phase FR None
-417 OK phase FR FailedToLaunch
-418 OK phase FR TerminatedInError
-419 OK phase FR CheckedIntoTournament
-420 OK phase FR PLANNING
-421 OK phase FR BAN_PICK
-422 OK phase FR PICK
-423 OK phase FR BAN
-424 OK phase FR FINALIZATION
-425 OK phase FR GAME_STARTING
-426 OK support role FR
-427 OK practice phase FR
-428 OK unknown phase fallback FR
-429 OK help text removed FR
-430 OK localized release panel FR
-431 OK live language FR
-432 OK menu FR
-433 OK overview button ES
-434 OK patch notes and removal label ES
-435 OK translated duo mode ES
-436 OK receive only preserved ES
-437 OK preserve member names ES
-438 OK translated dark palette ES
-439 OK blue label unobstructed ES
-440 OK accessibility language ES
-441 OK phase ES InProgress
-442 OK phase ES GameStart
-443 OK phase ES Lobby
-444 OK phase ES Matchmaking
-445 OK phase ES ReadyCheck
-446 OK phase ES ChampSelect
-447 OK phase ES EndOfGame
-448 OK phase ES WaitingForStats
-449 OK phase ES PreEndOfGame
-450 OK phase ES Reconnect
-451 OK phase ES None
-452 OK phase ES FailedToLaunch
-453 OK phase ES TerminatedInError
-454 OK phase ES CheckedIntoTournament
-455 OK phase ES PLANNING
-456 OK phase ES BAN_PICK
-457 OK phase ES PICK
-458 OK phase ES BAN
-459 OK phase ES FINALIZATION
-460 OK phase ES GAME_STARTING
-461 OK support role ES
-462 OK practice phase ES
-463 OK unknown phase fallback ES
-464 OK help text removed ES
-465 OK localized release panel ES
-466 OK live language ES
-467 OK menu ES
-468 OK overview button RU
-469 OK patch notes and removal label RU
-470 OK translated duo mode RU
-471 OK receive only preserved RU
-472 OK preserve member names RU
-473 OK translated dark palette RU
-474 OK blue label unobstructed RU
-475 OK accessibility language RU
-476 OK phase RU InProgress
-477 OK phase RU GameStart
-478 OK phase RU Lobby
-479 OK phase RU Matchmaking
-480 OK phase RU ReadyCheck
-481 OK phase RU ChampSelect
-482 OK phase RU EndOfGame
-483 OK phase RU WaitingForStats
-484 OK phase RU PreEndOfGame
-485 OK phase RU Reconnect
-486 OK phase RU None
-487 OK phase RU FailedToLaunch
-488 OK phase RU TerminatedInError
-489 OK phase RU CheckedIntoTournament
-490 OK phase RU PLANNING
-491 OK phase RU BAN_PICK
-492 OK phase RU PICK
-493 OK phase RU BAN
-494 OK phase RU FINALIZATION
-495 OK phase RU GAME_STARTING
-496 OK support role RU
-497 OK practice phase RU
-498 OK unknown phase fallback RU
-499 OK help text removed RU
-500 OK localized release panel RU
-501 OK live language RU
-502 OK menu RU
-503 OK overview button PL
-504 OK patch notes and removal label PL
-505 OK translated duo mode PL
-506 OK receive only preserved PL
-507 OK preserve member names PL
-508 OK translated dark palette PL
-509 OK blue label unobstructed PL
-510 OK accessibility language PL
-511 OK phase PL InProgress
-512 OK phase PL GameStart
-513 OK phase PL Lobby
-514 OK phase PL Matchmaking
-515 OK phase PL ReadyCheck
-516 OK phase PL ChampSelect
-517 OK phase PL EndOfGame
-518 OK phase PL WaitingForStats
-519 OK phase PL PreEndOfGame
-520 OK phase PL Reconnect
-521 OK phase PL None
-522 OK phase PL FailedToLaunch
-523 OK phase PL TerminatedInError
-524 OK phase PL CheckedIntoTournament
-525 OK phase PL PLANNING
-526 OK phase PL BAN_PICK
-527 OK phase PL PICK
-528 OK phase PL BAN
-529 OK phase PL FINALIZATION
-530 OK phase PL GAME_STARTING
-531 OK support role PL
-532 OK practice phase PL
-533 OK unknown phase fallback PL
-534 OK help text removed PL
-535 OK localized release panel PL
-536 OK live language PL
-537 OK menu PL
-538 OK overview button DE
-539 OK patch notes and removal label DE
-540 OK translated duo mode DE
-541 OK receive only preserved DE
-542 OK preserve member names DE
-543 OK translated dark palette DE
-544 OK blue label unobstructed DE
-545 OK accessibility language DE
-546 OK phase DE InProgress
-547 OK phase DE GameStart
-548 OK phase DE Lobby
-549 OK phase DE Matchmaking
-550 OK phase DE ReadyCheck
-551 OK phase DE ChampSelect
-552 OK phase DE EndOfGame
-553 OK phase DE WaitingForStats
-554 OK phase DE PreEndOfGame
-555 OK phase DE Reconnect
-556 OK phase DE None
-557 OK phase DE FailedToLaunch
-558 OK phase DE TerminatedInError
-559 OK phase DE CheckedIntoTournament
-560 OK phase DE PLANNING
-561 OK phase DE BAN_PICK
-562 OK phase DE PICK
-563 OK phase DE BAN
-564 OK phase DE FINALIZATION
-565 OK phase DE GAME_STARTING
-566 OK support role DE
-567 OK practice phase DE
-568 OK unknown phase fallback DE
-569 OK help text removed DE
-570 OK localized release panel DE
-571 OK live language DE
-572 OK menu DE
-573 OK large auto-accept switch
-574 OK automatic checks remain enabled after language and page changes
-575 OK bad manifest ignored
-576 OK manual install offered in live mode
-577 OK no update in draft
-578 OK select suggestion by click
-579 OK clear backup
-580 OK pending edits isolated
-581 OK pause in logs only
-582 OK pause returns to Start
-583 OK restart uses pending changes
-584 OK create and prevent duplicate names
-585 OK blank profile accept only
-586 OK rename profile
-587 OK no pick or ban required
-588 OK profile cards
-589 OK all profiles in one dropdown
-590 OK solo clears previous rows
-591 OK switch pauses and loads top
-592 OK support restores selection
-593 OK overview shows current champion and summoner spells
-594 OK duplicate keeps support role and picks
-595 OK remove copy independently
-596 OK protected standard lane 0
-597 OK protected standard lane 1
-598 OK protected standard lane 2
-599 OK protected standard lane 3
-600 OK protected standard lane 4
-601 OK 28 profiles with six-row list
-602 OK remove selected custom profile and pause
-603 OK save adjacent selection and remove only named profile
-604 OK delete last entry selects previous
-605 OK deletion preserves support picks and spells
-606 OK theme Klassisch
-607 OK theme Spirit Blossom
-608 OK theme Black Rose
-609 OK theme Wintersegen
-610 OK theme Elderwood
-611 OK dark mode only in themes
-612 OK dark mode palette
-613 OK RGB cap and save
-614 OK RGB minimum
-615 OK RGB manual entry
-616 OK custom hex saved
-617 OK ignore invalid hex
-618 OK slider sync
-619 OK requeue opt in
-620 OK save custom queue time
-621 OK combined minutes and seconds
-622 OK instant saved
-623 OK off saved
-624 OK UI export excludes names and chat
-625 OK restore Russian
-626 OK deletions survive restart
-627 OK restart retains custom profiles
-628 OK restart retains custom theme
-629 OK offline search yu shows both champions
-630 OK offline search yuu
-631 OK 173 offline icons minus occupied ban
-632 OK all nine spell images
-633 OK embedded spell icons
-634 OK relaunch signal restores original window
-635 OK tray restore
-636 OK tray paused offers start
-637 OK tray start switches to pause
-638 OK tray pause switches to start
-639 OK replace existing settings
-640 OK tray exit
+181 OK ready check completes once while catalog request is blocked
+182 OK catalog timeout reaches fallback without disconnecting
+183 OK full catalog automatically replaces partial list
+184 OK branded updater path
+185 OK expired role swap does not pause or repeat after a read timeout
+186 OK later incoming request processed after recovery
+187 OK protected ban warns once without overriding teammate
+188 OK localized updater fallback for all languages
+189 OK shutdown disables future work
+190 OK Queue live=True reject=False lost=False posts=1
+191 OK Queue live=False reject=False lost=False posts=0
+192 OK Queue live=True reject=True lost=False posts=1
+193 OK Queue live=True reject=False lost=True posts=0
+194 OK friend outside party blocked
+195 OK selected duo
+196 OK other friend blocked
+197 OK manual mode
+198 OK any current duo option
+199 OK no party blocked
+200 OK automatic duo via summoner id
+201 OK missing ID
+202 OK trio detects both partners
+203 OK solo clears partner
+204 OK change duo without configuration
+205 OK update and backup with renamed executable
+206 OK second update replaces backup
+207 OK legacy secondary data isolated
+208 OK spells
+209 OK same spells skipped
+210 OK chat off
+211 OK one draft message
+212 OK ambiguous room blocked
+213 OK wrong room blocked
+214 OK post-game default off
+215 OK one post-game message
+216 OK previous match blocked
+217 OK unrelated chat blocked
+218 OK ambiguous post-game blocked
+219 OK mismatched hash blocked
+220 OK matching hash
+221 OK null settings recover previous language
+222 OK corrupt file retained separately
+223 OK null array safely rejected
+224 OK base champion wins over variant
+225 OK base champion regardless of order
+226 OK search yummi
+227 OK search aatrx
+228 OK search leona
+229 OK search loena
+230 OK search kaisa
+231 OK search cho gath
+232 OK search janan
+233 OK exclude existing picks
+234 OK update installation guard
+235 OK decline non-duo role and order
+236 OK strict accepts duo champion
+237 OK legacy policy never trades champions
+238 OK decline all
+239 OK unknown duo leaves decisions manual
+240 OK hidden outsiders declined after mapping duo
+241 OK manual policy leaves hidden outsiders alone
+242 OK hidden duo cannot be guessed
+243 OK closed League waits quietly
+244 OK one post-game message across repeated polls
+245 OK own active ban identified
+246 OK Malphite preselect only, no completion
+247 OK one post-game message across repeated polls
+248 OK own active ban identified
+249 OK Malphite confirm plus verification
+250 OK ban phase without progress property
+251 OK inactive ban stays manual
+252 OK no ban in planning
+253 OK empty ban list disables preselection
+254 OK practice full cycle with confirmation
+255 OK alternate ban list
+256 OK Leona selected, completed and verified, empty=False
+257 OK duo name retained after match only for display
+258 OK alternate ban list
+259 OK Leona selected, completed and verified, empty=True
+260 OK duo name retained after match only for display
+261 OK alternate ban list
+262 OK protect hover or manual selection
+263 OK duo name retained after match only for display
+264 OK alternate ban list
+265 OK protect hover or manual selection
+266 OK duo name retained after match only for display
+267 OK default English
+268 OK Live offline returns without crash
+269 OK log tab
+270 OK copy log selection with version
+271 OK copy full log
+272 OK both spells on draft
+273 OK D exhaust F heal autosaved
+274 OK reverse D and F
+275 OK D exhaust F flash
+276 OK startup and language under settings
+277 OK automatic checks every minute
+278 OK opening updates fetches and shows online and installed versions
+279 OK manual refresh issues a new check
+280 OK timer tick performs a background check without a checkbox
+281 OK no update checkbox and release history retained
+282 OK long notes scroll inside the panel with fixed history button
+283 OK queue timings grouped away from Windows
+284 OK chat page
+285 OK duo page
+286 OK no redundant role inputs
+287 OK timing panel
+288 OK larger champion fields
+289 OK large click targets
+290 OK draft separated from swaps
+291 OK fixed controls on Gruppe && Tausch
+292 OK fixed controls on Timing
+293 OK fixed controls on Einstellungen
+294 OK fixed controls on Chat
+295 OK fixed controls on Design
+296 OK fixed controls on Logs
+297 OK fixed controls on Queue
+298 OK fixed controls on Updates
+299 OK fixed controls on Draft
+300 OK nine navigation targets fit the sidebar
+301 OK auto accept off on first launch
+302 OK trim quotes
+303 OK save and reload
+304 OK six champion slots have portraits
+305 OK custom search boxes
+306 OK start without dialog
+307 OK all dropdowns use palette rendering
+308 OK focused closed choice keeps app background and focus marker
+309 OK open choice uses theme highlight
+310 OK focused closed choice keeps app background and focus marker
+311 OK open choice uses theme highlight
+312 OK duo setting live and saved
+313 OK enable outgoing pick order while live
+314 OK off applies immediately and survives save
+315 OK incoming manual immediately
+316 OK role independent of incoming
+317 OK receive only without draft reset
+318 OK uncheck while active without draft reset
+319 OK recheck while active without draft reset
+320 OK panels and fields enabled in live mode
+321 OK labels enabled in live mode
+322 OK suggestions open on focus and exclude bans
+323 OK live search with typo
+324 OK confirmation canonicalizes spelling
+325 OK typed duplicate rejected
+326 OK no install button when current
+327 OK seven complete text columns
+328 OK phase and tooltip coverage
+329 OK current and previous group counts
+330 OK seven supported languages
+331 OK save post-game message
+332 OK overview button GB
+333 OK patch notes and removal label GB
+334 OK translated duo mode GB
+335 OK receive only preserved GB
+336 OK preserve member names GB
+337 OK translated dark palette GB
+338 OK blue label unobstructed GB
+339 OK accessibility language GB
+340 OK phase GB InProgress
+341 OK phase GB GameStart
+342 OK phase GB Lobby
+343 OK phase GB Matchmaking
+344 OK phase GB ReadyCheck
+345 OK phase GB ChampSelect
+346 OK phase GB EndOfGame
+347 OK phase GB WaitingForStats
+348 OK phase GB PreEndOfGame
+349 OK phase GB Reconnect
+350 OK phase GB None
+351 OK phase GB FailedToLaunch
+352 OK phase GB TerminatedInError
+353 OK phase GB CheckedIntoTournament
+354 OK phase GB PLANNING
+355 OK phase GB BAN_PICK
+356 OK phase GB PICK
+357 OK phase GB BAN
+358 OK phase GB FINALIZATION
+359 OK phase GB GAME_STARTING
+360 OK support role GB
+361 OK practice phase GB
+362 OK unknown phase fallback GB
+363 OK help text removed GB
+364 OK localized release panel GB
+365 OK live language GB
+366 OK menu GB
+367 OK overview button TR
+368 OK patch notes and removal label TR
+369 OK translated duo mode TR
+370 OK receive only preserved TR
+371 OK preserve member names TR
+372 OK translated dark palette TR
+373 OK blue label unobstructed TR
+374 OK accessibility language TR
+375 OK phase TR InProgress
+376 OK phase TR GameStart
+377 OK phase TR Lobby
+378 OK phase TR Matchmaking
+379 OK phase TR ReadyCheck
+380 OK phase TR ChampSelect
+381 OK phase TR EndOfGame
+382 OK phase TR WaitingForStats
+383 OK phase TR PreEndOfGame
+384 OK phase TR Reconnect
+385 OK phase TR None
+386 OK phase TR FailedToLaunch
+387 OK phase TR TerminatedInError
+388 OK phase TR CheckedIntoTournament
+389 OK phase TR PLANNING
+390 OK phase TR BAN_PICK
+391 OK phase TR PICK
+392 OK phase TR BAN
+393 OK phase TR FINALIZATION
+394 OK phase TR GAME_STARTING
+395 OK support role TR
+396 OK practice phase TR
+397 OK unknown phase fallback TR
+398 OK help text removed TR
+399 OK localized release panel TR
+400 OK live language TR
+401 OK menu TR
+402 OK overview button FR
+403 OK patch notes and removal label FR
+404 OK translated duo mode FR
+405 OK receive only preserved FR
+406 OK preserve member names FR
+407 OK translated dark palette FR
+408 OK blue label unobstructed FR
+409 OK accessibility language FR
+410 OK phase FR InProgress
+411 OK phase FR GameStart
+412 OK phase FR Lobby
+413 OK phase FR Matchmaking
+414 OK phase FR ReadyCheck
+415 OK phase FR ChampSelect
+416 OK phase FR EndOfGame
+417 OK phase FR WaitingForStats
+418 OK phase FR PreEndOfGame
+419 OK phase FR Reconnect
+420 OK phase FR None
+421 OK phase FR FailedToLaunch
+422 OK phase FR TerminatedInError
+423 OK phase FR CheckedIntoTournament
+424 OK phase FR PLANNING
+425 OK phase FR BAN_PICK
+426 OK phase FR PICK
+427 OK phase FR BAN
+428 OK phase FR FINALIZATION
+429 OK phase FR GAME_STARTING
+430 OK support role FR
+431 OK practice phase FR
+432 OK unknown phase fallback FR
+433 OK help text removed FR
+434 OK localized release panel FR
+435 OK live language FR
+436 OK menu FR
+437 OK overview button ES
+438 OK patch notes and removal label ES
+439 OK translated duo mode ES
+440 OK receive only preserved ES
+441 OK preserve member names ES
+442 OK translated dark palette ES
+443 OK blue label unobstructed ES
+444 OK accessibility language ES
+445 OK phase ES InProgress
+446 OK phase ES GameStart
+447 OK phase ES Lobby
+448 OK phase ES Matchmaking
+449 OK phase ES ReadyCheck
+450 OK phase ES ChampSelect
+451 OK phase ES EndOfGame
+452 OK phase ES WaitingForStats
+453 OK phase ES PreEndOfGame
+454 OK phase ES Reconnect
+455 OK phase ES None
+456 OK phase ES FailedToLaunch
+457 OK phase ES TerminatedInError
+458 OK phase ES CheckedIntoTournament
+459 OK phase ES PLANNING
+460 OK phase ES BAN_PICK
+461 OK phase ES PICK
+462 OK phase ES BAN
+463 OK phase ES FINALIZATION
+464 OK phase ES GAME_STARTING
+465 OK support role ES
+466 OK practice phase ES
+467 OK unknown phase fallback ES
+468 OK help text removed ES
+469 OK localized release panel ES
+470 OK live language ES
+471 OK menu ES
+472 OK overview button RU
+473 OK patch notes and removal label RU
+474 OK translated duo mode RU
+475 OK receive only preserved RU
+476 OK preserve member names RU
+477 OK translated dark palette RU
+478 OK blue label unobstructed RU
+479 OK accessibility language RU
+480 OK phase RU InProgress
+481 OK phase RU GameStart
+482 OK phase RU Lobby
+483 OK phase RU Matchmaking
+484 OK phase RU ReadyCheck
+485 OK phase RU ChampSelect
+486 OK phase RU EndOfGame
+487 OK phase RU WaitingForStats
+488 OK phase RU PreEndOfGame
+489 OK phase RU Reconnect
+490 OK phase RU None
+491 OK phase RU FailedToLaunch
+492 OK phase RU TerminatedInError
+493 OK phase RU CheckedIntoTournament
+494 OK phase RU PLANNING
+495 OK phase RU BAN_PICK
+496 OK phase RU PICK
+497 OK phase RU BAN
+498 OK phase RU FINALIZATION
+499 OK phase RU GAME_STARTING
+500 OK support role RU
+501 OK practice phase RU
+502 OK unknown phase fallback RU
+503 OK help text removed RU
+504 OK localized release panel RU
+505 OK live language RU
+506 OK menu RU
+507 OK overview button PL
+508 OK patch notes and removal label PL
+509 OK translated duo mode PL
+510 OK receive only preserved PL
+511 OK preserve member names PL
+512 OK translated dark palette PL
+513 OK blue label unobstructed PL
+514 OK accessibility language PL
+515 OK phase PL InProgress
+516 OK phase PL GameStart
+517 OK phase PL Lobby
+518 OK phase PL Matchmaking
+519 OK phase PL ReadyCheck
+520 OK phase PL ChampSelect
+521 OK phase PL EndOfGame
+522 OK phase PL WaitingForStats
+523 OK phase PL PreEndOfGame
+524 OK phase PL Reconnect
+525 OK phase PL None
+526 OK phase PL FailedToLaunch
+527 OK phase PL TerminatedInError
+528 OK phase PL CheckedIntoTournament
+529 OK phase PL PLANNING
+530 OK phase PL BAN_PICK
+531 OK phase PL PICK
+532 OK phase PL BAN
+533 OK phase PL FINALIZATION
+534 OK phase PL GAME_STARTING
+535 OK support role PL
+536 OK practice phase PL
+537 OK unknown phase fallback PL
+538 OK help text removed PL
+539 OK localized release panel PL
+540 OK live language PL
+541 OK menu PL
+542 OK overview button DE
+543 OK patch notes and removal label DE
+544 OK translated duo mode DE
+545 OK receive only preserved DE
+546 OK preserve member names DE
+547 OK translated dark palette DE
+548 OK blue label unobstructed DE
+549 OK accessibility language DE
+550 OK phase DE InProgress
+551 OK phase DE GameStart
+552 OK phase DE Lobby
+553 OK phase DE Matchmaking
+554 OK phase DE ReadyCheck
+555 OK phase DE ChampSelect
+556 OK phase DE EndOfGame
+557 OK phase DE WaitingForStats
+558 OK phase DE PreEndOfGame
+559 OK phase DE Reconnect
+560 OK phase DE None
+561 OK phase DE FailedToLaunch
+562 OK phase DE TerminatedInError
+563 OK phase DE CheckedIntoTournament
+564 OK phase DE PLANNING
+565 OK phase DE BAN_PICK
+566 OK phase DE PICK
+567 OK phase DE BAN
+568 OK phase DE FINALIZATION
+569 OK phase DE GAME_STARTING
+570 OK support role DE
+571 OK practice phase DE
+572 OK unknown phase fallback DE
+573 OK help text removed DE
+574 OK localized release panel DE
+575 OK live language DE
+576 OK menu DE
+577 OK large auto-accept switch
+578 OK automatic checks remain enabled after language and page changes
+579 OK bad manifest ignored
+580 OK manual install offered in live mode
+581 OK no update in draft
+582 OK select suggestion by click
+583 OK clear backup
+584 OK pending edits isolated
+585 OK pause in logs only
+586 OK pause returns to Start
+587 OK restart uses pending changes
+588 OK create and prevent duplicate names
+589 OK blank profile accept only
+590 OK rename profile
+591 OK no pick or ban required
+592 OK profile cards
+593 OK all profiles in one dropdown
+594 OK solo clears previous rows
+595 OK switch pauses and loads top
+596 OK support restores selection
+597 OK overview shows current champion and summoner spells
+598 OK duplicate keeps support role and picks
+599 OK remove copy independently
+600 OK protected standard lane 0
+601 OK protected standard lane 1
+602 OK protected standard lane 2
+603 OK protected standard lane 3
+604 OK protected standard lane 4
+605 OK 28 profiles with six-row list
+606 OK remove selected custom profile and pause
+607 OK save adjacent selection and remove only named profile
+608 OK delete last entry selects previous
+609 OK deletion preserves support picks and spells
+610 OK theme Klassisch
+611 OK theme Spirit Blossom
+612 OK theme Black Rose
+613 OK theme Wintersegen
+614 OK theme Elderwood
+615 OK dark mode only in themes
+616 OK dark mode palette
+617 OK RGB cap and save
+618 OK RGB minimum
+619 OK RGB manual entry
+620 OK custom hex saved
+621 OK ignore invalid hex
+622 OK slider sync
+623 OK requeue opt in
+624 OK save custom queue time
+625 OK combined minutes and seconds
+626 OK instant saved
+627 OK off saved
+628 OK UI export excludes names and chat
+629 OK restore Russian
+630 OK deletions survive restart
+631 OK restart retains custom profiles
+632 OK restart retains custom theme
+633 OK offline search yu shows both champions
+634 OK offline search yuu
+635 OK 173 offline icons minus occupied ban
+636 OK all nine spell images
+637 OK embedded spell icons
+638 OK relaunch signal restores original window
+639 OK tray restore
+640 OK tray paused offers start
+641 OK tray start switches to pause
+642 OK tray pause switches to start
+643 OK replace existing settings
+644 OK tray exit

@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.13.0
+# Suppinis Auto Accept Tool 1.13.1
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -32,6 +32,8 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 
 
 [Overview with sample settings](Overview.png)
+
+The live champion list loads independently of client status and Auto-Accept. When it is slow, the app requests the owned roster and retries the full list in the background. Search remains available from bundled data. Picks and bans require a known champion ID from the client. A partial list may omit a preferred champion.
 
 Short interruptions during polling trigger up to two fresh reads. A sustained outage pauses automation. A rejected or expired swap is logged and skipped. A failed read discards pending requeue and ban confirmation work. If the configured champions are unavailable during an active turn, check the log or Windows notification and act manually. Notification visibility depends on Windows settings.
 
@@ -117,7 +119,7 @@ From src, target the .NET Framework 4.8 reference assemblies explicitly. Use UTF
 
     csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs Queue.cs Diagnostics.cs Overview.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
 
-For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records checks with simulated client data. The [1.13.0 Windows run](https://github.com/Suppini/DuoDraft/actions/runs/51782896948) produced the published EXE and the same check results as both local Mono runs. Live League behaviour and the complete Windows update restart were not tested.
+For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records checks with simulated client data. The [1.13.1 Windows run](https://github.com/Suppini/DuoDraft/actions/runs/51784373233) produced the published EXE and the same check results as both local Mono runs. Live League behaviour and the complete Windows update restart were not tested.
 
 ## Compatibility and artwork
 

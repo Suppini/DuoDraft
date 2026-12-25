@@ -4,6 +4,13 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.13.1 · 25 December 2026
+
+- Moved champion loading off the client polling thread. A slow catalog no longer blocks connection status or Auto-Accept. An exception now reaches the owned-champion fallback. The full catalog is retried in the background without replacing bundled search with a partial roster.
+- Added the product name to Windows assembly metadata. New updates request Suppinis-Auto-Accept-Tool.exe. DuoLink.exe remains available for previous versions.
+- [Windows build](https://github.com/Suppini/DuoDraft/actions/runs/51784373233) and two local runs passed [644 checks](Tests.txt) each, including a stalled catalog, fallback and recovery with a single ready-check acceptance. Simulated League data only.
+- Unsigned EXE SHA-256 `a07cbd814112a4896a7e0764ed52cc0aa3a25e5817ff28a183309d8e9cca745a`.
+
 ## 1.13.0 · 25 December 2026
 
 - Brief read failures during polling now trigger up to two state checks. Persistent failures pause automation. Failed swap requests are logged without stopping unrelated actions. No blind resend on timeout.
