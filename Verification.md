@@ -2,9 +2,11 @@
 
 ## Automated
 
-The Windows workflow builds and runs the test suite against .NET Framework 4.8, then compiles the release. On a disposable runner it opens the published 1.13.1 desktop app using a sample German support profile. A harness stages the candidate as the real replacement helper, waits for its acknowledgement, and closes the old window. It checks the child window, executable, backup and settings. A separate failure-only test binary deliberately damages the test profile and exits with code 23 to exercise rollback. This binary is excluded from distribution.
+The Windows workflow builds and runs the test suite against .NET Framework 4.8, then compiles the release. On a disposable runner it opens the published 1.14.0 desktop app using a sample German support profile. A harness stages the candidate as the real replacement helper, waits for its acknowledgement, and closes the old window. It checks the child window, executable, backup and settings. A separate failure-only test binary deliberately damages the test profile and exits with code 23 to exercise rollback. This binary is excluded from distribution.
 
 The harness starts at the replacement handoff. It does not click the download button. Manifest selection, hash rejection, channel changes and scheduling have separate tests. League responses in automated checks are simulated.
+
+The recovery tests follow the worker across multiple polls. They inject an empty session, a failed read around a dodge, unavailable lobby data, a failed requeue write, a timeout on the first of two ready checks, and an unconfirmed pick. They check the number of outgoing attempts and the worker state. A separate case supplies practice data after the first poll and checks that no requeue occurs.
 
 ## Manual Windows and League checklist
 

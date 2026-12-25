@@ -4,6 +4,15 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. League inputs in automated checks are simulated. Windows release builds and their verification runs are linked below.
 
+## 1.14.1 · 25 December 2026
+
+- A short read timeout or an empty champion select response now preserves a previously verified draft. Before restarting the search after another player's dodge, the app checks the party, queue and leader again. The log explains cancellations.
+- A timeout during Auto-Accept, hover or pick leaves automation available for the next opportunity. Check the current action in League before intervening. The app avoids resending an uncertain action.
+- Solo drafts with no assigned role check again for practice mode when the first response is incomplete. Requeue stays blocked while the mode is unknown.
+- The swap summary handles legacy and invalid policy values. Action handling uses explicit types. Instant timing, optional chat and second swap requests remain available.
+- 727 checks per run (+44), three local runs and [Windows verification](https://github.com/Suppini/DuoDraft/actions/runs/51790436432). The Windows harness tested the upgrade from 1.14.0 and recovery of the previous executable and settings after a simulated startup failure. League was simulated. The download button and live matches were not tested.
+- Unsigned Windows executable, SHA-256 `266f9dbaf224350b98d4ad4ead7286c6d0542a453064e2a42c02f42883d54cd4`.
+
 ## 1.14.0 · 25 December 2026
 
 ### Changes for players

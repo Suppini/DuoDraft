@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.14.0
+# Suppinis Auto Accept Tool 1.14.1
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -37,13 +37,13 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 
 The live champion list loads independently of client status and Auto-Accept. When it is slow, the app requests the owned roster and retries the full list in the background. Search remains available from bundled data. Picks and bans require a known champion ID from the client. A partial list may omit a preferred champion.
 
-Short interruptions during polling trigger up to two fresh reads. A sustained outage pauses automation. A rejected or expired swap is logged and skipped. A failed read discards pending requeue and ban confirmation work. If the configured champions are unavailable during an active turn, check the log or Windows notification and act manually. Notification visibility depends on Windows settings.
+Short interruptions during polling trigger up to two fresh reads. A sustained outage pauses automation. A rejected or expired swap is logged and skipped. A short read failure preserves a previously verified draft for requeue and clears pending ban confirmation work. An empty draft cannot arm a restart. If a ready check, hover or pick times out, check the client manually. The app does not immediately repeat the uncertain action and remains available for the next match. If the configured champions are unavailable during an active turn, check the log or Windows notification and act manually. Notification visibility depends on Windows settings.
 
 If a draft snapshot lacks a game ID, unique local slot, supported phase or valid action structure, the app holds draft actions until a valid snapshot arrives. Repeated swap failures stop automatic swap attempts for that draft after three consecutive failures. Other actions stay independent.
 
 ### Profiles and draft
 
-The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. The [profile menu](Profiles.png) shows up to six entries. Scroll to reach the rest. Select a custom profile and use the pencil to rename it or the bin to delete it. Check the name before confirming. Deletion pauses automation and selects the next profile, or the previous one at the end of the list. Top, Jungle, Mid, ADC and Support are protected.
+The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. In a one-player draft without an assigned role, automation waits for practice confirmation. Missing mode data is checked again. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. The [profile menu](Profiles.png) shows up to six entries. Scroll to reach the rest. Select a custom profile and use the pencil to rename it or the bin to delete it. Check the name before confirming. Deletion pauses automation and selects the next profile, or the previous one at the end of the list. Top, Jungle, Mid, ADC and Support are protected.
 
 [Updates](UpdateChannels.png) shows highlights for the installed version in your selected language. Scroll inside the notes for longer releases. The full English changelog stays accessible below.
 
@@ -84,7 +84,7 @@ Right-click the notification icon and select Start or Pause. Start uses the same
 
 Both options below start off.
 
-- Under **Queue**, **Requeue after a dodge** offers Instant, 10 seconds, 20 seconds, 1 minute, 5 minutes, 10 minutes or a custom time up to 59:59. Existing minute settings carry over. Custom 00:00 means Instant. Off disables this feature. Only the party leader can use it. The app must observe the lobby and draft, then a direct return to the lobby or matchmaking with a confirmed dodge by someone outside the party. Instant leaves an already resumed search alone. With a positive delay the app cancels an immediately resumed search once to honour the delay. Pause cancels the countdown. Starting another search, changing party or queue, or losing the connection cancels the restart. A failed restart requires manual action.
+- Under **Queue**, **Requeue after a dodge** offers Instant, 10 seconds, 20 seconds, 1 minute, 5 minutes, 10 minutes or a custom time up to 59:59. Existing minute settings carry over. Custom 00:00 means Instant. Off disables this feature. Only the party leader can use it. The app must observe the lobby and draft, then a direct return to the lobby or matchmaking with a confirmed dodge by someone outside the party. Instant leaves an already resumed search alone. With a positive delay the app cancels an immediately resumed search once to honour the delay. Pause cancels the countdown. Starting another search, changing party or queue, or a sustained connection loss cancels the restart. A restart needs fresh lobby, party, leadership and queue checks. Failed checks are reported in the activity log. A failed restart requires manual action.
 - Under **Settings**, **Start minimised and paused at sign-in** registers this EXE for the current Windows user. Untick to remove the entry before moving or deleting the EXE. Right-click the tray icon to start automation after connecting.
 
 ### Chat
