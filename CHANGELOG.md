@@ -4,6 +4,13 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.12.0 · 25 December 2026
+
+- [Profiles](Profiles.png) now shows up to six entries with scrolling for longer lists. Dots identify standard roles and diamonds identify custom profiles.
+- Select a custom profile to rename or delete it. Deletion requires confirmation and defaults to Cancel. The five standard roles are protected. Confirming pauses automation and selects a neighbouring profile.
+- [Updates](PatchNotes.png) now shows localised release highlights in all seven languages. Long notes scroll independently so the full changelog remains accessible.
+- Two local runs passed all [622 checks](Tests.txt) each, including a 28-profile list, protected roles, deletion and reload, and long release notes. Tested with Mono and simulated client data. Native Windows and live League behaviour remain unverified.
+
 ## 1.11.6 · 25 December 2026
 
 [Local checks](Tests.txt)

@@ -21,7 +21,7 @@ public partial class Window {
  int selected;
  string ProfileRole {get{return selected<5?lanes[selected]:profiles[selected].Role??"";}}
  ComboBox customProfiles;
- Button rename,addProfile;
+ Button rename,addProfile,removeProfile;
  bool exchanging;
  int PolicyIndex(Settings c){return c.Policy>=0&&c.Policy<=3?c.Policy:c.AcceptFriends?1:0;}
  Settings Empty(string roleName){
@@ -80,12 +80,16 @@ public partial class Window {
   }catch(Exception ex){diagnostics.Error("save",ex);ShowSave("Speichern fehlgeschlagen · Ordner prüfen");Log("Speichern · "+ex.GetType().Name);return false;}
  }
  void BuildProfiles(){
+  Disposed+=(o,e)=>smallProfileFont.Dispose();
   LabelAt(rail,"PROFIL",20,compact?80:95,180,25,Muted,9,true);
   customProfiles=List(rail,18,compact?109:124,185,titles.ToArray(),selected,true);
   customProfiles.Name="ProfileSelector";
   customProfiles.DrawMode=DrawMode.OwnerDrawFixed;
   customProfiles.ItemHeight=compact?31:36;
-  customProfiles.DropDownWidth=294;customProfiles.MaxDropDownItems=7;
+  customProfiles.DropDownWidth=300;
+  customProfiles.IntegralHeight=false;
+  customProfiles.MaxDropDownItems=6;
+  customProfiles.DropDownHeight=6*customProfiles.ItemHeight+2;
   customProfiles.Cursor=Cursors.Hand;
   customProfiles.DrawItem+=(o,e)=>{
    if(e.Index<0||e.Index>=customProfiles.Items.Count)return;
@@ -97,13 +101,22 @@ public partial class Window {
    var fill=hot?Mix(Card,Lilac,28):active?Mix(Card,Lilac,16):Card;
    using(var br=new SolidBrush(fill))g.FillRectangle(br,r);
    using(var pen=new Pen(active?Lilac:Mix(fill,Ink,16)))g.DrawRectangle(pen,r.X,r.Y,r.Width-1,r.Height-1);
-   using(var br=new SolidBrush(active?Lilac:Muted))g.FillEllipse(br,r.Left+10,r.Top+r.Height/2-3,7,7);
+   using(var br=new SolidBrush(active?Lilac:Muted)){
+    if(e.Index<defaults.Length)g.FillEllipse(br,r.Left+10,r.Top+r.Height/2-3,7,7);
+    else g.FillPolygon(br,new[]{new Point(14,r.Top+r.Height/2-5),new Point(19,r.Top+r.Height/2),new Point(14,r.Top+r.Height/2+5),new Point(9,r.Top+r.Height/2)});
+   }
    var format=TextFormatFlags.SingleLine|TextFormatFlags.VerticalCenter|TextFormatFlags.EndEllipsis|TextFormatFlags.NoPrefix;
    TextRenderer.DrawText(g,customProfiles.Items[e.Index].ToString(),Font,new Rectangle(r.Left+24,r.Top,r.Width-51,r.Height),Readable(Ink,fill),format);
    if(active)TextRenderer.DrawText(g,"✓",Font,new Rectangle(r.Right-24,r.Top,22,r.Height),Readable(Lilac,fill),format);
   };
   addProfile=Btn(rail,"+ Neu",18,compact?152:171,70,()=>NameDialog(true));
-  rename=Btn(rail,"Name",96,compact?152:171,107,()=>NameDialog(false));
+  rename=Btn(rail,"",106,compact?152:171,45,()=>NameDialog(false));
+  removeProfile=Btn(rail,"",158,compact?152:171,45,ConfirmRemoval);
+  removeProfile.Name="RemoveProfile";
+  Hint(removeProfile,"Profil löschen");
+  rename.Paint+=(o,e)=>DrawProfileIcon(e.Graphics,rename,false);
+  removeProfile.Paint+=(o,e)=>DrawProfileIcon(e.Graphics,removeProfile,true);
+  redrawLanguage.Add(()=>removeProfile.AccessibleName=T("Profil löschen"));
   Hint(rename,"Profil umbenennen");Hint(addProfile,"Profil erstellen");
   UpdateProfiles();
   customProfiles.SelectedIndexChanged+=(o,e)=>{if(!loading&&customProfiles.SelectedIndex>=0)Switch(customProfiles.SelectedIndex);};
@@ -120,18 +133,66 @@ public partial class Window {
    AutoSave();
   };
  }
+ readonly Font smallProfileFont=new Font("Segoe UI",10);
+ void DrawProfileIcon(Graphics g,Button button,bool delete){
+  g.SmoothingMode=System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+  g.TranslateTransform(12,12);
+  using(var pen=new Pen(Readable(delete?Color.FromArgb(255,157,175):Ink,button.BackColor),1.7f)){
+   if(delete){
+    g.DrawLine(pen,1,5,20,5);g.DrawRectangle(pen,7,2,7,3);
+    g.DrawLines(pen,new[]{new Point(4,6),new Point(5,19),new Point(16,19),new Point(17,6)});
+    g.DrawLine(pen,9,8,9,16);g.DrawLine(pen,12,8,12,16);
+   }else{
+    g.DrawPolygon(pen,new[]{new Point(2,18),new Point(3,13),new Point(15,1),new Point(19,5),new Point(7,17)});
+    g.DrawLine(pen,12,4,16,8);g.DrawLine(pen,11,18,20,18);
+   }
+  }
+  g.ResetTransform();
+ }
+ void ConfirmRemoval(){
+  if(selected<defaults.Length||installing)return;
+  using(var dialog=new Form{Text=T("Profil löschen"),Font=Font,BackColor=Card,ClientSize=new Size(424,165),
+   FormBorderStyle=FormBorderStyle.FixedDialog,StartPosition=FormStartPosition.CenterParent,MaximizeBox=false,MinimizeBox=false}){
+   LabelAt(dialog,T("Dieses Profil löschen?"),20,10,384,36,Ink,12,true);
+   var name=LabelAt(dialog,titles[selected],20,47,384,39,Lilac,12,true);name.UseMnemonic=false;
+   var cancel=Btn(dialog,T("Abbrechen"),20,102,184,()=>dialog.DialogResult=DialogResult.Cancel);
+   var confirm=Btn(dialog,T("Löschen"),220,102,184,()=>dialog.DialogResult=DialogResult.Yes);
+   confirm.BackColor=Color.FromArgb(255,157,175);confirm.ForeColor=Contrast(confirm.BackColor);
+   dialog.CancelButton=cancel;dialog.ActiveControl=cancel;
+   if(dialog.ShowDialog(this)==DialogResult.Yes)RemoveSelectedProfile();
+  }
+ }
+ internal bool RemoveSelectedProfile(){
+  if(loading||installing||selected<defaults.Length||selected>=titles.Count)return false;
+  FinishSearch();
+  if(worker.Live)Pause();
+  int index=selected;
+  string title=titles[index];var previous=Snapshot();
+  titles.RemoveAt(index);profiles.RemoveAt(index);
+  LoadProfile(Math.Min(index,titles.Count-1));
+  if(!AutoSave()){
+   titles.Insert(index,title);profiles.Insert(index,previous);LoadProfile(index);return false;
+  }
+  Log("Profil gelöscht");return true;
+ }
  void UpdateProfiles(){
   bool prev=loading;loading=true;
   if(!customProfiles.Items.Cast<string>().SequenceEqual(titles)){
    customProfiles.Items.Clear();customProfiles.Items.AddRange(titles.ToArray());
   }
-  customProfiles.SelectedIndex=selected;customProfiles.Invalidate();rename.Visible=selected>=5;addProfile.Width=selected>=5?70:185;
+  customProfiles.SelectedIndex=selected;customProfiles.Invalidate();rename.Visible=removeProfile.Visible=selected>=defaults.Length;
+  addProfile.Width=selected>=defaults.Length?81:185;
+  addProfile.Font=selected>=defaults.Length?smallProfileFont:Font;
   loading=prev;
  }
  void Switch(int index){
   if(index==selected)return;
   FinishSearch();if(!AutoSave()){UpdateProfiles();return;}
   if(worker.Live)Pause();
+  LoadProfile(index);
+  AutoSave();Log("Profil · "+titles[index]+" · pausiert");
+ }
+ void LoadProfile(int index){
   selected=index;var c=profiles[index];loading=true;
   try{
    for(int i=0;i<3;i++){Put(champs[i],c.Picks[i]);Put(champs[i+3],c.Bans[i]);}
@@ -142,7 +203,6 @@ public partial class Window {
    spell2.SelectedIndex=Math.Max(0,Array.IndexOf(Engine.SpellIds,c.Spell2));
    UpdateProfiles();
   }finally{loading=false;}
-  AutoSave();Log("Profil · "+titles[index]+" · pausiert");
  }
  internal bool SetName(string name,bool create){
   name=name.Trim();

@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.11.6
+# Suppinis Auto Accept Tool 1.12.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -33,7 +33,9 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 
 ### Profiles and draft
 
-The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. Use Rename to change a custom profile name.
+The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. The [profile menu](Profiles.png) shows up to six entries. Scroll to reach the rest. Select a custom profile and use the pencil to rename it or the bin to delete it. Check the name before confirming. Deletion pauses automation and selects the next profile, or the previous one at the end of the list. Top, Jungle, Mid, ADC and Support are protected.
+
+[Updates](PatchNotes.png) shows highlights for the installed version in your selected language. Scroll inside the notes for longer releases. The full English changelog stays accessible below.
 
 **Ban controls changed in 1.5.1.** With at least one target and automatic confirmation off, the app now preselects a ban and leaves confirmation to you. With automatic confirmation on, it requests a confirmed ban. To disable both, clear all three ban slots. Changes cannot undo an action already sent to League.
 

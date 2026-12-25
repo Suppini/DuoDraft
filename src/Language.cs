@@ -123,11 +123,20 @@ public partial class Window {
   LabelAt(bar,"Sprache",24,24,220,43,Lilac,13,true);
   language=List(bar,302,31,394,languages,lang);language.Name="Language";
   language.SelectedIndexChanged+=(o,e)=>{if(!loading&&language.SelectedIndex>=0){lang=language.SelectedIndex;RenderLanguage();AutoSave();}};
-  var news=CardAt(updatesPage,0,160,720,236);
+  var news=CardAt(updatesPage,0,160,720,288);
   var newsTitle=LabelAt(news,"",24,15,670,40,Lilac,14,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Gruppenanfragen und Duo-Tausch in der letzten Pickrunde verbessert.",24,65,670,66,Ink,11);
-  Btn(news,"Versionsverlauf",24,160,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
+  var changes=Add(news,new Panel(),24,61,672,143);
+  changes.Name="PatchNotes";changes.AutoScroll=true;changes.TabStop=true;
+  var body=LabelAt(changes,"",0,0,640,32,Ink,11);
+  body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
+  body.AutoSize=true;body.MaximumSize=new Size(640,0);
+  string[] notes={"Eigene Profile lassen sich nach Bestätigung löschen.","Die Profilliste zeigt bis zu sechs Einträge. Weitere erreichst du durch Scrollen.","Längere Patchnotes lassen sich direkt hier durchscrollen."};
+  redrawLanguage.Add(()=>{
+   changes.AutoScrollPosition=Point.Empty;
+   body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));
+  });
+  Btn(news,"Versionsverlauf",24,221,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
  void Hint(Control target,string key){helpKeys[target]=key;}

@@ -549,6 +549,13 @@ class Tests:IClient{
    waitCheck();Check(checks==3,"timer tick performs a background check without a checkbox");
    f.TestManifest=null;
    Check(!controls.OfType<CheckBox>().Any(x=>x.Text.Contains("Automatisch nach Updates suchen"))&&controls.OfType<Button>().Single(b=>b.Text=="Versionsverlauf").Visible,"no update checkbox and release history retained");
+   var notes=(Panel)controls.Single(el=>el.Name=="PatchNotes");
+   var noteBody=controls.Single(el=>el.Name=="PatchText");string originalNotes=noteBody.Text;
+   var history=controls.OfType<Button>().Single(b=>b.Text=="Versionsverlauf");
+   var originalBounds=history.Bounds;
+   noteBody.Text=String.Join("\r\n",Enumerable.Repeat(originalNotes,20));Application.DoEvents();
+   Check(notes.VerticalScroll.Visible&&history.Bounds==originalBounds&&notes.Bottom<history.Top,"long notes scroll inside the panel with fixed history button");
+   noteBody.Text=originalNotes;Application.DoEvents();
    controls.OfType<Button>().Single(b=>b.Text=="Queue").PerformClick();
    Check(controls.Single(x=>x.Name=="Requeue").Visible&&controls.Single(x=>x.Name=="Delay4").Visible&&!controls.Single(x=>x.Name=="WindowsStartup").Visible,"queue timings grouped away from Windows");
    controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
@@ -653,6 +660,7 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    Check(noteBody.Text.Contains(words["Eigene Profile lassen sich nach Bestätigung löschen."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
@@ -680,7 +688,7 @@ class Tests:IClient{
    Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.11.7"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.12.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){
@@ -712,6 +720,21 @@ class Tests:IClient{
    Check(!worker.Live&&Settings.Load(temp).Role=="top","switch pauses and loads top");
    selector.SelectedItem="Support";
    Check(Settings.Load(temp).Picks[0]=="Yuumi"&&Settings.Load(temp).Spell2==4,"support restores selection");
+   var remove=controls.Single(el=>el.Name=="RemoveProfile");
+   for(int lane=0;lane<5;lane++){
+    selector.SelectedIndex=lane;
+    Check(!remove.Visible&&!f.RemoveSelectedProfile()&&selector.Items.Count==6,"protected standard lane "+lane);
+   }
+   for(int idx=0;idx<22;idx++)if(!f.SetName("Example "+idx,true))throw new Exception("long profile list");
+   Check(selector.Items.Count==28&&selector.MaxDropDownItems==6&&!selector.IntegralHeight&&selector.DropDownHeight<=6*selector.ItemHeight+2,"28 profiles with six-row list");
+   selector.SelectedItem="Example 12";toggle.PerformClick();
+   Check(remove.Visible&&worker.Live&&f.RemoveSelectedProfile()&&!worker.Live,"remove selected custom profile and pause");
+   var retained=Settings.Load(temp);
+   Check(!retained.Titles.Contains("Example 12")&&retained.Titles[retained.SelectedProfile]=="Example 13"&&retained.Titles.Count==retained.Profiles.Count,"save adjacent selection and remove only named profile");
+   selector.SelectedIndex=selector.Items.Count-1;
+   Check(f.RemoveSelectedProfile()&&selector.Text=="Example 20","delete last entry selects previous");
+   selector.SelectedItem="Support";
+   Check(Settings.Load(temp).Picks[0]=="Yuumi"&&Settings.Load(temp).Spell2==4,"deletion preserves support picks and spells");
    controls.OfType<Button>().Single(x=>x.Text=="Design").PerformClick();
    var scheme=controls.OfType<ComboBox>().Single(x=>x.Items.Contains("Black Rose"));
    for(int j=0;j<5;j++){scheme.SelectedIndex=j;Check(Settings.Load(temp).Theme==j,"theme "+scheme.Text);}
@@ -739,6 +762,8 @@ class Tests:IClient{
    using(var restored=new Window()){
     restored.Show();Application.DoEvents();
     Check(All(restored).OfType<ComboBox>().Single(x=>x.Name=="Language").SelectedIndex==5,"restore Russian");
+    var reloaded=All(restored).OfType<ComboBox>().Single(el=>el.Name=="ProfileSelector");
+    Check(reloaded.Items.Count==26&&!reloaded.Items.Contains("Example 12")&&!reloaded.Items.Contains("Example 21"),"deletions survive restart");
     Check(All(restored).OfType<ComboBox>().Any(x=>x.Items.Contains("Yuumi only")),"restart retains custom profiles");
     Check(All(restored).OfType<TextBox>().Any(x=>x.Text=="#FF3ABC"),"restart retains custom theme");
     var first=All(restored).OfType<TextBox>().First(x=>x.Text=="Yuumi");first.Focus();first.Text="yu";Application.DoEvents();
