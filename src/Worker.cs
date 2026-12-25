@@ -128,7 +128,7 @@ public partial class Worker
             }
             if (slot == DelaySlot.Ban)
             {
-                Log("Ban abgelehnt · " + job.Label + " · " + Problem(ex) + " · manuell prüfen");
+                Log((transport ? "Ban unbestätigt · " : "Ban abgelehnt · ") + job.Label + " · " + Problem(ex) + " · manuell prüfen");
                 return;
             }
             if (job.Kind == ActionKind.DraftChat || job.Kind == ActionKind.ResultChat ||

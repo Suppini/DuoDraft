@@ -160,12 +160,39 @@ public partial class Engine
             .ToArray();
     }
     public bool Practice;
+    internal enum DraftMode { Unknown, Normal, Practice }
+
+    internal static DraftMode ResolveMode(params D[] sources)
+    {
+        bool known = false;
+        foreach (var source in sources)
+        {
+            if (source == null) continue;
+            var data = source.Obj("gameData");
+            var queue = data.Obj("queue");
+            if (PracticeToken(queue.S("type"))) return DraftMode.Practice;
+            foreach (var item in new[] { source, data, queue, source.Obj("map"), source.Obj("gameConfig") })
+            {
+                object raw;
+                if (item == null || !item.TryGetValue("gameMode", out raw)) continue;
+                var mode = (raw as string ?? "").Trim().ToUpperInvariant();
+                if (PracticeToken(mode)) return DraftMode.Practice;
+                if (mode != "" && mode != "UNKNOWN" && mode != "NONE" &&
+                    mode.All(ch => ch >= 'A' && ch <= 'Z' || ch == '_') &&
+                    mode.Any(ch => ch >= 'A' && ch <= 'Z')) known = true;
+            }
+        }
+        return known ? DraftMode.Normal : DraftMode.Unknown;
+    }
+
+    static bool PracticeToken(string value)
+    {
+        return value.Trim().Replace("_", "").Equals("PRACTICETOOL", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsPractice(D flow)
     {
-        var queue = flow.Obj("gameData").Obj("queue");
-        return new[] { flow.S("gameMode"), flow.Obj("gameData").S("gameMode"), queue.S("gameMode"),
-                       queue.S("type"), flow.Obj("map").S("gameMode") }
-            .Any(x => x.Replace("_", "").Equals("PRACTICETOOL", StringComparison.OrdinalIgnoreCase));
+        return ResolveMode(flow) == DraftMode.Practice;
     }
 
     public static string FriendId(D d)

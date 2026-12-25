@@ -40,11 +40,12 @@ public partial class Window
         return ProfileCheck.Inspect(c, Slots().Select(b => b.Text.Trim()).ToArray(), roster);
     }
 
+    bool bundledRoster = true;
     internal string[] HealthValues()
     {
         return new[] {
             T(worker.Connected ? "Verbunden" : "Nicht verbunden"),
-            roster.Length.ToString(),
+            roster.Length + (bundledRoster ? " · " + T("Mitgeliefert") : ""),
             T(ProfileCheck.Message(InspectEditor(Snapshot()))),
             T(initial.Recovery ?? "OK"),
             checking ? T("Prüfung läuft") : checkedAt == "" ? T("Noch nicht geprüft") :

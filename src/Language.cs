@@ -100,7 +100,7 @@ public partial class Window {
    return T(pair[0]=="Practice Tool"?"Übungsmodus":pair[0])+(phases.TryGetValue(pair[1],out value)?" · "+T(value):"");
   }
   if(s.StartsWith("Profil · ")&&s.EndsWith(" · pausiert"))
-   return T("Profil")+s.Substring(6,s.Length-6-"pausiert".Length)+T("pausiert");
+   return T("Profil")+s.Substring("Profil".Length,s.Length-"Profil".Length-"pausiert".Length)+T("pausiert");
   var parts=s.Split(new[]{" · "},StringSplitOptions.None);
   for(int i=0;i<parts.Length;i++){
    string a=parts[i];
@@ -139,7 +139,7 @@ public partial class Window {
   var body=LabelAt(changes,"",0,0,640,32,Ink,11);
   body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
   body.AutoSize=true;body.MaximumSize=new Size(640,0);
-  string[] notes={"Systemdiagnose in den Einstellungen.","Profilprüfung vor dem Start.","Diagnoseberichte zeigen Verbindungsabbrüche."};
+  string[] notes={"Systemdiagnose in den Einstellungen.","Profilprüfung vor dem Start.","Solo-Drafts mit erkanntem Spielmodus laufen weiter."};
   redrawLanguage.Add(()=>{
    changes.AutoScrollPosition=Point.Empty;
    body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));

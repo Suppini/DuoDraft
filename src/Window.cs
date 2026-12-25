@@ -169,7 +169,7 @@ public partial class Window:Form {
   worker.Warn=message=>Ui(()=>{if(!worker.Live||testing)return;try{tray.ShowBalloonTip(4500,Brand,MessageText(message),ToolTipIcon.Warning);}catch(Exception ex){diagnostics.Error("notification",ex);}});
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
   worker.Status=s=>Ui(()=>{currentStatus=s;RenderStatus();});
-  worker.Roster=arr=>Ui(()=>SetRoster(arr));
+  worker.Roster=arr=>Ui(()=>{SetRoster(arr);bundledRoster=false;});
   ActiveControl=draftTab;
   LoadIcons();BuildProfiles();BindLanguage(this);loading=false;Pause();RefreshDesign();RenderLanguage();Log("Pausiert · keine automatischen Aktionen");
   if(!testing&&!firstLaunch&&Environment.GetCommandLineArgs().Contains("--minimized"))Shown+=(o,e)=>WindowState=FormWindowState.Minimized;

@@ -126,6 +126,7 @@ class RecoveryClient:IClient{
    Check(Updates.Source(Updates.DownloadName).AbsolutePath.EndsWith("/Suppinis-Auto-Accept-Tool.exe"),"branded updater path");
  }
  class DraftMock:IClient {
+  public bool BanTimeout;public int Attempts;
   public Worker Owner;
   public bool Chain,MidFill,Faults;public int Rejected;
   public List<string> requests=new List<string>();
@@ -192,6 +193,7 @@ class RecoveryClient:IClient{
    }
    if(path.EndsWith("actions/11")&&method=="PATCH"&&Read(body).N("championId")==89&&Read(body).B("completed"))Selected++;
    if(path.EndsWith("actions/11")&&method=="PATCH"&&Read(body).N("championId")==54){
+    if(BanTimeout){Attempts++;throw new TimeoutException();}
     if(Read(body).B("completed"))Selected++;else Hovered++;
    }
    if(path.EndsWith("actions/11/complete")&&method=="POST")Complete++;
@@ -225,14 +227,39 @@ class RecoveryClient:IClient{
   mock.Owner=w;w.Run();
   Check(mock.Count==1&&log.Any(s=>s.Contains("Bestätigt · Pick · Yuumi")),"practice full cycle with confirmation");
  }
+ static void SoloModeTest(string mode,string role,int picks,int chats){
+  var mock=new SoloClient{Mode=mode};
+  var c=Example();c.Role=role;c.Chat=true;c.Message="test";c.Hover=false;
+  var logs=new List<string>();
+  var w=new Worker{Config=c,Live=true,Connect=s=>mock,Log=logs.Add,Status=s=>{},Paused=()=>{},Roster=a=>{}};
+  mock.Owner=w;w.Run();
+  Console.WriteLine("solo "+mode+" role="+role+" picks="+mock.Count+" chats="+mock.Chats);
+  Check(w.Live&&mock.Count==picks&&mock.Chats==chats,"solo "+mode+" role="+role);
+ }
+ static void BanTimeoutTest(){
+  var mock=new DraftMock{Malphite=true,BanTimeout=true};
+  var logs=new List<string>();
+  var w=new Worker{Config=new Settings{Ban=true,Bans=new[]{"Malphite","",""}},Live=true,Connect=s=>mock,Log=logs.Add,Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(a,b)=>{}};
+  mock.Owner=w;w.Run();
+  Check(mock.Attempts==1&&mock.Complete==0&&w.Live,"unconfirmed ban never resent");
+  Check(logs.Any(x=>x.StartsWith("Ban unbestätigt"))&&!logs.Any(x=>x.StartsWith("Ban abgelehnt")),"timeout is not a rejection");
+ }
  class SoloClient:IClient{
+  public string Mode="practice";public int Chats;
   public Worker Owner;
   public int Count;
   int reads;
   public object Call(string path,string method="GET",string body=null){
    if(path.Contains("champion-summary"))return new object[]{Read("{'id':350,'name':'Yuumi'}")};
    if(path.EndsWith("gameflow-phase")){if(++reads>6)Owner.Stop=true;return "ChampSelect";}
-   if(path.EndsWith("gameflow/v1/session"))return Read("{'gameData':{'queue':{'gameMode':'PRACTICETOOL'}}}");
+   if(path.EndsWith("conversations"))return new object[]{Read("{'type':'championSelect','id':'draft@chat'}")};
+   if(method=="POST"&&path.EndsWith("/messages")){Chats++;return null;}
+   if(path.EndsWith("/lobby"))return Mode=="unknown"?null:Read("{'gameConfig':{'gameMode':'CLASSIC'}}");
+   if(path.EndsWith("gameflow/v1/session")){
+    if(Mode=="unknown"||Mode=="lobby")return null;
+    if(Mode=="classic")return Read("{'gameData':{'queue':{'gameMode':'CLASSIC'}}}");
+    return Read("{'gameData':{'queue':{'gameMode':'PRACTICETOOL'}}}");
+   }
    if(path==Engine.Session){
     var s=Read("{'gameId':0,'localPlayerCellId':0,'myTeam':[{'cellId':0}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':0,'type':'pick','actorCellId':0,'isInProgress':true}]]}");
     if(Count>0){var a=Engine.Actions(s)[0];a["completed"]=true;a["championId"]=350;}return s;
@@ -337,6 +364,12 @@ class RecoveryClient:IClient{
   qStale.Draft();qStale.Unclear(20,x=>{});
   var cancellation=qStale.Tick(stale,"Lobby",stale.Lobby,2800,0,()=>true,x=>{});
   Check(stale.starts==0&&cancellation.StartsWith("Neustart abgebrochen"),"prolonged invalid draft cannot restart");
+  var excluded=new SearchClient();var qCustom=new Requeue();
+  qCustom.Tick(excluded,"Lobby",excluded.Lobby,0,0,()=>true,x=>{});
+  qCustom.Tick(excluded,"ChampSelect",null,10,0,()=>true,x=>{});
+  qCustom.ExcludeDraft();
+  qCustom.Tick(excluded,"Lobby",excluded.Lobby,100,0,()=>true,x=>{});
+  Check(excluded.starts==0,"excluded solo draft cannot restart matchmaking");
   var running=new SearchClient{Phase="Matchmaking"};var instant=new Requeue();
   foreach(string p in new[]{"ReadyCheck","ChampSelect","Matchmaking","Lobby"}){
    instant.Tick(running,p,running.Lobby,1,0,()=>true,s=>{});if(p=="ChampSelect")instant.Draft();
@@ -630,6 +663,8 @@ class RecoveryClient:IClient{
   File.Delete(temp+".bak");
   File.WriteAllText(temp,"{\"Picks\":null}");
   Check(Settings.Load(temp).Picks.Length==3&&Settings.Load(temp).Recovery!=null,"null array safely rejected");
+  var safe=Settings.Load(temp);
+  Check(!safe.Accept&&!safe.Pick&&!safe.Ban&&!safe.Hover&&safe.Recovery=="Einstellungen ungültig","corrupt settings without backup start safely");
   File.Delete(temp+".invalid");File.Delete(temp);
   var freshSettings=Settings.Load(temp);
   Check(freshSettings.Accept&&!freshSettings.Pick&&!freshSettings.Hover&&!freshSettings.Ban&&!freshSettings.AcceptFriends&&freshSettings.Swap==0&&freshSettings.Delay.All(x=>x==0)&&freshSettings.Picks.Concat(freshSettings.Bans).All(String.IsNullOrEmpty),"clean install only accepts after start");
@@ -681,7 +716,16 @@ class RecoveryClient:IClient{
   Check(!mal.Plan(sim,cfgBan).Any(),"no ban in planning");
   sim.Obj("timer")["phase"]="BAN_PICK";cfgBan.Bans=new[]{"","",""};
   Check(!mal.Plan(sim,cfgBan).Any(),"empty ban list disables preselection");
+  Check(Engine.ResolveMode(null,Read("{'gameMode':'UNKNOWN'}"),Read("{'gameMode':55}"))==Engine.DraftMode.Unknown,"invalid mode stays unresolved");
+  Check(Engine.ResolveMode(Read("{'gameMode':'CLASSIC'}"),Read("{'gameConfig':{'gameMode':'PRACTICE_TOOL'}}"))==Engine.DraftMode.Practice,"explicit practice overrides map mode");
+  Check(Engine.ResolveMode(Read("{'gameData':{'queue':{'type':'CUSTOM_GAME'}}}"))==Engine.DraftMode.Unknown,"queue type alone is not a game mode");
   PracticeRun();
+  SoloModeTest("classic","",1,1);
+  SoloModeTest("classic","utility",0,1);
+  SoloModeTest("lobby","",1,1);
+  SoloModeTest("practice","utility",1,0);
+  SoloModeTest("unknown","",0,0);
+  BanTimeoutTest();
   BanTest(false,false,false);BanTest(false,true,false);BanTest(true,false,false);BanTest(false,false,true);
   Application.EnableVisualStyles();
   using(var f=new Window()){
@@ -767,6 +811,7 @@ class RecoveryClient:IClient{
    Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
    Check(s.Accept&&s.Delay[0]==150,"save and reload");
    var worker=(Worker)typeof(Window).GetField("worker",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
+   Check(f.HealthValues()[1].EndsWith("Mitgeliefert"),"bundled champion source");
    worker.Connected=true;
    Check(controls.OfType<PictureBox>().Count()==6,"six champion slots have portraits");
    Check(controls.OfType<TextBox>().Count(x=>x.MaxLength==35)==6,"custom search boxes");
@@ -779,6 +824,7 @@ class RecoveryClient:IClient{
     Check(controls.OfType<PictureBox>().Count(x=>x.Image!=null)==2,"selected champion portraits");
    }
    worker.Roster(new[]{"Yuumi","Leona","Janna"});Application.DoEvents();
+   Check(f.HealthValues()[1]=="3","client roster replaces bundled label");
    var toggle=controls.OfType<Button>().Single(b=>b.Text=="Start");
    toggle.PerformClick();Application.DoEvents();
    Check(worker.Live&&toggle.Text=="Pause","start without dialog");
@@ -844,6 +890,8 @@ class RecoveryClient:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    var logText=(string)typeof(Window).GetMethod("MessageText",binding).Invoke(f,new object[]{"Profil · Yuumi · Duo · pausiert"});
+    Check(logText==words["Profil"][languageIndex]+" · Yuumi · Duo · "+words["pausiert"][languageIndex],"profile delimiters "+cfg.Language);
     Check(controls.Single(el=>el.Name=="SystemHealth").Text==words["Systemdiagnose"][languageIndex],"diagnostic button "+cfg.Language);
     using(var health=f.HealthDialog()){
      health.Show(f);Application.DoEvents();

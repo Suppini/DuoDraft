@@ -10,6 +10,7 @@ public partial class Worker
     bool invalidDraft;
     long modeCheckAt;
     string unresolvedGame;
+    bool soloWithoutRole;
     void Draft(Settings c, long now, bool live)
     {
         reason = "Championauswahl";
@@ -33,20 +34,23 @@ public partial class Worker
             if (e.Game != s.S("gameId"))
             {
                 pending.Clear();
-                bool solo =
+                soloWithoutRole =
                     s.Rows("myTeam").Count() == 1 && s.Rows("myTeam").First().S("assignedPosition") == "";
-                if (solo && unresolvedGame == s.S("gameId") && now < modeCheckAt && !Engine.IsPractice(s))
+                if (soloWithoutRole && unresolvedGame == s.S("gameId") && now < modeCheckAt && !Engine.IsPractice(s))
                 {
                     Status("Spielmodus wird geprüft …");
                     return;
                 }
-                var flow = Engine.IsPractice(s) ? null : client.Call("/lol-gameflow/v1/session") as D;
-                e.Practice = Engine.IsPractice(flow) || Engine.IsPractice(s);
-                if (!e.Practice && solo)
+                var mode = Engine.ResolveMode(s);
+                if (mode != Engine.DraftMode.Practice)
+                    mode = Engine.ResolveMode(s, client.Call("/lol-gameflow/v1/session") as D);
+                if (mode != Engine.DraftMode.Practice && soloWithoutRole)
                 {
                     var lobby = client.Call("/lol-lobby/v2/lobby") as D;
-                    e.Practice = Engine.IsPractice(lobby.Obj("gameConfig"));
-                    if (!e.Practice)
+                    var lobbyMode = Engine.ResolveMode(lobby);
+                    if (mode == Engine.DraftMode.Unknown || lobbyMode == Engine.DraftMode.Practice)
+                        mode = lobbyMode;
+                    if (mode == Engine.DraftMode.Unknown)
                     {
                         unresolvedGame = s.S("gameId");
                         modeCheckAt = now + 200;
@@ -57,6 +61,7 @@ public partial class Worker
                         return;
                     }
                 }
+                e.Practice = mode == Engine.DraftMode.Practice;
                 unresolvedGame = null;
                 e.Reset();
                 swapErrors = 0;
@@ -70,7 +75,7 @@ public partial class Worker
                         : e.KnownSolo ? "Solo"
                                       : "Keine Premades erkannt · Swaps manuell");
             }
-            if (e.Practice)
+            if (e.Practice || soloWithoutRole)
                 queue.ExcludeDraft();
             else
                 queue.Draft();
