@@ -52,7 +52,7 @@ public partial class Worker
         if (job == null)
             return;
         postMatch = ""; // Never retry an uncertain POST, including after a pause.
-        Send(job, c, DelaySlot.Immediate, now, live);
+        Send(job, c, now, live);
     }
     void DraftChat(Settings c, D s, long now, bool live)
     {
@@ -64,7 +64,7 @@ public partial class Worker
                 var j = Engine.ChatJob(c, s, client.Call("/lol-chat/v1/conversations"));
                 if (j != null)
                 {
-                    Send(j, c, DelaySlot.Immediate, now, live);
+                    Send(j, c, now, live);
                     if (live && e.Done.Contains("chat"))
                         sentGame = e.Game;
                 }

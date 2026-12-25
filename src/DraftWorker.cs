@@ -8,6 +8,8 @@ public partial class Worker
 {
     int swapErrors;
     bool invalidDraft;
+    long modeCheckAt;
+    string unresolvedGame;
     void Draft(Settings c, long now, bool live)
     {
         reason = "Championauswahl";
@@ -15,7 +17,7 @@ public partial class Worker
         if (!DraftGuard.Valid(s))
         {
             pending.Clear();
-            queue = null;
+            queue.Unclear(now, Log);
             if (!invalidDraft)
             {
                 Trace("draft schema rejected");
@@ -30,16 +32,33 @@ public partial class Worker
         {
             if (e.Game != s.S("gameId"))
             {
-                e.Reset();
                 pending.Clear();
-                var flow = client.Call("/lol-gameflow/v1/session") as D;
+                bool solo =
+                    s.Rows("myTeam").Count() == 1 && s.Rows("myTeam").First().S("assignedPosition") == "";
+                if (solo && unresolvedGame == s.S("gameId") && now < modeCheckAt && !Engine.IsPractice(s))
+                {
+                    Status("Spielmodus wird geprüft …");
+                    return;
+                }
+                var flow = Engine.IsPractice(s) ? null : client.Call("/lol-gameflow/v1/session") as D;
                 e.Practice = Engine.IsPractice(flow) || Engine.IsPractice(s);
-                if (!e.Practice && s.Rows("myTeam").Count() == 1 &&
-                    s.Rows("myTeam").First().S("assignedPosition") == "")
+                if (!e.Practice && solo)
                 {
                     var lobby = client.Call("/lol-lobby/v2/lobby") as D;
                     e.Practice = Engine.IsPractice(lobby.Obj("gameConfig"));
+                    if (!e.Practice)
+                    {
+                        unresolvedGame = s.S("gameId");
+                        modeCheckAt = now + 200;
+                        queue.ExcludeDraft();
+                        if (e.Done.Add("waitingMode"))
+                            Trace("practice mode unresolved");
+                        Status("Spielmodus wird geprüft …");
+                        return;
+                    }
                 }
+                unresolvedGame = null;
+                e.Reset();
                 swapErrors = 0;
                 e.Game = s.S("gameId");
                 Trace("draft practice=" + e.Practice +
@@ -51,7 +70,9 @@ public partial class Worker
                         : e.KnownSolo ? "Solo"
                                       : "Keine Premades erkannt · Swaps manuell");
             }
-            if (queue != null && !e.Practice)
+            if (e.Practice)
+                queue.ExcludeDraft();
+            else
                 queue.Draft();
             Verify(s, now, c);
             var timer = s.Obj("timer").S("phase").ToUpperInvariant();
@@ -75,7 +96,7 @@ public partial class Worker
                     Log("Gruppenzuordnung unklar · Anfrage manuell");
                 if (incoming != null)
                 {
-                    Send(incoming, c, DelaySlot.Immediate, now, live);
+                    Send(incoming, c, now, live);
                 }
             }
             int me = s.N("localPlayerCellId");
@@ -121,7 +142,7 @@ public partial class Worker
                 if (live && myBan && configured && !roleOk && e.Done.Add("banrole"))
                     Log("Ban pausiert · Rollenfilter");
                 if (live && e.Names.Count > 0 && myBan && configured && roleOk && ban.N("championId") <= 0 &&
-                    !e.Plan(s, c).Any(x => x.Key.StartsWith("Ban")) && e.Done.Add("banblocked"))
+                    !e.Plan(s, c).Any(x => x.IsBan) && e.Done.Add("banblocked"))
                     Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
                 if (e.Practice)
                     Status("Practice Tool  /  " + timer);
@@ -146,18 +167,13 @@ public partial class Worker
                     }
                 }
                 foreach (var j in jobs)
-                    Send(j, c,
-                         (j.Key == "swap" || j.Key == "giveLast") ? DelaySlot.Swap
-                         : j.Key.StartsWith("Hover")              ? DelaySlot.Hover
-                         : j.Key.StartsWith("Pick")               ? DelaySlot.Pick
-                                                                  : DelaySlot.Ban,
-                         now, live);
+                    Send(j, c, now, live);
                 if (live && roleOk && !e.Practice && profile.Outgoing == SwapMode.GiveLastToDuo &&
                     e.SwapReason != "" && e.Done.Add("reason/" + e.SwapReason))
                     Log(e.SwapReason);
             }
             if (roleOk)
-                Send(Engine.Spells(c, own), c, DelaySlot.Immediate, now, live);
+                Send(Engine.Spells(c, own), c, now, live);
             DraftChat(c, s, now, live);
         }
     }

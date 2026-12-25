@@ -23,7 +23,7 @@ public partial class Window {
  ComboBox customProfiles;
  Button rename,addProfile,removeProfile;
  bool exchanging;
- int PolicyIndex(Settings c){return c.Policy>=0&&c.Policy<=3?c.Policy:c.AcceptFriends?1:0;}
+ static int PolicyIndex(Settings c){return c.Policy>=0&&c.Policy<=3?c.Policy:c.Policy==-1&&c.AcceptFriends?1:0;}
  Settings Empty(string roleName){
   return new Settings{Role=roleName,Picks=new[]{"","",""},Bans=new[]{"","",""},Accept=true,AcceptFriends=false,Swap=0};
  }
@@ -45,9 +45,9 @@ public partial class Window {
  }
  int OutgoingMode {get{return swap.SelectedIndex>=1&&swap.SelectedIndex<=3?swap.SelectedIndex:0;}}
  int IncomingPolicy {get{return trust.SelectedIndex>=1&&trust.SelectedIndex<=3?trust.SelectedIndex:0;}}
- static string SwapInfo(Settings c){
+ internal static string SwapInfo(Settings c){
   return "Ausgehende Anfrage · "+(c.Swap==1?"First Pick anfragen":c.Swap==2?"Rolle mit First Pick tauschen":c.Swap==3?"Last Pick fürs Duo → First Pick für mich":"Aus")+
-   " · Eingehende Anfragen · "+new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"}[c.Policy];
+   " · Eingehende Anfragen · "+new[]{"Manuell","Gruppe annehmen · Rest manuell","Gruppe annehmen · Rest ablehnen","Alle ablehnen"}[PolicyIndex(c)];
  }
  void ApplySwapControls(){
   if(loading||events==null)return;

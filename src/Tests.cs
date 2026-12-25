@@ -30,7 +30,68 @@ class Tests:IClient{
  void Sim(bool live,bool fail,bool lost,int expected){
   posts=step=0;reject=fail;disconnect=lost;
   w=new Worker{Config=new Settings{Accept=true},Live=live,Connect=s=>this,Log=s=>{},Status=s=>{},Paused=()=>w.Stop=true,Roster=a=>{}};
-  w.Run();Check(posts==expected&&(!(fail||lost)||!w.Live),"Queue live="+live+" reject="+fail+" lost="+lost+" posts="+posts);
+  w.Run();Check(posts==expected&&(lost?!w.Live:w.Live==live),"Queue live="+live+" reject="+fail+" lost="+lost+" posts="+posts);
+ }
+class RecoveryClient:IClient{
+ Worker w;
+ internal int tick,posts,picks,pauses,accepts,flow; internal List<int> acceptedAt=new List<int>(); internal bool live;
+ string mode;
+ internal List<string> logs=new List<string>();
+ static object Read(string s){return new JavaScriptSerializer().DeserializeObject(s.Replace('\'','"'));}
+ public object Call(string path,string method="GET",string body=null){
+ if(path.EndsWith("champion-summary.json"))return Read("[{'id':350,'name':'Yuumi'}]");
+ if(path.EndsWith("gameflow-phase")){
+  tick++;
+  if(tick>8)w.Stop=true;
+  if(mode.StartsWith("accept"))return tick==1||tick==3?"Matchmaking":"ReadyCheck";
+  if(tick==3&&mode=="readTimeout")throw new TimeoutException();
+  return tick==1||tick>=5?"Lobby":"ChampSelect";
+ }
+ if(path.EndsWith("ready-check"))return Read("{'state':'InProgress','playerResponse':'None'}");
+ if(path.EndsWith("/accept")){acceptedAt.Add(tick);accepts++;if(mode=="acceptTimeout"&&accepts==1)throw new TimeoutException();return null;}
+ if(path.EndsWith("/lobby")){
+ if(mode=="practice"&&tick>1&&tick<5)return null;
+ if(mode=="lobbyTimeout"&&tick==5)throw new TimeoutException();
+ if(mode=="changed"&&tick>=5)return null;
+ return Read("{'partyId':'same','localMember':{'puuid':'a','isLeader':true},'members':[{'puuid':'a'}],'gameConfig':{'queueId':420},'canStartActivity':true}");}
+ if(path.EndsWith("gameflow/v1/session")){
+ if(mode=="practice"&&tick<5)return ++flow==1?null:Read("{'gameMode':'PRACTICETOOL'}");
+ if(mode=="dodgeTimeout"&&tick==5)throw new TimeoutException();
+ return Read("{'gameDodge':{'state':'StrangerDodged','phase':'ChampSelect'}}");}
+ if(path.EndsWith("pickable-champion-ids"))return new object[]{350};
+ if(path==Engine.Session){
+ if((mode=="empty"&&tick==3)||(mode=="exitEmpty"&&tick==4))return null;
+ var snapshot=Read("{'gameId':77,'localPlayerCellId':0,'myTeam':[{'cellId':0,'assignedPosition':'utility'}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':0,'actorCellId':0,'type':'pick','isInProgress':true}]]}") as D;
+ if(mode=="practice")snapshot.Rows("myTeam").First()["assignedPosition"]="";
+ return snapshot;
+ }
+ if(method=="PATCH"){picks++;if(mode=="pickTimeout")throw new TimeoutException();return null;}
+ if(path.EndsWith("/matchmaking/search")&&method=="POST"){posts++;if(mode=="writeTimeout")throw new TimeoutException();}
+ return null;
+ }
+ internal void Run(string test){
+ mode=test;
+ w=new Worker{Live=true,Config=new Settings{RequeueSeconds=0,Accept=true,Pick=(mode=="pickTimeout"||mode=="practice"),Picks=new[]{"Yuumi","",""}},Connect=s=>this,Log=logs.Add,Paused=()=>pauses++,Status=x=>{},Roster=x=>{}};
+ w.Run();
+ live=w.Live; Console.WriteLine(mode+" queueStarts="+posts+" accepts="+accepts+" picks="+picks+" live="+w.Live+" paused="+pauses+" log="+string.Join(" / ",logs));
+ }
+}
+ static void RecoveryTests(){
+  var cases=new[]{"normal","empty","exitEmpty","readTimeout","acceptNormal","acceptTimeout","pickTimeout","practice","changed","lobbyTimeout","dodgeTimeout","writeTimeout"};
+  var clients=cases.ToDictionary(x=>x,x=>new RecoveryClient());
+  var threads=cases.Select(name=>new System.Threading.Thread(()=>clients[name].Run(name)){IsBackground=true}).ToArray();
+  foreach(var t in threads)t.Start();
+  foreach(var t in threads)Check(t.Join(10000),"recovery scenario finished");
+  foreach(string name in cases){
+    var c=clients[name];
+    Check(c.live&&c.pauses==0,"automation remains live "+name);
+    if(name.StartsWith("accept"))Check(c.accepts==2&&c.acceptedAt.SequenceEqual(new[]{2,4}),"no duplicate, next check still accepted "+name);
+    else if(name=="practice")Check(c.flow>=2&&c.picks==1&&c.posts==0,"late practice data recovered without requeue");
+    else if(name=="changed")Check(c.posts==0&&c.logs.Any(x=>x.StartsWith("Neustart abgebrochen")),"unverified lobby visibly cancelled");
+    else Check(c.posts==1,"one requeue attempt "+name);
+    if(name=="writeTimeout")Check(c.logs.Contains("Neustart fehlgeschlagen"),"unconfirmed search write reported");
+    if(name=="pickTimeout")Check(c.picks==1,"ambiguous pick not repeated");
+  }
  }
  class CatalogMock:IClient {
    internal Worker Owner;
@@ -266,6 +327,12 @@ class Tests:IClient{
    tick("Lobby",3600000);tick("Lobby",3600001);
    Check(c.starts==(seconds<0?0:1),"single delayed start "+seconds);
   }
+  var stale=new SearchClient();var qStale=new Requeue();
+  qStale.Tick(stale,"Lobby",stale.Lobby,0,0,()=>true,x=>{});
+  qStale.Tick(stale,"ChampSelect",null,10,0,()=>true,x=>{});
+  qStale.Draft();qStale.Unclear(20,x=>{});
+  var cancellation=qStale.Tick(stale,"Lobby",stale.Lobby,2800,0,()=>true,x=>{});
+  Check(stale.starts==0&&cancellation.StartsWith("Neustart abgebrochen"),"prolonged invalid draft cannot restart");
   var running=new SearchClient{Phase="Matchmaking"};var instant=new Requeue();
   foreach(string p in new[]{"ReadyCheck","ChampSelect","Matchmaking","Lobby"}){
    instant.Tick(running,p,running.Lobby,1,0,()=>true,s=>{});if(p=="ChampSelect")instant.Draft();
@@ -389,6 +456,10 @@ class Tests:IClient{
  }
  static bool SettingsDefaultTray(){return js.Deserialize<Settings>("{\"Tray\":true}").TrayOnly;}
  static void QualityChecks(){
+  foreach(int index in new[]{-1,-2,4,99}){
+   Check(Window.SwapInfo(new Settings{Policy=index}).EndsWith("Manuell"),"manual fallback for policy "+index);
+  }
+  Check(Window.SwapInfo(new Settings{Policy=-1,AcceptFriends=true}).EndsWith("Gruppe annehmen · Rest manuell"),"legacy group preference retained");
   var policy=new UpdatePolicy();
   var defaults=Settings.Load(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString(),"new.json"));
   Check(defaults.Accept&&!defaults.Chat&&!defaults.EndChat&&defaults.Spell1==0&&defaults.Spell2==0&&defaults.QueueDelay==-1&&!defaults.BetaUpdates,"fresh defaults are stable and do not send chat or spells");
@@ -419,7 +490,7 @@ class Tests:IClient{
    return new Settings{Accept=false,AcceptFriends=true,Hover=true,Pick=true,Ban=true,Picks=new[]{"Yuumi","",""},Bans=new[]{"Leona","",""}};
  }
  [STAThread] static void Main(){
-  QualityChecks();
+  RecoveryTests();QualityChecks();
   OrderChecks();ReceiveOnlyTest();PartyChecks();
   var e=new Engine{Names=new Dictionary<string,int>{{"Yuumi",1},{"Janna",2},{"Leona",3},{"Nautilus",4}},Picks=new HashSet<int>{1,2},Bans=new HashSet<int>{3,4}};
   var c=new Settings{Hover=true,Pick=true,Ban=true,AcceptFriends=true,Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
@@ -758,7 +829,7 @@ class Tests:IClient{
     var cfg=Settings.Load(temp);
     Check(controls.OfType<ComboBox>().Single(b=>b.Name=="UpdateChannel").Items[0].ToString()==words["Stabil"][languageIndex],"localized channel "+cfg.Language);
     Check(controls.Single(el=>el.Name=="Overview").Text==words["Übersicht"][languageIndex],"overview button "+cfg.Language);
-    Check(noteBody.Text.Contains(words["Neue Profile starten nur mit Auto-Accept."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
+    Check(noteBody.Text.Contains(words["Kurze Lesefehler löschen den Queue-Neustart nicht mehr."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
@@ -786,7 +857,7 @@ class Tests:IClient{
    Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.14.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.14.2"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

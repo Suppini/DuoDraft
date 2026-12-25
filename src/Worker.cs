@@ -44,11 +44,6 @@ public partial class Worker
         shutdown.Cancel();
     }
     internal Action<string> Warn;
-    internal static bool IsSwap(Job job)
-    {
-        return job.Key == "swap" || job.Key == "giveLast" || job.Key.StartsWith("incoming/");
-    }
-
     System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
     Dictionary<Job, long> pending = new Dictionary<Job, long>();
     public static string BanInfo(Settings c)
@@ -67,20 +62,23 @@ public partial class Worker
         if (job == null)
             return false;
         if (!job.Path.EndsWith("/request", StringComparison.Ordinal))
-            return job.Key != "swap" && job.Key != "giveLast";
-        if (job.Key == "giveLast")
+            return job.Kind != ActionKind.Swap && job.Kind != ActionKind.GiveLast;
+        if (job.Kind == ActionKind.GiveLast)
             return c.Outgoing == SwapMode.GiveLastToDuo &&
                    job.Path.StartsWith(Engine.Session + "/pick-order-swaps/", StringComparison.Ordinal);
-        if (job.Key != "swap")
+        if (job.Kind != ActionKind.Swap)
             return false;
         return ((c.Outgoing == SwapMode.FirstPick || c.Outgoing == SwapMode.GiveLastToDuo) &&
                 job.Path.StartsWith(Engine.Session + "/pick-order-swaps/", StringComparison.Ordinal)) ||
                (c.Outgoing == SwapMode.Role &&
                 job.Path.StartsWith(Engine.Session + "/position-swaps/", StringComparison.Ordinal));
     }
-    void Send(Job job, Settings c, DelaySlot slot, long now, bool live)
+    void Send(Job job, Settings c, long now, bool live)
     {
-        if (job != null && IsSwap(job) && swapErrors >= 3)
+        if (job == null)
+            return;
+        var slot = job.Timing;
+        if (job.IsSwap && swapErrors >= 3)
             return;
         int i = (int)slot;
         if (!live || Config != c || live != Live || Stop || !e.Due(job, now, i < 0 ? 0 : c.Delay[i]))
@@ -91,13 +89,13 @@ public partial class Worker
             if (!AllowedRequest(job, c) || !Live || Stop || Config != c)
                 return;
             Trace("send " +
-                  (job.Key.StartsWith("incoming/")
+                  (job.Kind == ActionKind.Incoming
                        ? job.Key.Split('/')[1] + (job.Path.EndsWith("/accept") ? " accept" : " decline")
                        : job.Key) +
                   " championId=" + job.Champ + " delayMs=" + (i < 0 ? 0 : c.Delay[i]) +
                   " retry=" + job.Retry + " slots=" + job.FromSlot + "->" + job.ToSlot);
-            client.Call(job.Path, job.Id >= 0 || job.Key == "spells" ? "PATCH" : "POST", job.Body);
-            if (IsSwap(job))
+            client.Call(job.Path, job.Id >= 0 || job.Kind == ActionKind.Spells ? "PATCH" : "POST", job.Body);
+            if (job.IsSwap)
                 swapErrors = 0;
             e.SentSwap(job, clock.ElapsedMilliseconds);
             Log("Gesendet · " + job.Label);
@@ -108,7 +106,20 @@ public partial class Worker
         {
             if (Stop)
                 return;
-            if (IsSwap(job) && (ex is IOException || ex is System.Net.WebException || ex is TimeoutException))
+            bool transport = ex is IOException || ex is System.Net.WebException || ex is TimeoutException;
+            // Due() already consumed this opportunity. Never repeat an ambiguous write.
+            if (transport && (job.Kind == ActionKind.Accept || job.Kind == ActionKind.Pick ||
+                              job.Kind == ActionKind.Hover))
+            {
+                var warning = job.Kind == ActionKind.Accept ? "Annahme unbestätigt · bitte prüfen"
+                                                            : "Pick unbestätigt · bitte prüfen";
+                Log(warning + " · " + Problem(ex));
+                Status(warning);
+                if (Warn != null && Live && Config == c)
+                    Warn(warning);
+                return;
+            }
+            if (job.IsSwap && transport)
             {
                 if (++swapErrors == 3)
                     Log("Tauschanfragen pausiert · bitte manuell tauschen");
@@ -120,7 +131,8 @@ public partial class Worker
                 Log("Ban abgelehnt · " + job.Label + " · " + Problem(ex) + " · manuell prüfen");
                 return;
             }
-            if (job.Key == "chat" || job.Key == "endchat" || job.Key == "spells")
+            if (job.Kind == ActionKind.DraftChat || job.Kind == ActionKind.ResultChat ||
+                job.Kind == ActionKind.Spells)
             {
                 Log(job.Label + " nicht bestätigt · " + Problem(ex) + " · manuell prüfen");
                 return;
@@ -136,7 +148,7 @@ public partial class Worker
             if (current != Config || !Live)
                 return;
             var a = Engine.Actions(session).FirstOrDefault(x => x.N("id") == j.Id);
-            if (j.Key.StartsWith("Ban-Hover") && a.N("championId") == j.Champ)
+            if (j.Kind == ActionKind.BanHover && a.N("championId") == j.Champ)
             {
                 Trace("confirmed " + j.Key + " championId=" + j.Champ);
                 Log("Bestätigt · " + j.Label);
@@ -146,7 +158,7 @@ public partial class Worker
                 Trace("confirmed " + j.Key + " championId=" + j.Champ);
                 Log("Bestätigt · " + j.Label);
             }
-            else if (current.Ban && j.Key.StartsWith("Ban") && !j.Key.StartsWith("Ban-Hover") &&
+            else if (current.Ban && j.Kind == ActionKind.Ban &&
                      Engine.ActiveBan(a, session.N("localPlayerCellId"),
                                       session.Obj("timer").S("phase").ToUpperInvariant()) &&
                      !a.B("completed") && a.N("championId") == j.Champ && now - pending[j] >= 220 && Live &&
@@ -254,7 +266,7 @@ public partial class Worker
     int failures;
 
     string lastDraft = null;
-    Requeue queue = null;
+    readonly Requeue queue = new Requeue();
     string path = null, phase = "";
     long partyAt = -1, chatAt = -1;
     string sentGame = null;
@@ -265,7 +277,7 @@ public partial class Worker
         var r = client.Call(Engine.Ready) as D;
         if (r.S("playerResponse") == "Accepted" && e.Done.Add("confirmed"))
             Log("Queue angenommen");
-        Send(e.Queue(r), c, DelaySlot.Queue, now, live);
+        Send(e.Queue(r), c, now, live);
     }
     public void Run()
     {
@@ -310,11 +322,7 @@ public partial class Worker
                     sentGame = null;
                     lastDraft = null;
                 }
-                if (!live || c.QueueDelay < 0)
-                    queue = null;
-                else if (queue == null || old == null || old.SessionKey != c.SessionKey ||
-                         old.QueueDelay != c.QueueDelay)
-                    queue = new Requeue();
+                queue.Configure(c, live, Log);
                 D observed = null;
                 if (p == "Lobby" || p == "Matchmaking" || p == "ReadyCheck")
                 {
@@ -348,7 +356,7 @@ public partial class Worker
                 if (old != null && old != c && old.SessionKey == c.SessionKey)
                 {
                     if (old.Ban != c.Ban || !old.Bans.SequenceEqual(c.Bans))
-                        foreach (var key in pending.Keys.Where(j => j.Key.StartsWith("Ban")).ToArray())
+                        foreach (var key in pending.Keys.Where(j => j.IsBan).ToArray())
                             pending.Remove(key);
                     old = c;
                 }
@@ -361,9 +369,9 @@ public partial class Worker
                     wasLive = live;
                 }
                 PostGame(c, p, now, live);
-                string countdown = queue == null ? null
-                                                 : queue.Tick(client, p, observed, now, c.QueueDelay,
-                                                              () => Live && !Stop && Config == c, Log, Trace);
+                string countdown = !live ? null
+                                         : queue.Tick(client, p, observed, now, c.QueueDelay,
+                                                      () => Live && !Stop && Config == c, Log, Trace);
                 Status(countdown ?? (catalog.Full == null && catalog.Delayed && e.Names.Count == 0
                                          ? "Verbunden · Championliste lädt …"
                                          : "Verbunden  /  " + p));
@@ -385,7 +393,6 @@ public partial class Worker
                 if (!waiting && Report != null && lastError != reason + " · " + Problem(ex))
                     Report.Error(reason, ex);
                 Connected = false;
-                queue = null;
                 pending.Clear();
                 if (client != null && reason != "League suchen" && !waiting &&
                     !(ex is UnauthorizedAccessException) &&
@@ -398,6 +405,7 @@ public partial class Worker
                     continue;
                 }
                 failures = 0;
+                queue.Reset(Log);
                 generation++;
                 Phase = "";
                 Connected = false;

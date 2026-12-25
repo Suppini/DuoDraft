@@ -139,7 +139,7 @@ public partial class Window {
   var body=LabelAt(changes,"",0,0,640,32,Ink,11);
   body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
   body.AutoSize=true;body.MaximumSize=new Size(640,0);
-  string[] notes={"Neue Profile starten nur mit Auto-Accept.","Updates alle 15 Minuten. Beta ist optional.","Unklare Draftdaten blockieren automatische Aktionen."};
+  string[] notes={"Kurze Lesefehler löschen den Queue-Neustart nicht mehr.","Timeouts bei Annahme oder Pick pausieren nicht mehr alles.","Der Übungsmodus wird bei fehlenden Daten erneut geprüft."};
   redrawLanguage.Add(()=>{
    changes.AutoScrollPosition=Point.Empty;
    body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));

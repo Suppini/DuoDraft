@@ -169,7 +169,7 @@ public partial class Window:Form {
   worker.Portrait=(name,data)=>Ui(()=>SetPortrait(name,data));
   FormClosed+=(o,e)=>{foreach(var img in faces.Values)img.Dispose();faces.Clear();};
   FormClosing+=(o,e)=>{FinishSearch();timer.Stop();worker.Shutdown();tray.Visible=false;tray.Dispose();};
-  worker.Warn=message=>Ui(()=>{if(!worker.Live||testing)return;try{tray.ShowBalloonTip(4500,Brand,T(message),ToolTipIcon.Warning);}catch(Exception ex){diagnostics.Error("notification",ex);}});
+  worker.Warn=message=>Ui(()=>{if(!worker.Live||testing)return;try{tray.ShowBalloonTip(4500,Brand,MessageText(message),ToolTipIcon.Warning);}catch(Exception ex){diagnostics.Error("notification",ex);}});
   worker.Config=initial;worker.Log=s=>Ui(()=>Log(s));worker.Paused=()=>Ui(Pause);
   worker.Status=s=>Ui(()=>{currentStatus=s;RenderStatus();});
   worker.Roster=arr=>Ui(()=>SetRoster(arr));

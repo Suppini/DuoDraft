@@ -9,7 +9,7 @@ $helper = Join-Path $cache DuoLink.next.exe
 $file = Join-Path $settings desktop.json
 $old = Join-Path $root baseline/dist/Suppinis-Auto-Accept-Tool.exe
 $app = Join-Path $env:RUNNER_TEMP 'Suppinis Upgrade Check.exe'
-if ((Get-FileHash $old).Hash -ne 'a07cbd814112a4896a7e0764ed52cc0aa3a25e5817ff28a183309d8e9cca745a') {throw 'Unexpected baseline'}
+if ((Get-FileHash $old).Hash -ne 'ee867c3d49dee8ccaff214fcd6e8d5751e50430fcebef84e3dbb285d235d0ba1') {throw 'Unexpected baseline'}
 $profile = '{"Language":"DE","Role":"utility","Picks":["Yuumi","",""],"Bans":["Leona","",""],"Hover":true,"Ban":true,"Pick":true,"Accept":true,"Swap":3,"Policy":2,"AcceptFriends":true,"Delay":[0,50,100,150,200]}'
 Set-Content $file $profile -Encoding utf8NoBOM
 $expected = (Get-FileHash $file).Hash
@@ -27,7 +27,7 @@ function Stop-AppWindow($process) {
 foreach ($rollback in @($false,$true)) {
     Copy-Item $old $app -Force
     $initial = Start-Process $app -PassThru
-    $oldProcess = Wait-AppWindow '1.13.1'
+    $oldProcess = Wait-AppWindow '1.14.0'
     Start-Sleep -Seconds 1
     $payload = if ($rollback) { "$root/build/FailedStart.exe" } else { "$root/build/Suppinis-Auto-Accept-Tool.exe" }
     Copy-Item $payload $helper -Force
@@ -44,7 +44,7 @@ foreach ($rollback in @($false,$true)) {
     if ((Get-FileHash $app).Hash -ne (Get-FileHash $target).Hash) {throw 'Wrong executable'}
     if ((Get-FileHash "$cache/DuoLink.previous").Hash -ne (Get-FileHash $old).Hash) {throw 'Wrong backup'}
     if ((Get-FileHash $file).Hash -ne $expected -or (Get-FileHash "$file.before-update").Hash -ne $expected) {throw 'Profile mismatch'}
-    if ($rollback -and !(Test-Path "$cache/rollback.flag")) {throw 'Rollback path not exercised'}
+    if ($rollback -and !(Test-Path "$env:RUNNER_TEMP/SimulatedFailure.flag")) { throw "Failure simulator did not run" }
     Stop-AppWindow $restored
     Write-Output "Verified Windows replacement rollback=$rollback version=$version settings=preserved"
 }

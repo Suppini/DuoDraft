@@ -39,6 +39,20 @@ public static class Data
         return Rows(d.ContainsKey(k) ? d[k] : null);
     }
 }
+public enum ActionKind
+{
+    Accept,
+    Hover,
+    Pick,
+    BanHover,
+    Ban,
+    Swap,
+    GiveLast,
+    Incoming,
+    Spells,
+    DraftChat,
+    ResultChat
+}
 public class Job
 {
     public string Key, Label, Path, Body;
@@ -46,8 +60,44 @@ public class Job
     public string Target;
     public bool Retry;
     public int FromSlot = -1, ToSlot = -1;
-    public Job(string k, string label, string path, string body = null)
+    public readonly ActionKind Kind;
+    internal bool IsBan
     {
+        get {
+            return Kind == ActionKind.Ban || Kind == ActionKind.BanHover;
+        }
+    }
+    internal bool IsSwap
+    {
+        get {
+            return Kind == ActionKind.Swap || Kind == ActionKind.GiveLast || Kind == ActionKind.Incoming;
+        }
+    }
+    internal DelaySlot Timing
+    {
+        get {
+            switch (Kind)
+            {
+            case ActionKind.Accept:
+                return DelaySlot.Queue;
+            case ActionKind.Hover:
+                return DelaySlot.Hover;
+            case ActionKind.Pick:
+                return DelaySlot.Pick;
+            case ActionKind.BanHover:
+            case ActionKind.Ban:
+                return DelaySlot.Ban;
+            case ActionKind.Swap:
+            case ActionKind.GiveLast:
+                return DelaySlot.Swap;
+            default:
+                return DelaySlot.Immediate;
+            }
+        }
+    }
+    public Job(ActionKind kind, string k, string label, string path, string body = null)
+    {
+        Kind = kind;
         Key = k;
         Label = label;
         Path = path;
@@ -96,7 +146,7 @@ public partial class Engine
     {
         if (r.S("state") != "InProgress" || r.S("playerResponse") != "None")
             return null;
-        return new Job("queue", "Auto-Accept", Ready + "/accept", "{}");
+        return new Job(ActionKind.Accept, "queue", "Auto-Accept", Ready + "/accept", "{}");
     }
     public int Lookup(string name)
     {
@@ -165,7 +215,7 @@ public partial class Engine
                 string k = "incoming/" + type + "/" + sw.N("id") + "/" + sw.N("cellId");
                 active.Add(k);
                 results.Add(
-                    new Job(k,
+                    new Job(ActionKind.Incoming, k,
                             (type == "trades"           ? "Champion"
                              : type == "pickOrderSwaps" ? "Pickplatz"
                                                         : "Rolle") +
@@ -248,7 +298,9 @@ public partial class Engine
                 continue;
             int champ = Lookup(name), id = a.N("id");
             var kind = ban ? (hover ? "Ban-Hover" : "Ban") : hover ? "Hover" : "Pick";
-            yield return new Job(kind + id, kind + " · " + name, Session + "/actions/" + id,
+            yield return new Job(ban ? (hover ? ActionKind.BanHover : ActionKind.Ban)
+                                     : (hover ? ActionKind.Hover : ActionKind.Pick),
+                                 kind + id, kind + " · " + name, Session + "/actions/" + id,
                                  "{\"championId\":" + champ + ",\"completed\":" + (hover ? "false" : "true") +
                                      "}") { Id = id, Champ = champ };
         }
@@ -274,11 +326,11 @@ public partial class Engine
     int givenFrom = -1, givenTo = -1;
     public void SentSwap(Job job, long now = 0)
     {
-        if (job.Retry || (job.Key != "giveLast" && job.Key != "swap"))
+        if (job.Retry || (job.Kind != ActionKind.GiveLast && job.Kind != ActionKind.Swap))
             return;
         sent[job.Key] = job;
         sentAt[job.Key] = now;
-        if (job.Key == "giveLast")
+        if (job.Kind == ActionKind.GiveLast)
         {
             givenFrom = job.FromSlot;
             givenTo = job.ToSlot;
@@ -357,7 +409,7 @@ public partial class Engine
         if (options.Length != 1 || options[0].N("id") < 0)
             return null;
         var player = team.Single(t => t.N("cellId") == picks[target].Cell);
-        return new Job(offer ? "giveLast" : "swap",
+        return new Job(offer ? ActionKind.GiveLast : ActionKind.Swap, offer ? "giveLast" : "swap",
                        offer ? "Letzten Pick anbieten"
                              : (order ? "Pickplatz" : "Rolle") + " anfragen · First Pick",
                        Session + (order ? "/pick-order-swaps/" : "/position-swaps/") + options[0].N("id") +

@@ -16,63 +16,6 @@ public partial class Settings {
  }
 }
 
-// Only arm for the party we observed entering a non-practice draft.
-class Requeue {
- const string Lobby="/lol-lobby/v2/lobby",Search=Lobby+"/matchmaking/search";
- string group,previous="";
- bool armed,stopping;
- long due=-1,stopUntil;
- public void Draft(){armed=group!=null;}
- static string Fingerprint(D lobby){
-  var me=lobby.Obj("localMember");
-  var cfg=lobby.Obj("gameConfig");
-  if(!me.B("isLeader")||cfg.N("queueId")<=0||cfg.B("isCustomGame")||lobby.S("partyId")==""||me.S("puuid")=="")return null;
-  var ids=lobby.Rows("members").Select(m=>m.S("puuid")).OrderBy(id=>id,StringComparer.Ordinal).ToArray();
-  if(!ids.Contains(me.S("puuid"))||ids.Contains("")||ids.Distinct().Count()!=ids.Length)return null;
-  return lobby.S("partyId")+"|"+cfg.N("queueId")+"|"+me.S("puuid")+"|"+String.Join(",",ids);
- }
- public string Tick(IClient client,string phase,D lobby,long now,int seconds,Func<bool> active,Action<string> log,Action<string> trace=null){
-  if(seconds<0||seconds>=3600)return null;
-  string last=previous;previous=phase;
-  bool returned=armed&&last=="ChampSelect"&&(phase=="Lobby"||phase=="Matchmaking");
-  if(phase!="ChampSelect")armed=false;
-  try{
-   if(trace!=null&&last=="ChampSelect"&&last!=phase)trace("draft exit armed="+armed+" eligibleTransition="+returned);
-   if(returned){
-    var dodge=(client.Call("/lol-gameflow/v1/session") as D).Obj("gameDodge");
-    if(trace!=null)trace("dodge external="+(dodge.S("state")=="StrangerDodged")+" inDraft="+(dodge.S("phase")=="ChampSelect")+" sameLobby="+(Fingerprint(lobby)==group));
-    if(dodge.S("state")!="StrangerDodged"||dodge.S("phase")!="ChampSelect"||Fingerprint(lobby)!=group)return null;
-    log("Dodge erkannt · "+seconds+" s");
-    if(phase=="Matchmaking"){
-     if(seconds==0){log("Spielsuche läuft bereits");return null;}
-     if(!active()||client.Call("/lol-gameflow/v1/gameflow-phase") as string!="Matchmaking"||!active())return null;
-     client.Call(Search,"DELETE");stopping=true;stopUntil=now+5000;
-    }
-    due=now+seconds*1000L;
-   }
-   if(due<0){
-    if(phase!="ChampSelect"&&(lobby!=null||last!=phase))group=Fingerprint(lobby);
-    return null;
-   }
-   if(stopping&&phase=="Matchmaking"&&now<stopUntil)return "Spielsuche";
-   stopping=false;
-   if(phase!="Lobby"||(lobby!=null&&Fingerprint(lobby)!=group)){
-    due=-1;log("Neustart abgebrochen");return null;
-   }
-   if(now<due)return "Neue Suche in · "+TimeSpan.FromMilliseconds(due-now+999).ToString(@"mm\:ss");
-   due=-1;
-   var current=client.Call(Lobby) as D;
-   if(trace!=null)trace("requeue deadline sameLobby="+(Fingerprint(current)==group)+" canStart="+current.B("canStartActivity"));
-   if(Fingerprint(current)!=group||!current.B("canStartActivity")||
-      client.Call("/lol-gameflow/v1/gameflow-phase") as string!="Lobby"||!active()){
-    log("Neustart abgebrochen");return null;
-   }
-   client.Call(Search,"POST");log("Spielsuche gestartet");
-  }catch{due=-1;stopping=false;log("Neustart fehlgeschlagen");}
-  return null;
- }
-}
-
 public partial class Window {
  NumericUpDown retrySeconds,minutes,seconds;
  CheckBox retryEnabled;

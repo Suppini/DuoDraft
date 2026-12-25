@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: fb63a1d679a30b2128e6a2526d342f27d21a8de6
+          ref: 7b3b3d140080f3cd40bfd0d0978745f3e8c3c272
           path: baseline
           persist-credentials: false
       - run: ./Build.ps1
