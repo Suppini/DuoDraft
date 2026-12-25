@@ -177,7 +177,7 @@ public partial class Window:Form {
   if(!testing&&!firstLaunch&&Environment.GetCommandLineArgs().Contains("--minimized"))Shown+=(o,e)=>WindowState=FormWindowState.Minimized;
   if(firstLaunch)Shown+=(o,e)=>FirstLanguage();
   if(!testing)Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
-  Shown+=(o,e)=>{if(!testing){Updates.Cleanup();if(autoCheck.Checked)CheckUpdate(true);}};
+  Shown+=(o,e)=>{if(!testing)Updates.Cleanup();StartUpdateChecks();};
  }
  [STAThread] public static void Main(string[] args){
   if(Updates.Replace(args))return;

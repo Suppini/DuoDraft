@@ -8,9 +8,9 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.11.4.0")]
+[assembly:System.Reflection.AssemblyVersion("1.11.5.0")]
 public static class Updates {
- public const string Current="1.11.4";
+ public const string Current="1.11.5";
  public static Uri Source(string file){
   if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
@@ -112,7 +112,6 @@ public static class Updates {
 }
 public partial class Window {
  readonly System.Windows.Forms.Timer timer=new System.Windows.Forms.Timer{Interval=60000};
- CheckBox autoCheck;
  Label updateState,installedVersion,onlineVersion;
  string remoteVersion="",checkedAt="";
  internal Func<D> TestManifest;
@@ -120,12 +119,9 @@ public partial class Window {
  bool checking,installing,checkingBackground,manualQueued;
  DateTime nextHeadCheck=DateTime.MinValue;
  D available;
- string preference {get{return Path.Combine(Path.GetDirectoryName(file),"manual-check");}}
  void BuildUpdates(){
-  var bar=CardAt(updatesPage,0,0,720,196);
+  var bar=CardAt(updatesPage,0,0,720,144);
   LabelAt(bar,"Updateprüfung",24,10,384,42,Mint,14,true);
-  autoCheck=Add(bar,new CheckBox(),24,122,672,46,"  Automatisch nach Updates suchen");
-  autoCheck.Checked=!File.Exists(preference);
   updateState=LabelAt(bar,"",412,10,284,42,Muted,10);
   updateState.TextAlign=System.Drawing.ContentAlignment.MiddleRight;
   installedVersion=LabelAt(bar,"",24,52,425,34,Ink,11);
@@ -135,17 +131,10 @@ public partial class Window {
   installButton=Btn(this,"Aktualisieren",800,height-55,170,InstallOffered);
   installButton.Visible=false;
   timer.Tick+=(o,e)=>CheckUpdate(true);
-  autoCheck.CheckedChanged+=(o,e)=>{
-   if(!testing)try{
-    Directory.CreateDirectory(Path.GetDirectoryName(file));
-    if(autoCheck.Checked)File.Delete(preference);else File.WriteAllText(preference,"off");
-   }catch{Log("Update-Einstellung konnte nicht gespeichert werden.");}
-   timer.Enabled=autoCheck.Checked&&!testing;
-   if(autoCheck.Checked&&!testing)CheckUpdate(true);
-   else RenderUpdates();
-  };
-
-  timer.Enabled=autoCheck.Checked&&!testing;
+ }
+ void StartUpdateChecks(){
+  timer.Start();
+  CheckUpdate(true);
  }
  internal void Offer(D m){
   var v=new Version(m.S("version"));
@@ -158,7 +147,7 @@ public partial class Window {
   installButton.Visible=newer;installButton.BackColor=Mint;installButton.ForeColor=Contrast(Mint);
  }
  void CheckUpdate(bool automatic){
-  if(installing||automatic&&!autoCheck.Checked||testing&&TestManifest==null)return;
+  if(installing||testing&&TestManifest==null)return;
   if(checking){if(!automatic&&checkingBackground)manualQueued=true;return;}
   bool resolveHead=!automatic||DateTime.UtcNow>=nextHeadCheck;
   if(resolveHead)nextHeadCheck=DateTime.UtcNow.AddSeconds(110);

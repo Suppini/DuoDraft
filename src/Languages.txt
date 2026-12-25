@@ -70,11 +70,8 @@ League-Ordner|League folder|League klasörü|Dossier de League|Carpeta de League
 Auswählen|Browse|Göz at|Parcourir|Examinar|Обзор|Przeglądaj
 Beim Minimieren nur im Infobereich anzeigen|Hide from the taskbar when minimised|Küçültünce yalnızca sistem tepsisinde göster|Réduire uniquement dans la zone de notification|Al minimizar, mostrar solo en la bandeja del sistema|При сворачивании показывать только в трее|Po zminimalizowaniu pokazuj tylko w zasobniku
 Updates|Updates|Güncellemeler|Mises à jour|Actualizaciones|Обновления|Aktualizacje
-Automatisch nach Updates suchen|Check for updates automatically|Güncellemeleri otomatik denetle|Rechercher automatiquement les mises à jour|Buscar actualizaciones automáticamente|Автоматически проверять обновления|Automatycznie sprawdzaj aktualizacje
 Jetzt prüfen|Check now|Şimdi denetle|Vérifier|Comprobar|Проверить|Sprawdź teraz
 Aktualisieren|Update now|Şimdi güncelle|Mettre à jour|Actualizar|Обновить|Aktualizuj
-alle 5 Min.|every 5 min|5 dakikada bir|toutes les 5 min|cada 5 min|каждые 5 мин|co 5 min
-manuelle Prüfung|manual checks|elle denetle|vérification manuelle|comprobación manual|вручную|ręcznie
 aktuell um|up to date at|güncel|à jour à|al día a las|актуально на|aktualne o
 Prüfe …|Checking …|Denetleniyor …|Vérification …|Buscando …|Проверка …|Sprawdzam …
 Lädt …|Loading …|Yükleniyor …|Chargement …|Cargando …|Загрузка …|Pobieranie …
@@ -163,7 +160,6 @@ Update fehlgeschlagen|Update failed|Güncelleme başarısız|Échec de la mise �
 Schreibrechte und Verbindung prüfen.|Check write access and connection.|Yazma iznini ve bağlantıyı kontrol et.|Vérifie les droits et la connexion.|Revisa los permisos y la conexión.|Проверь права записи и соединение.|Sprawdź uprawnienia i połączenie.
 Updateprüfung fehlgeschlagen|Update check failed|Güncelleme denetimi başarısız|Échec de la recherche|Error al buscar actualizaciones|Ошибка проверки обновлений|Błąd sprawdzania aktualizacji
 bitte später erneut versuchen.|try again later.|daha sonra tekrar dene.|réessaie plus tard.|inténtalo más tarde.|повтори позже.|spróbuj później.
-Update-Einstellung konnte nicht gespeichert werden.|Could not save update preference.|Güncelleme ayarı kaydedilemedi.|Impossible de sauvegarder ce choix.|No se guardó la preferencia.|Не удалось сохранить настройку.|Nie zapisano ustawienia.
 Championliste|Champion list|Şampiyon listesi|Liste des champions|Lista de campeones|Список чемпионов|Lista bohaterów
 Client-Status|Client status|İstemci durumu|État du client|Estado del cliente|Состояние клиента|Stan klienta
 Championauswahl|Champion select|Şampiyon seçimi|Sélection|Selección|Выбор чемпионов|Wybór bohaterów
@@ -255,6 +251,6 @@ Ausgehende Anfragen pausiert|Outgoing requests paused|Giden istekler duraklatıl
 Der Rollenfilter gilt auch für ausgehende Tauschanfragen.|The role filter also applies to outgoing swap requests.|Rol filtresi artık gönderilen takas istekleri için de geçerli.|Le filtre de rôle s’applique aussi aux demandes d’échange envoyées.|El filtro de rol también se aplica a las solicitudes de intercambio salientes.|Фильтр роли теперь действует и на исходящие запросы обмена.|Filtr roli obejmuje również wysyłane prośby o zamianę.
 Installiert|Installed|Yüklü|Installée|Instalada|Установлено|Zainstalowana
 Online|Online|Çevrimiçi|En ligne|En línea|На сервере|Online
-alle 60 Sek.|every 60 s|60 saniyede bir|toutes les 60 s|cada 60 s|каждые 60 с|co 60 s
 Geprüft um|Checked at|Son kontrol|Vérifié à|Comprobado a las|Проверено в|Sprawdzono o
 Schnellere Updateprüfung und direkter Versionsvergleich.|Faster update checks and a direct version comparison.|Daha hızlı güncelleme kontrolü ve sürüm karşılaştırması.|Vérification accélérée et comparaison des versions.|Comprobación más rápida y comparación de versiones.|Ускоренная проверка обновлений и сравнение версий.|Szybsze sprawdzanie aktualizacji i porównanie wersji.
+Die App prüft automatisch auf Updates. Du entscheidest, wann du sie installierst.|The app checks for updates automatically. You decide when to install them.|Uygulama güncellemeleri otomatik olarak kontrol eder. Ne zaman yükleneceğine sen karar verirsin.|La recherche de mises à jour est automatique. Tu choisis quand les installer.|La aplicación busca actualizaciones automáticamente. Tú decides cuándo instalarlas.|Приложение само проверяет наличие обновлений. Ты решаешь, когда их установить.|Aplikacja automatycznie sprawdza aktualizacje. Ty decydujesz, kiedy je zainstalować.

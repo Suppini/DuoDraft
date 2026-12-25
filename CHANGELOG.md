@@ -4,6 +4,13 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.11.5 · 24 December 2026
+
+[Local checks](Tests.txt) · [Update panel](Updates.png)
+
+- Removed the update checkbox and its interval label. The app checks at startup and every 60 seconds, even if an earlier version had background checks disabled.
+- Kept the manual check button, the check on opening Updates, and click-to-install behaviour.
+
 ## 1.11.4 · 24 December 2026
 
 [Local checks](Tests.txt)

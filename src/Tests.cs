@@ -522,15 +522,17 @@ class Tests:IClient{
    int checks=0;
    f.TestManifest=()=>{System.Threading.Interlocked.Increment(ref checks);return new D{{"version",Updates.Current}};};
    var clock=(Timer)typeof(Window).GetField("timer",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
-   Check(clock.Interval==60000,"automatic checks every minute");
+   Check(clock.Enabled&&clock.Interval==60000,"automatic checks every minute");
    Action waitCheck=()=>{for(int n=0;n<100;n++){Application.DoEvents();if(controls.OfType<Button>().Any(b=>b.Text=="Jetzt prüfen"))return;System.Threading.Thread.Sleep(10);}};
    controls.OfType<Button>().Single(b=>b.Text=="Updates").PerformClick();
    waitCheck();
    Check(checks==1&&controls.Single(x=>x.Name=="OnlineVersion").Text.Contains(Updates.Current)&&controls.Single(x=>x.Name=="InstalledVersion").Text.Contains(Updates.Current),"opening updates fetches and shows online and installed versions");
    controls.OfType<Button>().Single(b=>b.Text=="Jetzt prüfen").PerformClick();waitCheck();
    Check(checks==2,"manual refresh issues a new check");
+   typeof(Timer).GetMethod("OnTick",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(clock,new object[]{EventArgs.Empty});
+   waitCheck();Check(checks==3,"timer tick performs a background check without a checkbox");
    f.TestManifest=null;
-   Check(controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen")).Visible&&controls.OfType<Button>().Single(b=>b.Text=="Versionsverlauf").Visible,"update controls grouped with release history");
+   Check(!controls.OfType<CheckBox>().Any(x=>x.Text.Contains("Automatisch nach Updates suchen"))&&controls.OfType<Button>().Single(b=>b.Text=="Versionsverlauf").Visible,"no update checkbox and release history retained");
    controls.OfType<Button>().Single(b=>b.Text=="Queue").PerformClick();
    Check(controls.Single(x=>x.Name=="Requeue").Visible&&controls.Single(x=>x.Name=="Delay4").Visible&&!controls.Single(x=>x.Name=="WindowsStartup").Visible,"queue timings grouped away from Windows");
    controls.OfType<Button>().Single(b=>b.Text=="Chat").PerformClick();
@@ -659,12 +661,10 @@ class Tests:IClient{
     Check(controls.OfType<Button>().Any(x=>x.Text==new[]{"Einstellungen","Settings","Ayarlar","Paramètres","Ajustes","Настройки","Ustawienia"}[languageIndex]),"menu "+cfg.Language);
    }
    Check(ac is AcceptToggle&&ac.Width>=220,"large auto-accept switch");
-   var cb=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Automatisch nach Updates suchen"));
-   Check(cb.Checked&&!cb.Visible,"periodic update option");
-   cb.Checked=false;cb.Checked=true;
+   Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.11.5"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.11.6"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

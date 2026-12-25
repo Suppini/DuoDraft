@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.11.4
+# Suppinis Auto Accept Tool 1.11.5
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -85,7 +85,7 @@ For post-game delivery the running app must observe champion select and the game
 
 Minimised windows now stay on the Windows taskbar by default, including after upgrading. To use the notification area alone, enable **Hide from the taskbar when minimised** in Settings. Launching the EXE again signals the existing window to reopen.
 
-Language, colours, delays, League folder, tray and update preferences apply across profiles. Choose an element and use a six-digit hex value, RGB sliders or number fields (0–255). Editing a preset overwrites the custom palette. Text colours adjust for contrast.
+Language, colours, delays, League folder and tray preferences apply across profiles. Choose an element and use a six-digit hex value, RGB sliders or number fields (0–255). Editing a preset overwrites the custom palette. Text colours adjust for contrast.
 
 Choose Dark mode in the colour scheme list. The profile menu highlights the active profile with a check mark. The footer shows the game phase. Routine pause and start entries stay in Logs. Click a visible activity message to open Logs. Select rows and press Ctrl+C or use Copy all. Copied messages include the app version. Review names before sharing. Logs are never sent automatically.
 
@@ -97,7 +97,7 @@ The report includes timestamps, app and runtime versions, automation settings, p
 
 ### Updates
 
-When enabled, background checks run on launch and every 60 seconds, even in the tray. Opening Updates or choosing Check now requests a fresh manifest even with background checks off. The page shows installed and online versions and the last check time. When opening Updates or checking manually, the app requests the branch revision from GitHub and reads both the manifest and executable at that revision. Background checks alternate this with a branch lookup to reduce API usage. If GitHub limits requests, the branch lookup remains available. Network and host caching may still cause delays. Update now appears across all pages when a newer version is available. You choose when to install. Installation is blocked during ready checks and champion select. The app verifies the SHA-256 digest, keeps a backup and restarts paused.
+Background checks run on launch and every 60 seconds, even in the tray. Opening Updates or choosing Check now requests a fresh manifest. The page shows installed and online versions and the last check time. When opening Updates or checking manually, the app requests the branch revision from GitHub and reads both the manifest and executable at that revision. Background checks alternate this with a branch lookup to reduce API usage. If GitHub limits requests, the branch lookup remains available. Network and host caching may still cause delays. Update now appears across all pages when a newer version is available. You choose when to install. Installation is blocked during ready checks and champion select. The app verifies the SHA-256 digest, keeps a backup and restarts paused.
 
 The digest comes from the same public GitHub branch as the EXE. Anyone with write access could change both. The digest does not establish publisher identity. Preferences and backups remain in %LOCALAPPDATA%\DuoLink. No GitHub account is required.
 

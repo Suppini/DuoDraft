@@ -60,7 +60,7 @@ public partial class Window {
     words.Add(parts[0],parts);
    }
   }
-  firstLaunch=!testing&&!File.Exists(file)&&!File.Exists(preference);
+  firstLaunch=!testing&&!File.Exists(file);
   lang=Array.IndexOf(codes,initial.Language);if(lang<0)lang=1;
  }
  string T(string s){
@@ -123,10 +123,10 @@ public partial class Window {
   LabelAt(bar,"Sprache",24,24,220,43,Lilac,13,true);
   language=List(bar,302,31,394,languages,lang);language.Name="Language";
   language.SelectedIndexChanged+=(o,e)=>{if(!loading&&language.SelectedIndex>=0){lang=language.SelectedIndex;RenderLanguage();AutoSave();}};
-  var news=CardAt(updatesPage,0,212,720,236);
+  var news=CardAt(updatesPage,0,160,720,236);
   var newsTitle=LabelAt(news,"",24,15,670,40,Lilac,14,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  LabelAt(news,"Schnellere Updateprüfung und direkter Versionsvergleich.",24,65,670,66,Ink,11);
+  LabelAt(news,"Die App prüft automatisch auf Updates. Du entscheidest, wann du sie installierst.",24,65,670,66,Ink,11);
   Btn(news,"Versionsverlauf",24,160,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
@@ -157,8 +157,7 @@ public partial class Window {
   installedVersion.Text=T("Installiert")+"   v"+Updates.Current;
   onlineVersion.Text=T("Online")+"   "+(remoteVersion==""?"—":"v"+remoteVersion);
   updateState.Text=checking?T("Prüfe …"):checkedAt=="offline"?T("offline"):checkedAt==""?
-   T(autoCheck.Checked?"alle 60 Sek.":"manuelle Prüfung"):T("Geprüft um")+" "+checkedAt;
-  autoCheck.Text="  "+T("Automatisch nach Updates suchen")+"  ·  "+T("alle 60 Sek.");
+   "—":T("Geprüft um")+" "+checkedAt;
   update.Text=T(checking?"Prüfe …":"Jetzt prüfen");installButton.Text=T(installing?"Lädt …":"Aktualisieren");
  }
  void RenderLanguage(){
