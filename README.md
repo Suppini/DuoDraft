@@ -1,6 +1,4 @@
-# Suppinis Auto Accept Tool 1.15.0 · review build
-
-**Pre-release source.** The download below and the files in dist remain on Stable 1.14.1. Build this branch for review only. Use a disposable Windows account to keep your normal profiles separate.
+# Suppinis Auto Accept Tool 1.15.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -14,7 +12,7 @@ Save the single EXE in a writable folder and run it with .NET Framework 4.8. The
 
 ## System diagnostics
 
-Open **Settings → System diagnostics**. The panel shows the connection, number of available champions (including offline data), first problem in the editor, settings recovery on launch, last update check and last interrupted poll this session. It reads local state and does not issue extra client or update requests. An OK in the editor does not verify the account, role or live draft.
+Open **Settings → System diagnostics**. The panel shows the connection, champion count (the bundled offline list is labelled until client data arrives), first problem in the editor, settings recovery on launch, last update check and last interrupted poll this session. It reads local state and does not issue extra client or update requests. An OK in the editor does not verify the account, role or live draft.
 
 ![System diagnostics with the client offline](Diagnostics.png)
 
@@ -53,7 +51,7 @@ If a draft snapshot lacks a game ID, unique local slot, supported phase or valid
 
 ### Profiles and draft
 
-The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. In a one-player draft without an assigned role, automation waits for practice confirmation. Missing mode data is checked again. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. The [profile menu](Profiles.png) shows up to six entries. Scroll to reach the rest. Select a custom profile and use the pencil to rename it or the bin to delete it. Check the name before confirming. Deletion pauses automation and selects the next profile, or the previous one at the end of the list. Top, Jungle, Mid, ADC and Support are protected.
+The five standard profiles filter picks, bans, spells and outgoing swaps by assigned role. If the assigned role is missing or different, the app holds first-pick requests, role requests, duo offers, follow-ups and retries until the role matches. Incoming swap rules still apply. The Support profile skips these actions when you are assigned ADC. Practice mode ignores this filter. In a one-player draft without an assigned role, the app waits until it can identify the game mode. A confirmed Classic custom game uses the regular role filter. Use an all-role profile for optional picks there. Solo drafts without an assigned role cannot trigger a queue restart. Auto-Accept works across roles. New custom profiles cover all roles. Older custom profiles retain their saved filter. The [profile menu](Profiles.png) shows up to six entries. Scroll to reach the rest. Select a custom profile and use the pencil to rename it or the bin to delete it. Check the name before confirming. Deletion pauses automation and selects the next profile, or the previous one at the end of the list. Top, Jungle, Mid, ADC and Support are protected.
 
 [Updates](UpdateChannels.png) shows highlights for the installed version in your selected language. Scroll inside the notes for longer releases. The full English changelog stays accessible below.
 

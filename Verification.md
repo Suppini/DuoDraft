@@ -20,6 +20,8 @@ Record Windows version, display scaling, League patch, profile and app build. Ke
 | Client closed, opened and restarted | Quiet waiting, connection and correct status. Verify that a stale party is never used. |
 | Tray and displays | Minimise and restore, launch a second time, try 100%, 125%, 150% and moving between displays. Check menu clipping and click targets. |
 | League patch day | In a permitted test environment, check champion and spell icons, role names and status changes. Treat unknown actions as manual. |
+| Solo custom game | With an all-role profile and a confirmed Classic mode, verify one configured pick and at most one draft message. With a Support filter and no role, verify no pick. No automatic requeue. |
+| Practice Tool | Verify a delayed practice signal is recognised, the role filter is bypassed only in practice and no chat or requeue occurs. |
 | Support profile and autofill | Check that off-role picks, bans, spells and outgoing swaps remain inactive. |
 | Party and timing | Verify party membership, independent incoming and outgoing choices, pending swaps and a simultaneous pick round. |
 | Interrupted draft | Check that an already running search is not duplicated and that manual cancellation wins. |

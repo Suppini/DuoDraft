@@ -4,13 +4,19 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. League inputs in automated checks are simulated. Windows release builds and their verification runs are linked below.
 
-## 1.15.0 · Under review
+## 1.15.0 · 25 December 2026
+
+- Fixed a regression in 1.14.1 that left solo Classic custom drafts waiting for practice mode. Known non-practice modes now use the normal role filter. Unknown modes wait for fresh data. Roleless solo drafts cannot restart matchmaking.
+- A ban timeout is reported as unconfirmed. Verify the ban in the client. No automatic retry is sent.
+- System diagnostics identifies the bundled champion list until the client supplies data.
 
 - Added local system diagnostics in Settings and direct access to the session report in all seven languages.
 - Shared the editor checks with Start. The diagnostic report includes a reason code, startup recovery state, last interruption time and update check state.
 - Keep the known-good backup through the first save after settings recovery. Record successful reconnects after a complete poll.
 - Reject inconsistent translation placeholder counts. Test a future update relative to the installed version and explicitly reject an older offer.
-- No changes to Instant timing, optional chat or second swap requests. Stable distribution remains at 1.14.1 pending review.
+- No changes to Instant timing, optional chat or second swap requests.
+- 796 checks per run, three local runs and [Windows verification](https://github.com/Suppini/DuoDraft/actions/runs/51796290473). The replacement from 1.14.1 and recovery after an induced failure preserved the test profile. League responses were simulated. Live play and the in-app download click remain unverified.
+- Unsigned Windows executable, SHA-256 `5024b10050f924968735c6d5ee1ca1c453b46688a5beb9cf4cf71b76b0192c11`.
 
 ## 1.14.1 · 25 December 2026
 
