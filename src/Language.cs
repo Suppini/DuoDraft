@@ -131,7 +131,7 @@ public partial class Window {
   var body=LabelAt(changes,"",0,0,640,32,Ink,11);
   body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
   body.AutoSize=true;body.MaximumSize=new Size(640,0);
-  string[] notes={"Kurze Verbindungsfehler werden erneut geprüft.","Abgelaufene Tauschanfragen stoppen den Draft nicht mehr.","Profile kopieren und aktive Regeln in der Übersicht prüfen."};
+  string[] notes={"Die Championliste lädt im Hintergrund.","Auto-Accept bleibt bei verzögerter Liste verfügbar."};
   redrawLanguage.Add(()=>{
    changes.AutoScrollPosition=Point.Empty;
    body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));

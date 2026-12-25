@@ -8,11 +8,14 @@ using System.Windows.Forms;
 using System.Web.Script.Serialization;
 using D=System.Collections.Generic.Dictionary<string,object>;
 [assembly:TargetFramework(".NETFramework,Version=v4.8")]
-[assembly:System.Reflection.AssemblyVersion("1.13.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.13.1.0")]
+[assembly:System.Reflection.AssemblyProduct("Suppinis Auto Accept Tool")]
+[assembly:System.Reflection.AssemblyTitle("Suppinis Auto Accept Tool")]
 public static class Updates {
- public const string Current="1.13.0";
+ internal const string DownloadName="Suppinis-Auto-Accept-Tool.exe";
+ public const string Current="1.13.1";
  public static Uri Source(string file){
-  if(file!="version.json"&&file!="DuoLink.exe")throw new ArgumentException();
+  if(file!="version.json"&&file!="DuoLink.exe"&&file!=DownloadName)throw new ArgumentException();
   return new Uri("https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/"+file);
  }
  internal static Uri RequestUri(string file,string hash=null){
@@ -41,7 +44,7 @@ public static class Updates {
  }
  internal static byte[] Download(D offer){
   var revision=offer.S("revision");
-  Uri address=revision==""?RequestUri("DuoLink.exe",offer.S("sha256")):RevisionUri("DuoLink.exe",revision);
+  Uri address=revision==""?RequestUri(DownloadName,offer.S("sha256")):RevisionUri(DownloadName,revision);
   return Fetch(address,8388608,20000);
  }
  static byte[] Fetch(Uri address,int limit,int timeout){

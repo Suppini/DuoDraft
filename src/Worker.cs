@@ -31,6 +31,79 @@ public class Worker
     public Action<string[]> Roster;
     public Action<string, byte[]> Portrait;
     volatile int generation;
+    // A disconnected client's background thread can only write to its own mailbox.
+    sealed class Catalog
+    {
+        internal volatile Dictionary<string, int> Full, Partial;
+        internal volatile bool Delayed;
+    }
+    Catalog catalog;
+    long catalogStart;
+    void BeginCatalog(IClient source)
+    {
+        generation++;
+        var ticket = catalog = new Catalog();
+        catalogStart = clock.ElapsedMilliseconds;
+        e.Names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        int token = generation;
+        new Thread(
+            () =>
+            {
+                int delay = 1500;
+                while (!Stop && token == generation)
+                {
+                    foreach (string endpoint in new[] { "/lol-game-data/assets/v1/champion-summary.json",
+                                                        "/lol-champions/v1/owned-champions-minimal" })
+                    {
+                        if (Stop || generation != token)
+                            return;
+                        bool full = endpoint.EndsWith(".json");
+                        if (!full && ticket.Partial != null)
+                            continue;
+                        try
+                        {
+                            var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                            foreach (var row in Data.Rows(source.Call(endpoint)))
+                                Register(names, row);
+                            if (names.Count == 0)
+                                continue;
+                            if (full)
+                            {
+                                ticket.Full = names;
+                                return;
+                            }
+                            ticket.Partial = names;
+                        }
+                        catch (Exception ex)
+                        {
+                            if (Stop || generation != token)
+                                return;
+                            if (Report != null)
+                                Report.Error(full ? "catalog" : "catalog fallback", ex);
+                        }
+                    }
+                    ticket.Delayed = true;
+                    if (shutdown.Token.WaitHandle.WaitOne(delay))
+                        return;
+                    delay = Math.Min(30000, delay * 2);
+                }
+            }) { IsBackground = true }
+            .Start();
+    }
+    void PublishCatalog()
+    {
+        var full = catalog.Full;
+        var available = full ?? catalog.Partial;
+        if (available == null || available == e.Names)
+            return;
+        e.Names = available;
+        Trace("catalog " + (full == null ? "partial" : "full") + " count=" + available.Count);
+        if (full == null)
+            return; // Keep the embedded search list when only owned champions are known.
+        if (Roster != null)
+            Roster(available.Keys.OrderBy(n => n).ToArray());
+        LoadPortraits(client, available);
+    }
     void LoadPortraits(IClient local, Dictionary<string, int> names)
     {
         int token = ++generation;
@@ -438,13 +511,14 @@ public class Worker
                     LoadBans();
                 if (live && myBan && configured && !roleOk && e.Done.Add("banrole"))
                     Log("Ban pausiert · Rollenfilter");
-                if (live && myBan && configured && roleOk && ban.N("championId") <= 0 &&
+                if (live && e.Names.Count > 0 && myBan && configured && roleOk && ban.N("championId") <= 0 &&
                     !e.Plan(s, c).Any(x => x.Key.StartsWith("Ban")) && e.Done.Add("banblocked"))
                     Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
                 if (e.Practice)
                     Status("Practice Tool  /  " + timer);
                 var jobs = e.Plan(s, profile, now).ToArray();
-                if (live && roleOk && Config == c && Live && !Stop)
+                if (live && roleOk && Config == c && Live && !Stop &&
+                    (e.Names.Count > 0 || now - catalogStart > 2000))
                 {
                     var pick = acts.FirstOrDefault(a => a.N("actorCellId") == me && a.S("type") == "pick" &&
                                                         a.B("isInProgress") && !a.B("completed"));
@@ -521,21 +595,7 @@ public class Worker
                     if (Report != null)
                         client = new DiagnosticClient(client, Report);
                     path = c.Folder;
-                    reason = "Championliste";
-                    var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                    foreach (var t in Data.Rows(
-                                 client.Call("/lol-game-data/assets/v1/champion-summary.json")))
-                        Register(names, t);
-                    if (names.Count == 0)
-                    {
-                        foreach (var t in Data.Rows(client.Call("/lol-champions/v1/owned-champions-minimal")))
-                            Register(names, t);
-                    }
-                    if (names.Count == 0)
-                        throw new IOException();
-                    e.Names = names;
-                    Roster(names.Keys.OrderBy(n => n).ToArray());
-                    LoadPortraits(client, names);
+                    BeginCatalog(client);
                 }
                 var now = clock.ElapsedMilliseconds;
                 reason = "Client-Status";
@@ -548,6 +608,7 @@ public class Worker
                     Report.Options(c, live);
                 Phase = p;
                 Connected = true;
+                PublishCatalog();
                 lastError = "";
                 if (p != "ChampSelect")
                 {
@@ -608,7 +669,9 @@ public class Worker
                 string countdown = queue == null ? null
                                                  : queue.Tick(client, p, observed, now, c.QueueDelay,
                                                               () => Live && !Stop && Config == c, Log, Trace);
-                Status(countdown ?? ("Verbunden  /  " + p));
+                Status(countdown ?? (catalog.Full == null && catalog.Delayed && e.Names.Count == 0
+                                         ? "Verbunden · Championliste lädt …"
+                                         : "Verbunden  /  " + p));
                 if (p == "ReadyCheck" && c.Accept)
                     ReadyCheck(c, now, live);
                 else if (p == "ChampSelect")
@@ -629,7 +692,7 @@ public class Worker
                 Connected = false;
                 queue = null;
                 pending.Clear();
-                if (client != null && reason != "Championliste" && reason != "League suchen" && !waiting &&
+                if (client != null && reason != "League suchen" && !waiting &&
                     !(ex is UnauthorizedAccessException) &&
                     (ex is IOException || ex is System.Net.WebException || ex is TimeoutException) &&
                     ++failures <= 2)

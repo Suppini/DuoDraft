@@ -32,6 +32,34 @@ class Tests:IClient{
   w=new Worker{Config=new Settings{Accept=true},Live=live,Connect=s=>this,Log=s=>{},Status=s=>{},Paused=()=>w.Stop=true,Roster=a=>{}};
   w.Run();Check(posts==expected&&(!(fail||lost)||!w.Live),"Queue live="+live+" reject="+fail+" lost="+lost+" posts="+posts);
  }
+ class CatalogMock:IClient {
+   internal Worker Owner;
+   internal int posts,reads,fallback,attempts;
+   internal bool published,slow;
+   internal readonly System.Threading.ManualResetEvent ready=new System.Threading.ManualResetEvent(false);
+   public object Call(string path,string method="GET",string body=null){
+     if(path.EndsWith("champion-summary.json")){
+       if(++attempts==1){
+         if(!ready.WaitOne(1200))slow=true;
+         throw new System.Net.WebException("mock",System.Net.WebExceptionStatus.Timeout);
+       }
+       return new object[]{Read("{'id':350,'name':'Yuumi'}"),Read("{'id':89,'name':'Leona'}")};
+     }
+     if(path.EndsWith("owned-champions-minimal")){fallback++;return new object[]{Read("{'id':350,'name':'Yuumi'}")};}
+     if(path.EndsWith("gameflow-phase")){if(++reads>32||published)Owner.Stop=true;return "ReadyCheck";}
+     if(path.EndsWith("/accept")){posts++;ready.Set();return null;}
+     return Read("{'state':'InProgress','playerResponse':'None'}");
+   }
+ }
+ static void CatalogRecovery(){
+   var mock=new CatalogMock();
+   var worker=new Worker{Live=true,Config=new Settings{Accept=true},Connect=p=>mock,Status=p=>{},Log=p=>{},Paused=()=>mock.Owner.Stop=true,Roster=a=>mock.published=a.Contains("Leona")};
+   mock.Owner=worker;worker.Run();
+   Check(!mock.slow&&mock.posts==1,"ready check completes once while catalog request is blocked");
+   Check(mock.fallback==1&&worker.Live&&worker.Connected,"catalog timeout reaches fallback without disconnecting");
+   Check(mock.published&&mock.attempts==2,"full catalog automatically replaces partial list");
+   Check(Updates.Source(Updates.DownloadName).AbsolutePath.EndsWith("/Suppinis-Auto-Accept-Tool.exe"),"branded updater path");
+ }
  class DraftMock:IClient {
   public Worker Owner;
   public bool Chain,MidFill,Faults;public int Rejected;
@@ -138,7 +166,7 @@ class Tests:IClient{
   int reads;
   public object Call(string path,string method="GET",string body=null){
    if(path.Contains("champion-summary"))return new object[]{Read("{'id':350,'name':'Yuumi'}")};
-   if(path.EndsWith("gameflow-phase")){if(++reads>2)Owner.Stop=true;return "ChampSelect";}
+   if(path.EndsWith("gameflow-phase")){if(++reads>6)Owner.Stop=true;return "ChampSelect";}
    if(path.EndsWith("gameflow/v1/session"))return Read("{'gameData':{'queue':{'gameMode':'PRACTICETOOL'}}}");
    if(path==Engine.Session){
     var s=Read("{'gameId':0,'localPlayerCellId':0,'myTeam':[{'cellId':0}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':0,'type':'pick','actorCellId':0,'isInProgress':true}]]}");
@@ -411,6 +439,7 @@ class Tests:IClient{
   Check(Updates.RevisionUri("version.json",revision).AbsolutePath.EndsWith("/"+revision+"/dist/version.json")&&Updates.RevisionUri("DuoLink.exe",revision).AbsolutePath.EndsWith("/"+revision+"/dist/DuoLink.exe"),"same revision for manifest and app");
   bool badRef=false;try{Updates.RevisionUri("DuoLink.exe","../main");}catch(ArgumentException){badRef=true;}Check(badRef,"reject invalid revision");
   bool refused=false;try{Updates.Source("../other.exe");}catch(ArgumentException){refused=true;}Check(refused,"reject unknown update path");
+  CatalogRecovery();
   var faulty=new DraftMock{ReceiveOnly=true,Faults=true};
   var retryLog=new List<string>();
   var recover=new Worker{Live=true,Config=new Settings{Policy=1},Log=retryLog.Add,Status=x=>{},Roster=x=>{},Connect=x=>faulty,Paused=()=>{}};
@@ -685,7 +714,7 @@ class Tests:IClient{
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
     Check(controls.Single(el=>el.Name=="Overview").Text==words["Übersicht"][languageIndex],"overview button "+cfg.Language);
-    Check(noteBody.Text.Contains(words["Kurze Verbindungsfehler werden erneut geprüft."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
+    Check(noteBody.Text.Contains(words["Die Championliste lädt im Hintergrund."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
@@ -713,7 +742,7 @@ class Tests:IClient{
    Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.13.1"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.13.2"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

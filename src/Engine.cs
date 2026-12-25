@@ -184,7 +184,7 @@ public class Client : IClient
         {
             req.Proxy = null;
             req.AllowAutoRedirect = false;
-            req.Timeout = req.ReadWriteTimeout = 1800;
+            req.Timeout = req.ReadWriteTimeout = path.EndsWith("/champion-summary.json") ? 6500 : 1800;
             req.ServerCertificateValidationCallback = (sender, cert, chain, errors) =>
                 req.RequestUri.Host == "127.0.0.1" && req.RequestUri.Port == port && cert != null;
             req.Method = method;
