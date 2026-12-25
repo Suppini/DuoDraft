@@ -4,6 +4,16 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. Test counts refer to local checks with simulated client data.
 
+## 1.13.0 · 25 December 2026
+
+- Brief read failures during polling now trigger up to two state checks. Persistent failures pause automation. Failed swap requests are logged without stopping unrelated actions. No blind resend on timeout.
+- Added [Overview](Overview.png), optional profile copying in **+ New**, themed dropdown arrows, connection colours and a first-launch risk notice. Live overview shows the running settings. The existing autofill guard remains enabled.
+- Added a one-time manual pick or ban reminder when no configured choice can be used during an active turn. No arbitrary champion is selected.
+- Added rolling settings backups and invalid-file recovery, localised updater failure messages, a settings snapshot before future updates and rollback on early non-zero process exit.
+- Split polling and draft handling, added named modes, delay diagnostics and cancellation on shutdown. Kept the existing update URLs and settings directory for compatibility.
+- [Windows build and checks](https://github.com/Suppini/DuoDraft/actions/runs/51782896948) and two local Mono runs passed all [640 checks](Tests.txt) each with simulated League data. No live match or full Windows update cycle was tested.
+- Both download names contain the same unsigned Windows build from that run. SHA-256 `1d0b51cfe9e6d73f110be4bbc317d5ee3607fb501d1aa0544e7a2f4b14be5d80`.
+
 ## 1.12.0 · 25 December 2026
 
 - [Profiles](Profiles.png) now shows up to six entries with scrolling for longer lists. Dots identify standard roles and diamonds identify custom profiles.

@@ -1,4 +1,4 @@
-# Suppinis Auto Accept Tool 1.12.0
+# Suppinis Auto Accept Tool 1.13.0
 
 [Download the Windows app](https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/Suppinis-Auto-Accept-Tool.exe) · [Changelog](CHANGELOG.md)
 
@@ -11,7 +11,7 @@ Save the single EXE in a writable folder and run it with .NET Framework 4.8. The
 ## Getting started
 
 1. On a fresh installation, choose a language. English (UK) is selected initially. English also applies if no valid preference is saved. Existing language choices are preserved. You can switch between English, German, Turkish, French, Spanish, Russian and Polish in Settings at any time.
-2. Launch League and pick a profile in the left sidebar. The app starts paused. Use **+ New** for a profile with only Auto-Accept enabled.
+2. Launch League and pick a profile in the left sidebar. The app starts paused. Use **+ New** for a profile with only Auto-Accept enabled. Tick **Copy current profile** to copy the selected settings, including the role filter. **Overview** shows your configured rules while paused and the running settings while active.
 3. Review your settings and press **Start** when connected. The Auto-Accept switch controls match acceptance for the profile. Start and Pause control all automation.
 
 The app saves confirmed changes locally. Ban and swap settings apply immediately to upcoming actions. Pause and start again to apply other changes to running actions. Switching profiles pauses automation. Changing the display language takes effect immediately and preserves your own text.
@@ -30,6 +30,10 @@ The app saves confirmed changes locally. Ban and swap settings apply immediately
 | Updates | Automatic checks, manual checks and release notes |
 | Logs | 300 visible entries and a TXT export of up to 5,000 diagnostic events |
 
+
+[Overview with sample settings](Overview.png)
+
+Short interruptions during polling trigger up to two fresh reads. A sustained outage pauses automation. A rejected or expired swap is logged and skipped. A failed read discards pending requeue and ban confirmation work. If the configured champions are unavailable during an active turn, check the log or Windows notification and act manually. Notification visibility depends on Windows settings.
 
 ### Profiles and draft
 
@@ -103,13 +107,17 @@ Background checks run on launch and every 60 seconds, even in the tray. Opening 
 
 The digest comes from the same public GitHub branch as the EXE. Anyone with write access could change both. The digest does not establish publisher identity. Preferences and backups remain in %LOCALAPPDATA%\DuoLink. No GitHub account is required.
 
+Starting with 1.13.0, local settings have a rolling desktop.json.bak and an additional desktop.json.before-update copy when installing a subsequent update. An invalid settings file is preserved as desktop.json.invalid when possible. The updater attempts to restore the previous executable if launching fails or the new process exits with a non-zero code in the first six seconds. DuoDraft and DuoLink remain internal compatibility names for existing links, paths and older updaters.
+
 ## Building
+
+Run [Build.ps1](Build.ps1) with PowerShell 7, Visual Studio Build Tools and .NET Framework 4.8 targeting pack on Windows. The [Windows workflow](.github/workflows/verify.yml) runs the tests before packaging an unsigned build and checksum. It cannot write to the distribution branch. Only an explicit release changes the in-app update.
 
 From src, target the .NET Framework 4.8 reference assemblies explicitly. Use UTF-8 input. Never ship a build against the Mono runtime libraries. On Mono use -nostdlib -noconfig and explicit references to the Microsoft.NETFramework.ReferenceAssemblies.net48 DLLs for both the app and tests. Smoke-test the actual release executable with an existing profile before publishing.
 
-    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs Queue.cs Diagnostics.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
+    csc /codepage:65001 /target:winexe /win32icon:DuoLink.ico /out:Suppinis-Auto-Accept-Tool.exe /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll Engine.cs Worker.cs Window.cs Features.cs Updates.cs Search.cs Profiles.cs Design.cs Layout.cs Language.cs Queue.cs Diagnostics.cs Overview.cs /resource:Languages.txt,Languages.txt /resource:Portraits.bin,Portraits.bin
 
-For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records local checks under Mono using simulated client data. Live League behaviour and the complete Windows update restart were not tested.
+For the test executable, add Tests.cs and replace the target and output options with /main:Tests /target:exe /out:Tests.exe. Tests.txt records checks with simulated client data. The [1.13.0 Windows run](https://github.com/Suppini/DuoDraft/actions/runs/51782896948) produced the published EXE and the same check results as both local Mono runs. Live League behaviour and the complete Windows update restart were not tested.
 
 ## Compatibility and artwork
 
