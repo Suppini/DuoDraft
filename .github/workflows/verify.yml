@@ -2,7 +2,7 @@ name: Windows build and checks
 on:
   push:
     branches: [duolink]
-    paths: ['src/**', 'Build.ps1', '.github/workflows/verify.yml']
+    paths: ['src/**', 'ci/**', 'Build.ps1', '.github/workflows/verify.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,14 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: fb63a1d679a30b2128e6a2526d342f27d21a8de6
+          path: baseline
+          persist-credentials: false
       - run: ./Build.ps1
+        shell: pwsh
+      - run: ./ci/VerifyUpgrade.ps1
         shell: pwsh
       - uses: actions/upload-artifact@v4
         with:

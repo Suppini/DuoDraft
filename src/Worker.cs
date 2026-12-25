@@ -4,7 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Collections.Generic;
 using D = System.Collections.Generic.Dictionary<string, object>;
-public class Worker
+public partial class Worker
 {
     internal SessionReport Report;
     void Trace(string message)
@@ -28,111 +28,6 @@ public class Worker
             names[name] = id;
     }
     public Action<string> Status, Log;
-    public Action<string[]> Roster;
-    public Action<string, byte[]> Portrait;
-    volatile int generation;
-    // A disconnected client's background thread can only write to its own mailbox.
-    sealed class Catalog
-    {
-        internal volatile Dictionary<string, int> Full, Partial;
-        internal volatile bool Delayed;
-    }
-    Catalog catalog;
-    long catalogStart;
-    void BeginCatalog(IClient source)
-    {
-        generation++;
-        var ticket = catalog = new Catalog();
-        catalogStart = clock.ElapsedMilliseconds;
-        e.Names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        int token = generation;
-        new Thread(
-            () =>
-            {
-                int delay = 1500;
-                while (!Stop && token == generation)
-                {
-                    foreach (string endpoint in new[] { "/lol-game-data/assets/v1/champion-summary.json",
-                                                        "/lol-champions/v1/owned-champions-minimal" })
-                    {
-                        if (Stop || generation != token)
-                            return;
-                        bool full = endpoint.EndsWith(".json");
-                        if (!full && ticket.Partial != null)
-                            continue;
-                        try
-                        {
-                            var names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-                            foreach (var row in Data.Rows(source.Call(endpoint)))
-                                Register(names, row);
-                            if (names.Count == 0)
-                                continue;
-                            if (full)
-                            {
-                                ticket.Full = names;
-                                return;
-                            }
-                            ticket.Partial = names;
-                        }
-                        catch (Exception ex)
-                        {
-                            if (Stop || generation != token)
-                                return;
-                            if (Report != null)
-                                Report.Error(full ? "catalog" : "catalog fallback", ex);
-                        }
-                    }
-                    ticket.Delayed = true;
-                    if (shutdown.Token.WaitHandle.WaitOne(delay))
-                        return;
-                    delay = Math.Min(30000, delay * 2);
-                }
-            }) { IsBackground = true }
-            .Start();
-    }
-    void PublishCatalog()
-    {
-        var full = catalog.Full;
-        var available = full ?? catalog.Partial;
-        if (available == null || available == e.Names)
-            return;
-        e.Names = available;
-        Trace("catalog " + (full == null ? "partial" : "full") + " count=" + available.Count);
-        if (full == null)
-            return; // Keep the embedded search list when only owned champions are known.
-        if (Roster != null)
-            Roster(available.Keys.OrderBy(n => n).ToArray());
-        LoadPortraits(client, available);
-    }
-    void LoadPortraits(IClient local, Dictionary<string, int> names)
-    {
-        int token = ++generation;
-        if (Portrait == null)
-            return;
-        var first = Config.Picks.Concat(Config.Bans).ToArray();
-        new Thread(
-            () =>
-            {
-                foreach (var x in names.OrderByDescending(n => first.Contains(n.Key)).ThenBy(n => n.Key))
-                {
-                    if (Stop || generation != token)
-                        return;
-                    try
-                    {
-                        var bytes = local.Call("/lol-game-data/assets/v1/champion-icons/" + x.Value + ".png")
-                                        as byte[];
-                        if (bytes != null && bytes.Length > 0 && !Stop && generation == token)
-                            Portrait(x.Key, bytes);
-                    }
-                    catch
-                    {
-                    }
-                    Thread.Sleep(20);
-                }
-            }) { IsBackground = true }
-            .Start();
-    }
-
     public Action Paused;
     Engine e = new Engine();
     IClient client;
@@ -185,6 +80,8 @@ public class Worker
     }
     void Send(Job job, Settings c, DelaySlot slot, long now, bool live)
     {
+        if (job != null && IsSwap(job) && swapErrors >= 3)
+            return;
         int i = (int)slot;
         if (!live || Config != c || live != Live || Stop || !e.Due(job, now, i < 0 ? 0 : c.Delay[i]))
             return;
@@ -200,6 +97,8 @@ public class Worker
                   " championId=" + job.Champ + " delayMs=" + (i < 0 ? 0 : c.Delay[i]) +
                   " retry=" + job.Retry + " slots=" + job.FromSlot + "->" + job.ToSlot);
             client.Call(job.Path, job.Id >= 0 || job.Key == "spells" ? "PATCH" : "POST", job.Body);
+            if (IsSwap(job))
+                swapErrors = 0;
             e.SentSwap(job, clock.ElapsedMilliseconds);
             Log("Gesendet · " + job.Label);
             if (slot == DelaySlot.Pick || slot == DelaySlot.Ban)
@@ -211,6 +110,8 @@ public class Worker
                 return;
             if (IsSwap(job) && (ex is IOException || ex is System.Net.WebException || ex is TimeoutException))
             {
+                if (++swapErrors == 3)
+                    Log("Tauschanfragen pausiert · bitte manuell tauschen");
                 Log(job.Label + " nicht bestätigt · " + Problem(ex) + " · manuell prüfen");
                 return;
             }
@@ -350,54 +251,6 @@ public class Worker
             return "Zugriff auf League-Ordner verweigert";
         return ex.GetType().Name;
     }
-    string postMatch = "";
-    bool played;
-    long nextRoomCheck, roomDeadline;
-    void PostGame(Settings c, string phase, long now, bool live)
-    {
-        if (phase == "InProgress")
-        {
-            played = true;
-            return;
-        }
-        if (phase == "WaitingForStats" || phase == "PreEndOfGame" || phase == "Reconnect" ||
-            phase == "GameStart")
-            return;
-        if (phase != "EndOfGame" || !live || !c.EndChat || !played || String.IsNullOrEmpty(postMatch))
-        {
-            played = false;
-            postMatch = "";
-            roomDeadline = nextRoomCheck = 0;
-            return;
-        }
-        if (now < nextRoomCheck)
-            return;
-        if (roomDeadline == 0)
-            roomDeadline = now + 20000;
-        if (now >= roomDeadline)
-        {
-            Log("Kein eindeutiger Ergebnis-Chat");
-            postMatch = "";
-            return;
-        }
-        nextRoomCheck = now + 1000;
-        Job job;
-        try
-        {
-            var stats = client.Call("/lol-end-of-game/v1/eog-stats-block") as D;
-            if (stats.S("gameId") != postMatch)
-                return;
-            job = Engine.EndChatJob(c, postMatch, stats, client.Call("/lol-chat/v1/conversations"));
-        }
-        catch
-        {
-            return;
-        }
-        if (job == null)
-            return;
-        postMatch = ""; // Never retry an uncertain POST, including after a pause.
-        Send(job, c, DelaySlot.Immediate, now, live);
-    }
     int failures;
 
     string lastDraft = null;
@@ -413,165 +266,6 @@ public class Worker
         if (r.S("playerResponse") == "Accepted" && e.Done.Add("confirmed"))
             Log("Queue angenommen");
         Send(e.Queue(r), c, DelaySlot.Queue, now, live);
-    }
-    void Draft(Settings c, long now, bool live)
-    {
-        reason = "Championauswahl";
-        var s = client.Call(Engine.Session) as D;
-        if (s != null)
-        {
-            if (e.Game != s.S("gameId"))
-            {
-                e.Reset();
-                pending.Clear();
-                var flow = client.Call("/lol-gameflow/v1/session") as D;
-                e.Practice = Engine.IsPractice(flow) || Engine.IsPractice(s);
-                if (!e.Practice && s.Rows("myTeam").Count() == 1 &&
-                    s.Rows("myTeam").First().S("assignedPosition") == "")
-                {
-                    var lobby = client.Call("/lol-lobby/v2/lobby") as D;
-                    e.Practice = Engine.IsPractice(lobby.Obj("gameConfig"));
-                }
-                e.Game = s.S("gameId");
-                Trace("draft practice=" + e.Practice +
-                      " premades=" + (e.PartyNames == null ? -1 : e.PartyNames.Length));
-                if (e.Practice)
-                    Log("Practice Tool · Rollenfilter aus");
-                if (c.AcceptFriends && c.Incoming != RequestPolicy.DeclineAll && !e.Practice)
-                    Log(e.HasPartner  ? "Gruppe · " + e.PartyNames.Length
-                        : e.KnownSolo ? "Solo"
-                                      : "Keine Premades erkannt · Swaps manuell");
-            }
-            if (queue != null && !e.Practice)
-                queue.Draft();
-            Verify(s, now, c);
-            var timer = s.Obj("timer").S("phase").ToUpperInvariant();
-            var own = s.Rows("myTeam").FirstOrDefault(t => t.N("cellId") == s.N("localPlayerCellId"));
-            var profile = c;
-            if (!e.Practice)
-                postMatch = e.Game;
-            bool roleOk = e.RoleMatches(profile, own);
-            if (live && !roleOk && c.Swap > 0 && e.Done.Add("swaprole"))
-                Log("Ausgehende Anfragen pausiert · Rollenfilter");
-            if (roleOk)
-                e.Done.Remove("swaprole");
-            if (!roleOk)
-                Status("Pick/Ban pausiert · Rolle: " +
-                       (own.S("assignedPosition") == "" ? "keine" : own.S("assignedPosition")));
-            if ((c.AcceptFriends || c.Incoming == RequestPolicy.DeclineAll) && !e.Practice)
-            {
-
-                var incoming = e.Incoming(s, c).FirstOrDefault(j => !e.Done.Contains(j.Key));
-                if (live && e.UnresolvedRequest && e.Done.Add("unclearSender"))
-                    Log("Gruppenzuordnung unklar · Anfrage manuell");
-                if (incoming != null)
-                {
-                    Send(incoming, c, DelaySlot.Immediate, now, live);
-                }
-            }
-            int me = s.N("localPlayerCellId");
-            var acts = Engine.Actions(s);
-            var ban = acts.FirstOrDefault(a => Engine.ActiveBan(a, me, timer));
-            bool myBan = ban != null;
-            if (Report != null)
-            {
-                string draftState =
-                    "draft stage=" + (Window.KnownPhase(timer) ? timer : "unknown") +
-                    " roleMatches=" + roleOk + " activeBan=" + myBan + " activePick=" +
-                    acts.Any(a => a.N("actorCellId") == me && a.S("type") == "pick" && a.B("isInProgress")) +
-                    " pendingSwaps=" +
-                    new[] { "pickOrderSwaps", "positionSwaps", "trades" }.Sum(
-                        key => s.Rows(key).Count(x => x.S("state") == "SENT" || x.S("state") == "RECEIVED"));
-                if (lastDraft != draftState)
-                {
-                    Trace(draftState);
-                    lastDraft = draftState;
-                }
-            }
-            if (live && roleOk && e.Done.Add("banprofile"))
-                Log(BanInfo(c));
-            if (live && myBan && e.Done.Add("banseen"))
-                Log("Ban-Phase · " + timer + " · #" + ban.N("id"));
-            if (live && !myBan && !e.Done.Contains("banseen") && c.Bans.Any(x => !String.IsNullOrEmpty(x)) &&
-                acts.Any(a => a.N("actorCellId") == me && a.S("type") == "pick" && a.B("isInProgress") &&
-                              timer != "PLANNING") &&
-                e.Done.Add("banmissed"))
-            {
-                var ownBan = acts.FirstOrDefault(a => a.N("actorCellId") == me && a.S("type") == "ban");
-                Log("Keine aktive Ban-Aktion erkannt · " + timer + " · " +
-                    (ownBan == null ? "—" : "#" + ownBan.N("id") + " completed=" + ownBan.B("completed")));
-            }
-            if (timer == "PLANNING" || timer == "BAN_PICK" || timer == "BAN" || myBan)
-            {
-                reason = "Champions prüfen";
-                if (!myBan && roleOk && (c.Hover || c.Pick) && e.Picks.Count == 0)
-                    e.Picks = Pool("pickable");
-                bool configured = c.Bans.Any(x => !String.IsNullOrWhiteSpace(x));
-                if (myBan && configured && roleOk && e.Bans.Count == 0 && !e.MissingBanList)
-                    LoadBans();
-                if (live && myBan && configured && !roleOk && e.Done.Add("banrole"))
-                    Log("Ban pausiert · Rollenfilter");
-                if (live && e.Names.Count > 0 && myBan && configured && roleOk && ban.N("championId") <= 0 &&
-                    !e.Plan(s, c).Any(x => x.Key.StartsWith("Ban")) && e.Done.Add("banblocked"))
-                    Log("Ban übersprungen · Hover, eigene Auswahl oder nicht verfügbar");
-                if (e.Practice)
-                    Status("Practice Tool  /  " + timer);
-                var jobs = e.Plan(s, profile, now).ToArray();
-                if (live && roleOk && Config == c && Live && !Stop &&
-                    (e.Names.Count > 0 || now - catalogStart > 2000))
-                {
-                    var pick = acts.FirstOrDefault(a => a.N("actorCellId") == me && a.S("type") == "pick" &&
-                                                        a.B("isInProgress") && !a.B("completed"));
-                    bool needPick = timer != "PLANNING" && pick != null && c.Pick &&
-                                    pick.N("championId") <= 0 &&
-                                    c.Picks.Any(n => !String.IsNullOrWhiteSpace(n)) &&
-                                    !jobs.Any(j => j.Id == pick.N("id"));
-                    bool needBan = myBan && configured && ban.N("championId") <= 0 &&
-                                   !jobs.Any(j => j.Id == ban.N("id"));
-                    if ((needPick || needBan) && e.Done.Add(needPick ? "warnPick" : "warnBan"))
-                    {
-                        var message = needPick ? "Bitte manuell picken" : "Bitte manuell bannen";
-                        Log(message);
-                        if (Warn != null)
-                            Warn(message);
-                    }
-                }
-                foreach (var j in jobs)
-                    Send(j, c,
-                         (j.Key == "swap" || j.Key == "giveLast") ? DelaySlot.Swap
-                         : j.Key.StartsWith("Hover")              ? DelaySlot.Hover
-                         : j.Key.StartsWith("Pick")               ? DelaySlot.Pick
-                                                                  : DelaySlot.Ban,
-                         now, live);
-                if (live && roleOk && !e.Practice && profile.Outgoing == SwapMode.GiveLastToDuo &&
-                    e.SwapReason != "" && e.Done.Add("reason/" + e.SwapReason))
-                    Log(e.SwapReason);
-            }
-            if (roleOk)
-                Send(Engine.Spells(c, own), c, DelaySlot.Immediate, now, live);
-            DraftChat(c, s, now, live);
-        }
-    }
-    void DraftChat(Settings c, D s, long now, bool live)
-    {
-        if (c.Chat && !e.Practice && sentGame != e.Game && !e.Done.Contains("chat") && now >= chatAt)
-        {
-            chatAt = now + 500;
-            try
-            {
-                var j = Engine.ChatJob(c, s, client.Call("/lol-chat/v1/conversations"));
-                if (j != null)
-                {
-                    Send(j, c, DelaySlot.Immediate, now, live);
-                    if (live && e.Done.Contains("chat"))
-                        sentGame = e.Game;
-                }
-            }
-            catch
-            {
-                chatAt = now + 3000;
-            }
-        }
     }
     public void Run()
     {
@@ -612,6 +306,7 @@ public class Worker
                 lastError = "";
                 if (p != "ChampSelect")
                 {
+                    invalidDraft = false;
                     sentGame = null;
                     lastDraft = null;
                 }

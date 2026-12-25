@@ -136,7 +136,7 @@ class Tests:IClient{
  static void BanTest(bool protect,bool empty,bool manual){
   var mock=new DraftMock{Protected=protect,Empty=empty,Manual=manual};
   var log=new List<string>();string latest="",last="";
-  var w=new Worker{Config=new Settings(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{latest=now==null?"":String.Join(",",now);last=previous==null?"":String.Join(",",previous);}};
+  var w=new Worker{Config=Example(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,previous)=>{latest=now==null?"":String.Join(",",now);last=previous==null?"":String.Join(",",previous);}};
   mock.Owner=w;w.Run();
   Check(mock.Alternative==1,"alternate ban list");
   if(protect||manual)Check(mock.Selected==0&&mock.Complete==0,"protect hover or manual selection");
@@ -156,7 +156,7 @@ class Tests:IClient{
  static void PracticeRun(){
   var mock=new SoloClient();
   var log=new List<string>();
-  var w=new Worker{Config=new Settings(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{}};
+  var w=new Worker{Config=Example(),Live=true,Connect=s=>mock,Log=s=>log.Add(s),Status=s=>{},Paused=()=>{},Roster=a=>{}};
   mock.Owner=w;w.Run();
   Check(mock.Count==1&&log.Any(s=>s.Contains("Bestätigt · Pick · Yuumi")),"practice full cycle with confirmation");
  }
@@ -180,7 +180,7 @@ class Tests:IClient{
  static IEnumerable<Control> All(Control c){return c.Controls.Cast<Control>().SelectMany(a=>new[]{a}.Concat(All(a)));}
  static void ReceiveOnlyTest(){
   var mock=new DraftMock{ReceiveOnly=true};
-  var c=new Settings{Swap=1,Policy=1,Hover=false,Pick=false,Ban=false,Bans=new[]{"","",""}};
+  var c=new Settings{Swap=1,AcceptFriends=true,Policy=1,Hover=false,Pick=false,Ban=false,Bans=new[]{"","",""}};
   var worker=new Worker{Config=c,Live=true,Connect=s=>mock,Log=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{}};
   worker.Status=s=>{
    if(mock.Step==2&&worker.Config==c){
@@ -194,7 +194,7 @@ class Tests:IClient{
  static void PartyChecks(){
   var mock=new DraftMock{Trio=true};
   string[] current=null,previous=null;bool playing=false;
-  var worker=new Worker{Config=new Settings{Policy=1,Swap=0},Live=true,Connect=s=>mock,Log=s=>{},Status=s=>{
+  var worker=new Worker{Config=new Settings{AcceptFriends=true,Policy=1,Swap=0},Live=true,Connect=s=>mock,Log=s=>{},Status=s=>{
    if(s.EndsWith("InProgress"))playing=current!=null&&current.Length==2&&previous==null;
   },Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{current=now;previous=last;}};
   mock.Owner=worker;worker.Run();
@@ -207,17 +207,17 @@ class Tests:IClient{
   for(int n=1;n<=4;n++)team.Add(new D{{"summonerId",n+10},{"cellId",n},{"puuid","member-000000"+n},{"gameName","Player"+n},{"tagLine","EUW"}});
   var requests=Enumerable.Range(1,4).Select(n=>new D{{"id",n},{"state","RECEIVED"},{"cellId",n}}).ToArray();
   var session=new D{{"localPlayerCellId",0},{"myTeam",team.ToArray()},{"positionSwaps",requests},{"pickOrderSwaps",requests},{"trades",requests}};
-  var strict=new Settings{Policy=2};
+  var strict=new Settings{AcceptFriends=true,Policy=2};
   for(int size=1;size<=5;size++){
    engine.Party(new D{{"localMember",self},{"members",team.Take(size).Reverse().ToArray()}});
    Check(engine.PartyNames.Length==size-1&&!engine.Trusted(self,strict),"exclude local player at size "+size);
    var jobs=engine.Incoming(session,strict).ToArray();
    Check(jobs.Count(j=>j.Path.EndsWith("/accept"))==3*(size-1),"all party request types at size "+size);
    Check(jobs.Count(j=>j.Path.EndsWith("/decline"))==(3*(5-size)),"identified outsiders at size "+size);
-   var normal=engine.Incoming(session,new Settings{Policy=1}).ToArray();
+   var normal=engine.Incoming(session,new Settings{AcceptFriends=true,Policy=1}).ToArray();
    Check(normal.Length==2*(size-1)&&normal.All(j=>j.Path.EndsWith("/accept")&&!j.Path.Contains("/trades/")),"manual outsiders at size "+size);
-   Check(!engine.Incoming(session,new Settings{Policy=0}).Any(),"manual setting at size "+size);
-   Check(engine.Incoming(session,new Settings{Policy=3}).Count(j=>j.Path.EndsWith("/decline"))==12,"decline all at size "+size);
+   Check(!engine.Incoming(session,new Settings{AcceptFriends=true,Policy=0}).Any(),"manual setting at size "+size);
+   Check(engine.Incoming(session,new Settings{AcceptFriends=true,Policy=3}).Count(j=>j.Path.EndsWith("/decline"))==12,"decline all at size "+size);
   }
   engine.Party(new D{{"localMember",self},{"members",new[]{self,team[1],team[1]}}});
   Check(!engine.HasPartner,"duplicate party identity blocked");
@@ -308,13 +308,13 @@ class Tests:IClient{
  static void OrderChecks(){
   QueueChecks();
   var mock=new DraftMock{Chain=true};
-  var worker=new Worker{Config=new Settings{Swap=3,Policy=1,Pick=false,Hover=false},Live=true,Connect=s=>mock,Log=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{},Status=s=>{}};
+  var worker=new Worker{Config=new Settings{Swap=3,AcceptFriends=true,Policy=1,Pick=false,Hover=false},Live=true,Connect=s=>mock,Log=s=>{},Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{},Status=s=>{}};
   mock.Owner=worker;worker.Run();
   Check(mock.requests.SequenceEqual(new[]{"2 "+Engine.Session+"/pick-order-swaps/51/request","5 "+Engine.Session+"/pick-order-swaps/52/request"}),"live simulation sends mate first and waits three polls for seat confirmation");
 
   var fill=new DraftMock{Chain=true,MidFill=true};
   var logs=new List<string>();
-  var offRole=new Worker{Config=new Settings{Swap=3,Policy=2},Live=true,Connect=s=>fill,Log=logs.Add,Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{},Status=s=>{}};
+  var offRole=new Worker{Config=new Settings{Swap=3,AcceptFriends=true,Policy=2},Live=true,Connect=s=>fill,Log=logs.Add,Paused=()=>{},Roster=a=>{},Duo=(now,last)=>{},Status=s=>{}};
   fill.Owner=offRole;offRole.Run();
   Check(fill.Outbound==0&&logs.Count(l=>l=="Ausgehende Anfragen pausiert · Rollenfilter")==1,"support filled mid: no duo offer or first pick, one filter notice");
   Check(!logs.Any(l=>l.StartsWith("Auto-Ban")),"no misleading auto-ban on wrong lane");
@@ -388,10 +388,41 @@ class Tests:IClient{
   Check(!SettingsDefaultTray(), "existing tray users default to taskbar");
  }
  static bool SettingsDefaultTray(){return js.Deserialize<Settings>("{\"Tray\":true}").TrayOnly;}
+ static void QualityChecks(){
+  var policy=new UpdatePolicy();
+  var defaults=Settings.Load(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString(),"new.json"));
+  Check(defaults.Accept&&!defaults.Chat&&!defaults.EndChat&&defaults.Spell1==0&&defaults.Spell2==0&&defaults.QueueDelay==-1&&!defaults.BetaUpdates,"fresh defaults are stable and do not send chat or spells");
+  Check(Updates.Source(Updates.PreviewName)!=Updates.Source(Updates.DownloadName),"separate immutable channel filenames");
+  var malformed=new D(session);malformed["actions"]=new object[]{true};Check(!DraftGuard.Valid(malformed),"invalid action list blocked");
+  var overlap=new D(session);overlap["myTeam"]=new[]{Read("{'cellId':2}"),Read("{'cellId':2}")};Check(!DraftGuard.Valid(overlap),"duplicate player cell blocked");
+  var now=DateTime.UtcNow;
+  Check(policy.Finish(false,now)==1800000&&policy.Finish(false,now)==3600000&&policy.Finish(false,now)==7200000&&policy.Finish(false,now)==7200000,"bounded failure backoff");
+  Check(policy.Finish(true,now)==900000&&!policy.CanOpen(now.AddSeconds(59))&&policy.CanOpen(now.AddMinutes(1)),"15 minute reset and one minute page cache");
+  var m=Read("{'version':'1.14.0','beta':{'version':'1.15.0','sha256':'test'},'preview':true}");
+  Check(!UpdatePolicy.Choose(m,false).B("preview")&&UpdatePolicy.Choose(m,false).S("version")=="1.14.0","stable ignores preview");
+  Check(UpdatePolicy.Choose(m,true).B("preview")&&UpdatePolicy.Choose(m,true).S("version")=="1.15.0","beta accepts newer candidate");
+  m["version"]="1.15.1";Check(!UpdatePolicy.Choose(m,true).B("preview"),"stable supersedes stale beta");
+  Check(DraftGuard.Valid(session),"valid planning data");
+  foreach(string key in new[]{"gameId","timer","myTeam","actions","localPlayerCellId"}){
+   var copy=new D(session);copy.Remove(key);Check(!DraftGuard.Valid(copy),"missing draft field "+key);
+  }
+  var bad=new D(session);bad["timer"]=Read("{'phase':'unexpected'}");Check(!DraftGuard.Valid(bad),"unknown draft phase");
+  foreach(var sample in new[]{"C:"+Path.DirectorySeparatorChar+"Users"+(char)92+"private","Bearer secret","player#123","https://example.test","private@example.com","payload {private}","token:secret","fake\nentry"}){
+   var log=new SessionReport();log.Add(sample);Check(log.Report().Contains("[redacted]")&&!log.Report().Contains(sample),"redact sensitive diagnostic");
+  }
+  foreach(var row in new[]{"Test|Missing","{0}|b|c|d|e|f|g","a| |c|d|e|f|g"}){
+   bool invalid=false;try{Window.TranslationRow(row);}catch(InvalidDataException){invalid=true;}
+   Check(invalid,"reject malformed localization row");
+  }
+ }
+ static Settings Example(){
+   return new Settings{Accept=false,AcceptFriends=true,Hover=true,Pick=true,Ban=true,Picks=new[]{"Yuumi","",""},Bans=new[]{"Leona","",""}};
+ }
  [STAThread] static void Main(){
+  QualityChecks();
   OrderChecks();ReceiveOnlyTest();PartyChecks();
   var e=new Engine{Names=new Dictionary<string,int>{{"Yuumi",1},{"Janna",2},{"Leona",3},{"Nautilus",4}},Picks=new HashSet<int>{1,2},Bans=new HashSet<int>{3,4}};
-  var c=new Settings{Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
+  var c=new Settings{Hover=true,Pick=true,Ban=true,AcceptFriends=true,Swap=0,Picks=new[]{"Yuumi","Janna",""},Bans=new[]{"Leona","Nautilus",""}};
   var a=Engine.Actions(session);
   Check(e.Plan(session,c).Single().Body.Contains("false"),"hover only");
   c.Swap=1;Check(e.Plan(session,c).Last().Path.EndsWith("pick-order-swaps/7/request"),"pick order");
@@ -408,13 +439,13 @@ class Tests:IClient{
   c.Swap=0;
   var order=session.Rows("pickOrderSwaps").First();var pos=session.Rows("positionSwaps").First();
   order["state"]="RECEIVED";pos["state"]="RECEIVED";
-  Check(!e.Incoming(session).Any(),"unknown skipped");
+  Check(!e.Incoming(session,c).Any(),"unknown skipped");
   session.Rows("myTeam").First()["puuid"]="friend-1234567";e.Party(Read("{'localMember':{'summonerId':1},'members':[{'summonerId':1},{'summonerId':2,'puuid':'friend-1234567'}]}"));
-  Check(e.Incoming(session).First().Path.EndsWith("pick-order-swaps/7/accept"),"friend pick accept");
-  Check(e.Incoming(session).Last().Path.EndsWith("position-swaps/8/accept"),"friend role accept");
-  var inc=e.Incoming(session).First();Check(e.Due(inc,0,0)&&!e.Due(inc,1,0),"one acceptance per request");
-  order["state"]="AVAILABLE";pos["state"]="AVAILABLE";Check(!e.Incoming(session).Any(),"no incoming");
-  order["state"]="RECEIVED";Check(e.Due(e.Incoming(session).First(),2,0),"next request same friend");
+  Check(e.Incoming(session,c).First().Path.EndsWith("pick-order-swaps/7/accept"),"friend pick accept");
+  Check(e.Incoming(session,c).Last().Path.EndsWith("position-swaps/8/accept"),"friend role accept");
+  var inc=e.Incoming(session,c).First();Check(e.Due(inc,0,0)&&!e.Due(inc,1,0),"one acceptance per request");
+  order["state"]="AVAILABLE";pos["state"]="AVAILABLE";Check(!e.Incoming(session,c).Any(),"no incoming");
+  order["state"]="RECEIVED";Check(e.Due(e.Incoming(session,c).First(),2,0),"next request same friend");
   order["state"]="AVAILABLE";
   ((D)session["timer"])["phase"]="BAN_PICK";a[0]["isInProgress"]=true;
   var job=e.Plan(session,c).Single();
@@ -425,10 +456,10 @@ class Tests:IClient{
   Check(e.Plan(session,c).Single().Champ==2,"backup pick");
   c.Role="top";Check(!e.Plan(session,c).Any(),"role filter");
   var solo=Read(@"{'localPlayerCellId':0,'myTeam':[{'cellId':0,'assignedPosition':''}],'timer':{'phase':'BAN_PICK'},'actions':[[{'id':0,'actorCellId':0,'type':'pick','isInProgress':true}]]}");
-  Check(!e.Plan(solo,new Settings()).Any(),"missing role outside practice");
+  Check(!e.Plan(solo,Example()).Any(),"missing role outside practice");
   e.Practice=Engine.IsPractice(Read("{'gameData':{'queue':{'gameMode':'PRACTICETOOL'}}}"));
-  Check(e.Plan(solo,new Settings()).Single().Champ==1,"practice Yuumi");
-  e.Picks.Clear();Check(e.Plan(solo,new Settings()).Single().Body.Contains("true"),"practice empty pool");
+  Check(e.Plan(solo,Example()).Single().Champ==1,"practice Yuumi");
+  e.Picks.Clear();Check(e.Plan(solo,Example()).Single().Body.Contains("true"),"practice empty pool");
   Check(e.Queue(Read("{'state':'InProgress','playerResponse':'Accepted'}"))==null,"skip accepted");
   Check(e.Queue(Read("{'state':'InProgress','playerResponse':'Declined'}"))==null,"skip declined");
   Check(Updates.Source("version.json").AbsoluteUri=="https://raw.githubusercontent.com/Suppini/DuoDraft/duolink/dist/version.json","public manifest URL");
@@ -442,20 +473,20 @@ class Tests:IClient{
   CatalogRecovery();
   var faulty=new DraftMock{ReceiveOnly=true,Faults=true};
   var retryLog=new List<string>();
-  var recover=new Worker{Live=true,Config=new Settings{Policy=1},Log=retryLog.Add,Status=x=>{},Roster=x=>{},Connect=x=>faulty,Paused=()=>{}};
+  var recover=new Worker{Live=true,Config=new Settings{AcceptFriends=true,Policy=1},Log=retryLog.Add,Status=x=>{},Roster=x=>{},Connect=x=>faulty,Paused=()=>{}};
   faulty.Owner=recover;recover.Run();
   Check(recover.Live&&faulty.Rejected==1,"expired role swap does not pause or repeat after a read timeout");
   Check(faulty.accepted.Count==1&&faulty.accepted[0].EndsWith("/51/accept"),"later incoming request processed after recovery");
   var blocked=new DraftMock{Protected=true};
   int warnings=0;
-  var warningWorker=new Worker{Live=true,Config=new Settings(),Log=x=>{},Status=x=>{},Roster=x=>{},Connect=x=>blocked,Paused=()=>{},Warn=x=>warnings++};
+  var warningWorker=new Worker{Live=true,Config=Example(),Log=x=>{},Status=x=>{},Roster=x=>{},Connect=x=>blocked,Paused=()=>{},Warn=x=>warnings++};
   blocked.Owner=warningWorker;warningWorker.Run();
   Check(warnings==1&&blocked.Selected==0,"protected ban warns once without overriding teammate");
   Check(Window.codes.Select(Updates.FailureText).Distinct().Count()==7,"localized updater fallback for all languages");
   var closed=new Worker();closed.Shutdown();Check(!closed.Live&&closed.Stop,"shutdown disables future work");
   var t=new Tests();t.Sim(true,false,false,1);t.Sim(false,false,false,0);t.Sim(true,true,false,1);t.Sim(true,false,true,0);
   var group=Read("{'localMember':{'puuid':'self-1234567'},'members':[{'puuid':'self-1234567'},{'puuid':'friend-1234567'}]}");
-  var sender=Read("{'puuid':'friend-1234567'}");var duo=new Settings();e.Party(null);
+  var sender=Read("{'puuid':'friend-1234567'}");var duo=Example();e.Party(null);
 
   Check(!e.Trusted(sender,duo),"friend outside party blocked");
   e.Party(group);Check(e.Trusted(sender,duo),"selected duo");
@@ -512,6 +543,9 @@ class Tests:IClient{
   File.WriteAllText(temp,"{\"Picks\":null}");
   Check(Settings.Load(temp).Picks.Length==3&&Settings.Load(temp).Recovery!=null,"null array safely rejected");
   File.Delete(temp+".invalid");File.Delete(temp);
+  var freshSettings=Settings.Load(temp);
+  Check(freshSettings.Accept&&!freshSettings.Pick&&!freshSettings.Hover&&!freshSettings.Ban&&!freshSettings.AcceptFriends&&freshSettings.Swap==0&&freshSettings.Delay.All(x=>x==0)&&freshSettings.Picks.Concat(freshSettings.Bans).All(String.IsNullOrEmpty),"clean install only accepts after start");
+  Example().Save(temp);
   Window.TestFile(temp);
   var map=new Dictionary<string,int>();
   Worker.Register(map,Read("{'name':'Leona','id':89}"));Worker.Register(map,Read("{'name':'Leona','id':60089,'alias':'Jade_Leona'}"));
@@ -529,7 +563,7 @@ class Tests:IClient{
   }
   Check(!Finder.Find(list,"",new[]{"yuumi","Leona"}).Contains("Yuumi"),"exclude existing picks");
   Check(Window.DraftBusy("ChampSelect")&&Window.DraftBusy("ReadyCheck")&&!Window.DraftBusy("InProgress"),"update installation guard");
-  var strict=new Settings{Policy=2};
+  var strict=new Settings{AcceptFriends=true,Policy=2};
   var trades=Read(@"{'localPlayerCellId':2,'myTeam':[{'cellId':1,'puuid':'friend-1234567'},{'cellId':3,'puuid':'other-12345678'}],
     'trades':[{'id':11,'cellId':1,'state':'RECEIVED'}],'positionSwaps':[{'id':12,'cellId':3,'state':'RECEIVED'}],
     'pickOrderSwaps':[{'id':13,'cellId':3,'state':'RECEIVED'}]}");
@@ -537,11 +571,11 @@ class Tests:IClient{
   Check(testDuo.Incoming(trades,strict).Count(x=>x.Path.EndsWith("/decline"))==2,"decline non-duo role and order");
   Check(testDuo.Incoming(trades,strict).Any(x=>x.Path.EndsWith("trades/11/accept")),"strict accepts duo champion");
   Check(!testDuo.Incoming(trades,new Settings()).Any(),"legacy policy never trades champions");
-  Check(new Engine().Incoming(trades,new Settings{Policy=3}).Count(x=>x.Path.EndsWith("/decline"))==3,"decline all");
+  Check(new Engine().Incoming(trades,new Settings{AcceptFriends=true,Policy=3}).Count(x=>x.Path.EndsWith("/decline"))==3,"decline all");
   Check(!new Engine().Incoming(trades,strict).Any(),"unknown duo leaves decisions manual");
   trades.Rows("myTeam").Last().Remove("puuid");
   Check(testDuo.Incoming(trades,strict).Count(j=>j.Path.EndsWith("/decline"))==2,"hidden outsiders declined after mapping duo");
-  Check(!testDuo.Incoming(trades,new Settings{Policy=1}).Any(),"manual policy leaves hidden outsiders alone");
+  Check(!testDuo.Incoming(trades,new Settings{AcceptFriends=true,Policy=1}).Any(),"manual policy leaves hidden outsiders alone");
   trades.Rows("myTeam").First().Remove("puuid");
   Check(!testDuo.Incoming(trades,strict).Any()&&testDuo.UnresolvedRequest,"hidden duo cannot be guessed");
   var offlineLog=new List<string>();string offlineStatus="";
@@ -591,7 +625,7 @@ class Tests:IClient{
    int checks=0;
    f.TestManifest=()=>{System.Threading.Interlocked.Increment(ref checks);return new D{{"version",Updates.Current}};};
    var clock=(Timer)typeof(Window).GetField("timer",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
-   Check(clock.Enabled&&clock.Interval==60000,"automatic checks every minute");
+   Check(clock.Enabled&&clock.Interval==900000,"automatic checks every 15 minutes");
    Action waitCheck=()=>{for(int n=0;n<100;n++){Application.DoEvents();if(controls.OfType<Button>().Any(b=>b.Text=="Jetzt prüfen"))return;System.Threading.Thread.Sleep(10);}};
    controls.OfType<Button>().Single(b=>b.Text=="Updates").PerformClick();
    waitCheck();
@@ -600,6 +634,15 @@ class Tests:IClient{
    Check(checks==2,"manual refresh issues a new check");
    typeof(Timer).GetMethod("OnTick",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(clock,new object[]{EventArgs.Empty});
    waitCheck();Check(checks==3,"timer tick performs a background check without a checkbox");
+   var liveWorker=(Worker)typeof(Window).GetField("worker",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
+   liveWorker.Phase="ChampSelect";
+   typeof(Timer).GetMethod("OnTick",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(clock,new object[]{EventArgs.Empty});
+   Check(checks==3&&clock.Interval==60000,"background checks deferred during draft");
+   liveWorker.Phase="Lobby";
+   var channel=controls.OfType<ComboBox>().Single(b=>b.Name=="UpdateChannel");
+   Check(channel.SelectedIndex==0,"stable by default");
+   channel.SelectedIndex=1;waitCheck();Check(Settings.Load(temp).BetaUpdates,"beta persists");
+   channel.SelectedIndex=0;waitCheck();Check(!Settings.Load(temp).BetaUpdates,"return to stable persists");
    f.TestManifest=null;
    Check(!controls.OfType<CheckBox>().Any(x=>x.Text.Contains("Automatisch nach Updates suchen"))&&controls.OfType<Button>().Single(b=>b.Text=="Versionsverlauf").Visible,"no update checkbox and release history retained");
    var notes=(Panel)controls.Single(el=>el.Name=="PatchNotes");
@@ -631,7 +674,7 @@ class Tests:IClient{
    }
    var sections=(Dictionary<Panel,Button>)typeof(Window).GetField("navigation",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(f);
    Check(sections.Count==9&&sections.Values.All(b=>b.Bottom<=b.Parent.ClientSize.Height&&!sections.Values.Any(other=>other!=b&&b.Bounds.IntersectsWith(other.Bounds))),"nine navigation targets fit the sidebar");
-   var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"auto accept off on first launch");ac.Checked=true;
+   var ac=controls.OfType<CheckBox>().Single(x=>x.Text.Contains("Auto-Accept"));Check(!ac.Checked,"existing auto accept preference preserved");ac.Checked=true;
    var s=Settings.Load(temp);
    Check(s.Folder==@"C:\Riot Games\League of Legends","trim quotes");
    Check(s.Accept&&s.Delay[0]==150,"save and reload");
@@ -713,8 +756,9 @@ class Tests:IClient{
    foreach(int languageIndex in new[]{1,2,3,4,5,6,0}){
     languages.SelectedIndex=languageIndex;Application.DoEvents();
     var cfg=Settings.Load(temp);
+    Check(controls.OfType<ComboBox>().Single(b=>b.Name=="UpdateChannel").Items[0].ToString()==words["Stabil"][languageIndex],"localized channel "+cfg.Language);
     Check(controls.Single(el=>el.Name=="Overview").Text==words["Übersicht"][languageIndex],"overview button "+cfg.Language);
-    Check(noteBody.Text.Contains(words["Die Championliste lädt im Hintergrund."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
+    Check(noteBody.Text.Contains(words["Neue Profile starten nur mit Auto-Accept."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
@@ -742,7 +786,7 @@ class Tests:IClient{
    Check(clock.Enabled,"automatic checks remain enabled after language and page changes");
    bool bad=false;try{f.Offer(new D{{"version","2.0.0"},{"sha256",new string('z',64)}});}catch(IOException){bad=true;}
    Check(bad&&!install.Visible,"bad manifest ignored");
-   f.Offer(new D{{"version","1.13.2"},{"sha256",new string('a',64)}});
+   f.Offer(new D{{"version","1.14.1"},{"sha256",new string('a',64)}});
    Check(install.Visible&&worker.Live,"manual install offered in live mode");
    worker.Phase="ChampSelect";install.PerformClick();Check(worker.Live&&install.Enabled,"no update in draft");worker.Phase="InProgress";
    if(Environment.GetEnvironmentVariable("PD_CAPTURE")=="1"){

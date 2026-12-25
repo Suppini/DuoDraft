@@ -177,6 +177,7 @@ public partial class Window:Form {
   LoadIcons();BuildProfiles();BindLanguage(this);loading=false;Pause();RefreshDesign();RenderLanguage();Log("Pausiert · keine automatischen Aktionen");
   if(!testing&&!firstLaunch&&Environment.GetCommandLineArgs().Contains("--minimized"))Shown+=(o,e)=>WindowState=FormWindowState.Minimized;
   if(initial.Recovery!=null)Log(initial.Recovery);
+  if(!testing&&Updates.RolledBack())Log("Vorherige Version wiederhergestellt");
   if(firstLaunch)Shown+=(o,e)=>FirstLanguage();
   if(!testing)Shown+=(o,e)=>new Thread(worker.Run){IsBackground=true}.Start();
   Shown+=(o,e)=>{if(!testing)Updates.Cleanup();StartUpdateChecks();};
@@ -189,7 +190,7 @@ public partial class Window:Form {
   using(var gate=new Mutex(true,"DuoLinkDesktop_4351",out unique)){
    if(!unique){signal.Set();return;}
    Application.EnableVisualStyles();Application.SetCompatibleTextRenderingDefault(false);var window=new Window();
-   window.Shown+=(o,e)=>window.WatchOpen(signal);
+   window.Shown+=(o,e)=>{window.WatchOpen(signal);Updates.ConfirmLaunch(args);};
    Application.Run(window);
   }
  }

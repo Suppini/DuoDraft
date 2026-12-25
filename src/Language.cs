@@ -51,12 +51,20 @@ public partial class Window {
    }
   }
  }
+ internal static string[] TranslationRow(string row){
+  var parts=row.Split('|');
+  if(parts.Length!=codes.Length||parts.Any(String.IsNullOrWhiteSpace))throw new InvalidDataException();
+  foreach(var value in parts){
+    if(value.Contains("{0}")!=parts[0].Contains("{0}")||value.Replace("{0}","").IndexOfAny(new[]{'{','}'})>=0)throw new InvalidDataException();
+  }
+  return parts;
+ }
  void ReadLanguage(){
   using(var r=new StreamReader(typeof(Window).Assembly.GetManifestResourceStream("Languages.txt"))){
    string row;
    while((row=r.ReadLine())!=null){
     if(row.Length==0)continue;
-    var parts=row.Split(new char[]{'|'});if(parts.Length!=7||parts.Any(String.IsNullOrWhiteSpace))throw new InvalidDataException(row);
+    var parts=TranslationRow(row);
     words.Add(parts[0],parts);
    }
   }
@@ -123,20 +131,20 @@ public partial class Window {
   LabelAt(bar,"Sprache",24,24,220,43,Lilac,13,true);
   language=List(bar,302,31,394,languages,lang);language.Name="Language";
   language.SelectedIndexChanged+=(o,e)=>{if(!loading&&language.SelectedIndex>=0){lang=language.SelectedIndex;RenderLanguage();AutoSave();}};
-  var news=CardAt(updatesPage,0,160,720,288);
+  var news=CardAt(updatesPage,0,188,720,260);
   var newsTitle=LabelAt(news,"",24,15,670,40,Lilac,14,true);
   redrawLanguage.Add(()=>newsTitle.Text=String.Format(T("Neu in {0}"),Updates.Current));
-  var changes=Add(news,new Panel(),24,61,672,143);
+  var changes=Add(news,new Panel(),24,60,672,125);
   changes.Name="PatchNotes";changes.AutoScroll=true;changes.TabStop=true;
   var body=LabelAt(changes,"",0,0,640,32,Ink,11);
   body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
   body.AutoSize=true;body.MaximumSize=new Size(640,0);
-  string[] notes={"Die Championliste lädt im Hintergrund.","Auto-Accept bleibt bei verzögerter Liste verfügbar."};
+  string[] notes={"Neue Profile starten nur mit Auto-Accept.","Updates alle 15 Minuten. Beta ist optional.","Unklare Draftdaten blockieren automatische Aktionen."};
   redrawLanguage.Add(()=>{
    changes.AutoScrollPosition=Point.Empty;
    body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));
   });
-  Btn(news,"Versionsverlauf",24,221,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
+  Btn(news,"Versionsverlauf",24,195,262,()=>{try{System.Diagnostics.Process.Start("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}catch{Log("https://github.com/Suppini/DuoDraft/blob/duolink/CHANGELOG.md");}});
  }
  readonly Dictionary<Control,string> helpKeys=new Dictionary<Control,string>();
  void Hint(Control target,string key){helpKeys[target]=key;}
@@ -165,7 +173,7 @@ public partial class Window {
  }
  void RenderUpdates(){
   installedVersion.Text=T("Installiert")+"   v"+Updates.Current;
-  onlineVersion.Text=T("Online")+"   "+(remoteVersion==""?"—":"v"+remoteVersion);
+  onlineVersion.Text=T("Online")+"   "+(remoteVersion==""?"—":"v"+remoteVersion+(available!=null&&available.B("preview")?" · Beta":""));
   updateState.Text=checking?T("Prüfe …"):checkedAt=="offline"?T("offline"):checkedAt==""?
    "—":T("Geprüft um")+" "+checkedAt;
   update.Text=T(checking?"Prüfe …":"Jetzt prüfen");installButton.Text=T(installing?"Lädt …":"Aktualisieren");

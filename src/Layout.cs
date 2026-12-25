@@ -50,7 +50,7 @@ public partial class Window {
    b.FlatAppearance.MouseOverBackColor=on?Lilac:Mix(Card,Contrast(Card),9);
   }
   heading.Text=navigation[show].Text;
-  if(enteringUpdates)CheckUpdate(false);
+  if(enteringUpdates)OnUpdatePage();
  }
  TextBox TextField(Panel card,int x,int y,int width,string value){
   var frame=Add(card,new Panel(),x,y,width,46);frame.BackColor=Bg;

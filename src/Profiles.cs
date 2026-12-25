@@ -40,7 +40,7 @@ public partial class Window {
  void Persist(Settings c){
   var copy=c.CopyForProfile();
   profiles[selected]=copy;
-  c.Language=codes[lang];c.Profiles=profiles;c.Titles=titles;c.SelectedProfile=selected;c.Theme=theme;c.Custom=custom;
+  c.BetaUpdates=channel.SelectedIndex==1;c.Language=codes[lang];c.Profiles=profiles;c.Titles=titles;c.SelectedProfile=selected;c.Theme=theme;c.Custom=custom;
   c.Save(file);
  }
  int OutgoingMode {get{return swap.SelectedIndex>=1&&swap.SelectedIndex<=3?swap.SelectedIndex:0;}}

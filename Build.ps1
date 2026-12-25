@@ -22,3 +22,7 @@ $version = [Reflection.AssemblyName]::GetAssemblyName($app).Version.ToString(3)
 $hash = (Get-FileHash $app -Algorithm SHA256).Hash.ToLowerInvariant()
 @{version=$version;sha256=$hash} | ConvertTo-Json -Compress | Set-Content "$dir\version.json" -Encoding ASCII
 Write-Output "Suppinis Auto Accept Tool $version SHA256 $hash"
+if ($env:GITHUB_ACTIONS -eq 'true') {
+    & $csc @flags /target:winexe /main:FailedStart "/out:$dir\FailedStart.exe" @files ../ci/FailedStart.cs
+    if ($LASTEXITCODE) { throw 'Failure simulator compilation failed' }
+}
