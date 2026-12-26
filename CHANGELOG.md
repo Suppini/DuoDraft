@@ -4,6 +4,14 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. League inputs in automated checks are simulated. Windows release builds and their verification runs are linked below.
 
+## 1.15.1 Beta · 26 December 2026
+
+- [Beta source](https://github.com/Suppini/DuoDraft/tree/146b8dd36083de7bc8423336012e038253b2b67d). Stable remains on 1.15.0. Choose Beta in Updates to try the connection changes. Returning to Stable does not downgrade the installed app.
+- Check the local League status before loading the catalog. A paused client in the None phase uses the bundled champion list. Asset requests use a separate connection group and skip bundled portraits.
+- Allow 4.5 seconds for initial and recovery status reads. Regular status reads and action timeouts remain at 1.8 seconds. Report a restored connection without automatically resuming a paused session.
+- [Windows verification](https://github.com/Suppini/DuoDraft/actions/runs/51919433653) passed 803 checks, including simulated timeouts, replacement from 1.15.0 and rollback with settings preserved. The real League connection and in-app download click remain unverified.
+- Unsigned beta executable, SHA-256 `6b30ad766c7fbe4ee0f081d0864d0211dad921dc1b294ad7833c700af732f98a`.
+
 ## 1.15.0 · 25 December 2026
 
 - Fixed a regression in 1.14.1 that left solo Classic custom drafts waiting for practice mode. Known non-practice modes now use the normal role filter. Unknown modes wait for fresh data. Roleless solo drafts cannot restart matchmaking.
