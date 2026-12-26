@@ -117,7 +117,7 @@ public partial class Window:Form {
   var issue=InspectEditor(c);
   if(live||issue==ProfileIssue.Folder||issue==ProfileIssue.Duplicate){
    if(issue!=ProfileIssue.Folder&&issue!=ProfileIssue.Duplicate&&
-      (!worker.Connected||worker.Config.Folder!=c.Folder)){Log("League starten und auf Verbindung warten.");return;}
+      (!worker.Connected||worker.Config.Folder!=c.Folder)){Log(worker.LastInterruption!=null&&!worker.Connected?"Verbindung wird geprüft …":"League starten und auf Verbindung warten.");return;}
    if(issue!=ProfileIssue.None){Log(ProfileCheck.Message(issue));return;}
   }
   try{Persist(c);}catch(Exception ex){Log("Speichern fehlgeschlagen · "+ex.GetType().Name);return;}
@@ -171,7 +171,7 @@ public partial class Window:Form {
   worker.Status=s=>Ui(()=>{currentStatus=s;RenderStatus();});
   worker.Roster=arr=>Ui(()=>{SetRoster(arr);bundledRoster=false;});
   ActiveControl=draftTab;
-  LoadIcons();BuildProfiles();BindLanguage(this);loading=false;Pause();RefreshDesign();RenderLanguage();Log("Pausiert · keine automatischen Aktionen");
+  LoadIcons();worker.EmbeddedNames=roster.ToArray();BuildProfiles();BindLanguage(this);loading=false;Pause();RefreshDesign();RenderLanguage();Log("Pausiert · keine automatischen Aktionen");
   if(!testing&&!firstLaunch&&Environment.GetCommandLineArgs().Contains("--minimized"))Shown+=(o,e)=>WindowState=FormWindowState.Minimized;
   if(initial.Recovery!=null)Log(initial.Recovery);
   if(!testing&&Updates.RolledBack())Log("Vorherige Version wiederhergestellt");

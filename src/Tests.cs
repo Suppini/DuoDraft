@@ -97,12 +97,38 @@ class RecoveryClient:IClient{
     if(name=="pickTimeout")Check(c.picks==1,"ambiguous pick not repeated");
   }
  }
+ sealed class SlowStatusClient : IClient {
+  internal Worker Owner;
+  internal int Polls,Other,Writes;
+  public object Call(string path,string method="GET",string body=null){
+   if(method!="GET")Writes++;
+   if(path!=Client.PhasePath){Other++;return null;}
+   Polls++;
+   if(Polls==2||Polls==3||Polls==4)throw new System.Net.WebException("mock",System.Net.WebExceptionStatus.Timeout);
+   if(Polls>=6)Owner.Stop=true;
+   return "None";
+  }
+ }
+ static void SlowStatusRecovery(){
+  Check(Client.TimeoutFor(Client.PhasePath,"GET",true)==4500,"longer initial and recovery status budget");
+  Check(Client.TimeoutFor(Client.PhasePath,"GET",false)==1800,"regular status budget");
+  Check(Client.TimeoutFor(Engine.Ready,"POST",true)==1800,"writes unchanged during recovery");
+  var mock=new SlowStatusClient();
+  var messages=new List<string>();
+  int connections=0;
+  var w=new Worker{Config=new Settings(),Connect=p=>{connections++;return mock;},Status=s=>{},Log=messages.Add,Paused=()=>{},Roster=a=>{}};
+  mock.Owner=w;w.Run();
+  Check(connections==2&&mock.Polls==6&&w.Connected&&!w.Live,"fresh connection after three status timeouts stays paused");
+  Check(mock.Other==0&&mock.Writes==0,"paused idle reconnect sends only status reads");
+  Check(messages.Count(x=>x=="Verbindung wiederhergestellt")==1,"one visible recovery after outage");
+ }
  class CatalogMock:IClient {
    internal Worker Owner;
-   internal int posts,reads,fallback,attempts;
+   internal int posts,reads,fallback,attempts,icons;
    internal bool published,slow;
    internal readonly System.Threading.ManualResetEvent ready=new System.Threading.ManualResetEvent(false);
    public object Call(string path,string method="GET",string body=null){
+     if(path.Contains("/champion-icons/")){icons++;return null;}
      if(path.EndsWith("champion-summary.json")){
        if(++attempts==1){
          if(!ready.WaitOne(1200))slow=true;
@@ -118,8 +144,9 @@ class RecoveryClient:IClient{
  }
  static void CatalogRecovery(){
    var mock=new CatalogMock();
-   var worker=new Worker{Live=true,Config=new Settings{Accept=true},Connect=p=>mock,Status=p=>{},Log=p=>{},Paused=()=>mock.Owner.Stop=true,Roster=a=>mock.published=a.Contains("Leona")};
+   var worker=new Worker{Live=true,Config=new Settings{Accept=true},Connect=p=>mock,Status=p=>{},Log=p=>{},Paused=()=>mock.Owner.Stop=true,EmbeddedNames=new[]{"Yuumi","Leona"},Portrait=(n,b)=>{},Roster=a=>mock.published=a.Contains("Leona")};
    mock.Owner=worker;worker.Run();
+   Check(mock.icons==0,"embedded icons require no client requests");
    Check(!mock.slow&&mock.posts==1,"ready check completes once while catalog request is blocked");
    Check(mock.fallback==1&&worker.Live&&worker.Connected,"catalog timeout reaches fallback without disconnecting");
    Check(mock.published&&mock.attempts==2,"full catalog automatically replaces partial list");
@@ -587,6 +614,7 @@ class RecoveryClient:IClient{
   Check(Updates.RevisionUri("version.json",revision).AbsolutePath.EndsWith("/"+revision+"/dist/version.json")&&Updates.RevisionUri("DuoLink.exe",revision).AbsolutePath.EndsWith("/"+revision+"/dist/DuoLink.exe"),"same revision for manifest and app");
   bool badRef=false;try{Updates.RevisionUri("DuoLink.exe","../main");}catch(ArgumentException){badRef=true;}Check(badRef,"reject invalid revision");
   bool refused=false;try{Updates.Source("../other.exe");}catch(ArgumentException){refused=true;}Check(refused,"reject unknown update path");
+  SlowStatusRecovery();
   CatalogRecovery();
   var faulty=new DraftMock{ReceiveOnly=true,Faults=true};
   var retryLog=new List<string>();
@@ -903,7 +931,7 @@ class RecoveryClient:IClient{
     }
     Check(controls.OfType<ComboBox>().Single(b=>b.Name=="UpdateChannel").Items[0].ToString()==words["Stabil"][languageIndex],"localized channel "+cfg.Language);
     Check(controls.Single(el=>el.Name=="Overview").Text==words["Übersicht"][languageIndex],"overview button "+cfg.Language);
-    Check(noteBody.Text.Contains(words["Systemdiagnose in den Einstellungen."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
+    Check(noteBody.Text.Contains(words["Client-Status hat beim Verbinden Vorrang."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);

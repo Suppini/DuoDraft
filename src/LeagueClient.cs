@@ -16,6 +16,13 @@ public class Client : IClient
     readonly System.Threading.CancellationToken stop;
     string auth;
     int port;
+    bool awaitingStatus = true;
+    internal const string PhasePath = "/lol-gameflow/v1/gameflow-phase";
+    internal static int TimeoutFor(string path, string method, bool recovering)
+    {
+        if (method == "GET" && path == PhasePath && recovering) return 4500;
+        return method == "GET" && path.EndsWith("/champion-summary.json") ? 6500 : 1800;
+    }
     public static string Locate(string folder)
     {
         if (!String.IsNullOrEmpty(folder) && !folder.StartsWith(@"\\") &&
@@ -76,7 +83,11 @@ public class Client : IClient
         {
             req.Proxy = null;
             req.AllowAutoRedirect = false;
-            req.Timeout = req.ReadWriteTimeout = path.EndsWith("/champion-summary.json") ? 6500 : 1800;
+            bool status = method == "GET" && path == PhasePath;
+            req.Timeout = req.ReadWriteTimeout = TimeoutFor(path, method, awaitingStatus);
+            if (path.StartsWith("/lol-game-data/") || path.EndsWith("/owned-champions-minimal"))
+                req.ConnectionGroupName = "catalog";
+            if (status) awaitingStatus = true; // Keep recovery budget after a failed read.
             req.ServerCertificateValidationCallback = (sender, cert, chain, errors) =>
                 req.RequestUri.Host == "127.0.0.1" && req.RequestUri.Port == port && cert != null;
             req.Method = method;
@@ -104,7 +115,9 @@ public class Client : IClient
                         }
                     }
                     var text = new StreamReader(res.GetResponseStream()).ReadToEnd();
-                    return text.Length == 0 ? null : new JavaScriptSerializer().DeserializeObject(text);
+                    var value = text.Length == 0 ? null : new JavaScriptSerializer().DeserializeObject(text);
+                    if (status && !String.IsNullOrEmpty(value as string)) awaitingStatus = false;
+                    return value;
                 }
             }
             catch (WebException e)

@@ -302,11 +302,13 @@ public partial class Worker
                     if (Report != null)
                         client = new DiagnosticClient(client, Report);
                     path = c.Folder;
-                    BeginCatalog(client);
+                    generation++;
+                    catalog = null;
+                    e.Names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 }
-                var now = clock.ElapsedMilliseconds;
                 reason = "Client-Status";
-                string p = client.Call("/lol-gameflow/v1/gameflow-phase") as string;
+                string p = client.Call(Client.PhasePath) as string;
+                var now = clock.ElapsedMilliseconds;
                 if (String.IsNullOrEmpty(p))
                     throw new IOException();
                 if (Phase != p)
@@ -316,7 +318,11 @@ public partial class Worker
                 Phase = p;
                 bool restoring = !Connected && LastInterruption != null;
                 Connected = true;
-                PublishCatalog();
+                // Let an idle, paused client settle. The embedded list supports offline editing.
+                if (catalog == null && (live || p != "None"))
+                    BeginCatalog(client);
+                if (catalog != null)
+                    PublishCatalog();
                 lastError = "";
                 if (p != "ChampSelect")
                 {
@@ -374,14 +380,18 @@ public partial class Worker
                 string countdown = !live ? null
                                          : queue.Tick(client, p, observed, now, c.QueueDelay,
                                                       () => Live && !Stop && Config == c, Log, Trace);
-                Status(countdown ?? (catalog.Full == null && catalog.Delayed && e.Names.Count == 0
+                Status(countdown ?? (catalog != null && catalog.Full == null && catalog.Delayed && e.Names.Count == 0
                                          ? "Verbunden · Championliste lädt …"
                                          : "Verbunden  /  " + p));
                 if (p == "ReadyCheck" && c.Accept)
                     ReadyCheck(c, now, live);
                 else if (p == "ChampSelect")
                     Draft(c, now, live);
-                if (restoring) Trace("client connection restored");
+                if (restoring)
+                {
+                    Trace("client connection restored");
+                    Log("Verbindung wiederhergestellt");
+                }
                 failures = 0;
                 shutdown.Token.WaitHandle.WaitOne(p == "ChampSelect" || p == "ReadyCheck" ? 130
                                                   : p == "InProgress"                     ? 2000

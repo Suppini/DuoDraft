@@ -316,3 +316,8 @@ Diagnoseberichte zeigen Verbindungsabbrüche.|Diagnostic reports show connection
 Mitgeliefert|Bundled offline list|Yerleşik çevrimdışı liste|Liste hors ligne intégrée|Lista sin conexión incluida|Встроенный список|Wbudowana lista offline
 Ban unbestätigt|Ban unconfirmed|Yasak doğrulanmadı|Ban non confirmé|Bloqueo sin confirmar|Бан не подтверждён|Blokada niepotwierdzona
 Solo-Drafts mit erkanntem Spielmodus laufen weiter.|Solo drafts continue once the game mode is known.|Oyun modu belirlenince tek kişilik seçim devam eder.|La sélection en solo reprend dès que le mode est connu.|La selección en solitario continúa al detectar el modo de juego.|Одиночный выбор продолжается после определения режима игры.|Wybór solo jest kontynuowany po wykryciu trybu gry.
+
+Verbindung wiederhergestellt|Connection restored|Bağlantı yeniden kuruldu|Connexion rétablie|Conexión restablecida|Соединение восстановлено|Połączenie przywrócone
+Client-Status hat beim Verbinden Vorrang.|Client status is checked first.|Önce istemci durumu kontrol edilir.|L’état du client est vérifié en premier.|Primero se comprueba el estado del cliente.|Сначала проверяется состояние клиента.|Najpierw sprawdzany jest stan klienta.
+Mehr Zeit für den Verbindungsaufbau.|More time to establish a connection.|Bağlantı kurmak için daha fazla süre.|Plus de temps pour établir la connexion.|Más tiempo para establecer la conexión.|Больше времени на подключение.|Więcej czasu na nawiązanie połączenia.
+Vorhandene Bilder werden lokal geladen.|Bundled portraits load locally.|Yerleşik resimler yerel olarak yüklenir.|Les portraits intégrés sont chargés localement.|Los retratos incluidos se cargan localmente.|Встроенные портреты загружаются локально.|Wbudowane portrety są wczytywane lokalnie.

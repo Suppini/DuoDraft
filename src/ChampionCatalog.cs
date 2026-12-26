@@ -8,6 +8,8 @@ public partial class Worker
 {
     public Action<string[]> Roster;
     public Action<string, byte[]> Portrait;
+    // Snapshot taken on the UI thread, never read the live image dictionary here.
+    internal string[] EmbeddedNames = new string[0];
     volatile int generation;
     // A disconnected client's background thread can only write to its own mailbox.
     sealed class Catalog
@@ -87,13 +89,16 @@ public partial class Worker
         int token = ++generation;
         if (Portrait == null)
             return;
+        var embedded = new HashSet<string>(EmbeddedNames, StringComparer.OrdinalIgnoreCase);
+        var missing = names.Where(n => !embedded.Contains(n.Key)).ToArray();
+        if (missing.Length == 0) return;
         var first = Config.Picks.Concat(Config.Bans).ToArray();
         new Thread(
             () =>
             {
-                foreach (var x in names.OrderByDescending(n => first.Contains(n.Key)).ThenBy(n => n.Key))
+                foreach (var x in missing.OrderByDescending(n => first.Contains(n.Key)).ThenBy(n => n.Key))
                 {
-                    if (Stop || generation != token)
+                    if (Stop || generation != token || !Connected)
                         return;
                     try
                     {
@@ -102,8 +107,10 @@ public partial class Worker
                         if (bytes != null && bytes.Length > 0 && !Stop && generation == token)
                             Portrait(x.Key, bytes);
                     }
-                    catch
+                    catch (Exception ex)
                     {
+                        if (ex is TimeoutException || ex is System.Net.WebException || ex is IOException)
+                            return;
                     }
                     Thread.Sleep(20);
                 }

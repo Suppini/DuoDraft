@@ -139,7 +139,7 @@ public partial class Window {
   var body=LabelAt(changes,"",0,0,640,32,Ink,11);
   body.Name="PatchText";body.AutoEllipsis=false;body.UseMnemonic=false;
   body.AutoSize=true;body.MaximumSize=new Size(640,0);
-  string[] notes={"Systemdiagnose in den Einstellungen.","Profilprüfung vor dem Start.","Solo-Drafts mit erkanntem Spielmodus laufen weiter."};
+  string[] notes={"Client-Status hat beim Verbinden Vorrang.","Mehr Zeit für den Verbindungsaufbau.","Vorhandene Bilder werden lokal geladen."};
   redrawLanguage.Add(()=>{
    changes.AutoScrollPosition=Point.Empty;
    body.Text=String.Join("\r\n\r\n",notes.Select(note=>"•  "+T(note)));
