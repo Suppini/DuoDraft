@@ -126,19 +126,19 @@ class RecoveryClient:IClient{
  sealed class SlowStatusClient : IClient {
   internal Worker Owner;
   internal int Polls,Other,Writes;
+  internal bool Isolated;
   public object Call(string path,string method="GET",string body=null){
    if(method!="GET")Writes++;
    if(path!=Client.PhasePath){Other++;return null;}
    Polls++;
-   if(Polls==2||Polls==3||Polls==4)throw new System.Net.WebException("mock",System.Net.WebExceptionStatus.Timeout);
+   if(Isolated ? Polls%2==0 : (Polls==2||Polls==3||Polls==4))throw new System.Net.WebException("mock",System.Net.WebExceptionStatus.Timeout);
    if(Polls>=9)Owner.Stop=true;
    return Polls==1?"None":Polls==5?"Lobby":Polls==6?"ReadyCheck":Polls==7?"ChampSelect":"Matchmaking";
   }
  }
  static void SlowStatusRecovery(){
-  Check(Client.TimeoutFor(Client.PhasePath,"GET",true)==4500,"longer initial and recovery status budget");
-  Check(Client.TimeoutFor(Client.PhasePath,"GET",false)==1800,"regular status budget");
-  Check(Client.TimeoutFor(Engine.Ready,"POST",true)==1800,"writes unchanged during recovery");
+  Check(Client.TimeoutFor(Client.PhasePath,"GET")==4500,"regular status budget");
+  Check(Client.TimeoutFor(Engine.Ready,"POST")==1800,"writes unchanged during recovery");
   var mock=new SlowStatusClient();
   var messages=new List<string>();
   int connections=0;
@@ -147,6 +147,14 @@ class RecoveryClient:IClient{
   Check(connections==2&&mock.Polls==9&&w.Connected&&!w.Live,"fresh connection after three status timeouts stays paused");
   Check(mock.Other==0&&mock.Writes==0,"paused reconnect across lobby, queue, ready check and draft only reads status");
   Check(messages.Count(x=>x=="Verbindung wiederhergestellt")==1,"one visible recovery after outage");
+  mock=new SlowStatusClient{Isolated=true};
+  messages.Clear();connections=0;
+  var states=new List<string>();
+  w=new Worker{IdleInterval=10,Config=new Settings(),Connect=p=>{connections++;return mock;},Status=states.Add,Log=messages.Add,Paused=()=>{},Roster=a=>{}};
+  mock.Owner=w;w.Run();
+  Check(connections==1&&mock.Polls==9&&w.Connected&&mock.Writes==0,"isolated phase timeouts recover in place");
+  Check(!states.Any(x=>x.Contains("geprüft"))&&!messages.Contains("Verbindung wiederhergestellt"),"isolated phase timeouts stay quiet");
+  Check(states.Any(x=>x.Contains("Lobby"))&&states.Last().Contains("Matchmaking"),"successful phases still displayed");
  }
  class CatalogMock:IClient {
    internal Worker Owner;

@@ -316,6 +316,7 @@ public partial class Worker
     }
     internal volatile string LastInterruption;
     int failures;
+    bool quietPhaseRetry;
 
     string lastDraft = null;
     readonly Requeue queue = new Requeue();
@@ -352,6 +353,7 @@ public partial class Worker
                     client = Connect(c.Folder);
                     if (Report != null)
                         client = new DiagnosticClient(client, Report);
+                    quietPhaseRetry = false;
                     path = c.Folder;
                     generation++;
                     catalog = null;
@@ -367,7 +369,9 @@ public partial class Worker
                 if (Report != null && (old != c || wasLive != live))
                     Report.Options(c, live);
                 Phase = p;
-                bool restoring = !Connected && LastInterruption != null;
+                bool restoring = !Connected && LastInterruption != null && !quietPhaseRetry;
+                if (quietPhaseRetry) Trace("phase retry succeeded");
+                quietPhaseRetry = false;
                 Connected = true;
                 if (!live || !Live)
                 {
@@ -460,6 +464,10 @@ public partial class Worker
                                (ex is FileNotFoundException || ex is DirectoryNotFoundException);
                 if (!waiting && Report != null && lastError != reason + " · " + Problem(ex))
                     Report.Error(reason, ex);
+                // Suppress only the first isolated phase timeout. Invalidate actions immediately.
+                var webError = ex as System.Net.WebException;
+                quietPhaseRetry = Connected && failures == 0 && reason == "Client-Status" &&
+                    (ex is TimeoutException || (webError != null && webError.Status == System.Net.WebExceptionStatus.Timeout));
                 if (Connected && failures == 0)
                     LastInterruption = DateTime.Now.ToString("HH:mm:ss");
                 Connected = false;
@@ -470,7 +478,7 @@ public partial class Worker
                     ++failures <= 2)
                 {
                     Trace("read retry=" + failures + " " + reason);
-                    Status("Verbindung wird geprüft …");
+                    if (!quietPhaseRetry) Status("Verbindung wird geprüft …");
                     shutdown.Token.WaitHandle.WaitOne(250 * failures);
                     continue;
                 }
