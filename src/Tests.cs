@@ -29,7 +29,7 @@ class Tests:IClient{
  }
  void Sim(bool live,bool fail,bool lost,int expected){
   posts=step=0;reject=fail;disconnect=lost;
-  w=new Worker{Config=new Settings{Accept=true},Live=live,Connect=s=>this,Log=s=>{},Status=s=>{},Paused=()=>w.Stop=true,Roster=a=>{}};
+  w=new Worker{IdleInterval=20,Config=new Settings{Accept=true},Live=live,Connect=s=>this,Log=s=>{},Status=s=>{},Paused=()=>w.Stop=true,Roster=a=>{}};
   w.Run();Check(posts==expected&&(lost?!w.Live:w.Live==live),"Queue live="+live+" reject="+fail+" lost="+lost+" posts="+posts);
  }
 class RecoveryClient:IClient{
@@ -97,6 +97,32 @@ class RecoveryClient:IClient{
     if(name=="pickTimeout")Check(c.picks==1,"ambiguous pick not repeated");
   }
  }
+ sealed class WakeClient:IClient {
+  internal Worker Owner;
+  internal int accepts, polls;
+  public object Call(string path,string method="GET",string body=null){
+   if(path==Client.PhasePath){polls++;return "ReadyCheck";}
+   if(path==Engine.Ready)return Read("{'state':'InProgress','playerResponse':'None'}");
+   if(path.EndsWith("/accept")){accepts++;Owner.Stop=true;}
+   return null;
+  }
+ }
+ static void PausedWakeTest(){
+  var mock=new WakeClient();
+  using(var idle=new System.Threading.ManualResetEvent(false)){
+   var w=new Worker{Config=new Settings(),Connect=p=>mock,Status=s=>idle.Set(),Log=s=>{},Paused=()=>{}};
+   mock.Owner=w;
+   var thread=new System.Threading.Thread(w.Run){IsBackground=true};
+   thread.Start();
+   try{
+    Check(idle.WaitOne(2000),"paused worker reports status");
+    System.Threading.Thread.Sleep(450);
+    Check(mock.polls==1&&mock.accepts==0,"paused ready check stays quiet");
+    w.Live=true;
+    Check(thread.Join(2000)&&mock.accepts==1&&mock.polls==2,"start wakes immediately and checks fresh phase");
+   }finally{w.Shutdown();thread.Join(2000);}
+  }
+ }
  sealed class SlowStatusClient : IClient {
   internal Worker Owner;
   internal int Polls,Other,Writes;
@@ -105,8 +131,8 @@ class RecoveryClient:IClient{
    if(path!=Client.PhasePath){Other++;return null;}
    Polls++;
    if(Polls==2||Polls==3||Polls==4)throw new System.Net.WebException("mock",System.Net.WebExceptionStatus.Timeout);
-   if(Polls>=6)Owner.Stop=true;
-   return "None";
+   if(Polls>=9)Owner.Stop=true;
+   return Polls==1?"None":Polls==5?"Lobby":Polls==6?"ReadyCheck":Polls==7?"ChampSelect":"Matchmaking";
   }
  }
  static void SlowStatusRecovery(){
@@ -116,10 +142,10 @@ class RecoveryClient:IClient{
   var mock=new SlowStatusClient();
   var messages=new List<string>();
   int connections=0;
-  var w=new Worker{Config=new Settings(),Connect=p=>{connections++;return mock;},Status=s=>{},Log=messages.Add,Paused=()=>{},Roster=a=>{}};
+  var w=new Worker{IdleInterval=20,Config=new Settings(),Connect=p=>{connections++;return mock;},Status=s=>{},Log=messages.Add,Paused=()=>{},Roster=a=>{}};
   mock.Owner=w;w.Run();
-  Check(connections==2&&mock.Polls==6&&w.Connected&&!w.Live,"fresh connection after three status timeouts stays paused");
-  Check(mock.Other==0&&mock.Writes==0,"paused idle reconnect sends only status reads");
+  Check(connections==2&&mock.Polls==9&&w.Connected&&!w.Live,"fresh connection after three status timeouts stays paused");
+  Check(mock.Other==0&&mock.Writes==0,"paused reconnect across lobby, queue, ready check and draft only reads status");
   Check(messages.Count(x=>x=="Verbindung wiederhergestellt")==1,"one visible recovery after outage");
  }
  class CatalogMock:IClient {
@@ -614,6 +640,7 @@ class RecoveryClient:IClient{
   Check(Updates.RevisionUri("version.json",revision).AbsolutePath.EndsWith("/"+revision+"/dist/version.json")&&Updates.RevisionUri("DuoLink.exe",revision).AbsolutePath.EndsWith("/"+revision+"/dist/DuoLink.exe"),"same revision for manifest and app");
   bool badRef=false;try{Updates.RevisionUri("DuoLink.exe","../main");}catch(ArgumentException){badRef=true;}Check(badRef,"reject invalid revision");
   bool refused=false;try{Updates.Source("../other.exe");}catch(ArgumentException){refused=true;}Check(refused,"reject unknown update path");
+  PausedWakeTest();
   SlowStatusRecovery();
   CatalogRecovery();
   var faulty=new DraftMock{ReceiveOnly=true,Faults=true};
@@ -931,7 +958,7 @@ class RecoveryClient:IClient{
     }
     Check(controls.OfType<ComboBox>().Single(b=>b.Name=="UpdateChannel").Items[0].ToString()==words["Stabil"][languageIndex],"localized channel "+cfg.Language);
     Check(controls.Single(el=>el.Name=="Overview").Text==words["Übersicht"][languageIndex],"overview button "+cfg.Language);
-    Check(noteBody.Text.Contains(words["Client-Status hat beim Verbinden Vorrang."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
+    Check(noteBody.Text.Contains(words["Weniger Anfragen während der Pause."][languageIndex])&&controls.Single(el=>el.Name=="RemoveProfile").AccessibleName==words["Profil löschen"][languageIndex],"patch notes and removal label "+cfg.Language);
     Check(outgoing.Items[3].ToString()==words["Last Pick fürs Duo → First Pick für mich"][languageIndex],"translated duo mode "+cfg.Language);
     Check(worker.Config.Swap==0&&worker.Config.Policy==1&&outgoing.SelectedIndex==0&&incoming.SelectedIndex==1,"receive only preserved "+cfg.Language);
     Check(controls.Single(x=>x.Name=="Member0_3").Text.EndsWith("Demo#4")&&controls.Single(x=>x.Name=="Member1_1").Text.EndsWith("Demo#2"),"preserve member names "+cfg.Language);
@@ -1064,6 +1091,10 @@ class RecoveryClient:IClient{
    var quick=tray.ContextMenu.MenuItems[1];
    Check(quick.Text=="Запустить","tray paused offers start");
    quick.PerformClick();Check(worker.Live&&quick.Text=="Пауза","tray start switches to pause");
+   f.WindowState=FormWindowState.Minimized;Application.DoEvents();
+   Check(!f.IsDisposed&&tray.Visible&&worker.Live,"minimizing preserves live state and tray");
+   f.OpenWindow();Application.DoEvents();
+   Check(f.Visible&&worker.Live&&f.WindowState==FormWindowState.Normal,"restore leaves automation active");
    quick.PerformClick();Check(!worker.Live&&quick.Text=="Запустить","tray pause switches to start");
    s.Save(temp);Check(Settings.Load(temp).Accept,"replace existing settings");File.Delete(temp+".bak");File.Delete(temp);Directory.Delete(Path.GetDirectoryName(temp));
    tray.ContextMenu.MenuItems[2].PerformClick();Check(f.IsDisposed,"tray exit");

@@ -30,12 +30,12 @@ public partial class Worker
             () =>
             {
                 int delay = 1500;
-                while (!Stop && token == generation)
+                while (Live && !Stop && token == generation)
                 {
                     foreach (string endpoint in new[] { "/lol-game-data/assets/v1/champion-summary.json",
                                                         "/lol-champions/v1/owned-champions-minimal" })
                     {
-                        if (Stop || generation != token)
+                        if (!Live || Stop || generation != token)
                             return;
                         bool full = endpoint.EndsWith(".json");
                         if (!full && ticket.Partial != null)
@@ -56,7 +56,7 @@ public partial class Worker
                         }
                         catch (Exception ex)
                         {
-                            if (Stop || generation != token)
+                            if (!Live || Stop || generation != token)
                                 return;
                             if (Report != null)
                                 Report.Error(full ? "catalog" : "catalog fallback", ex);
@@ -98,7 +98,7 @@ public partial class Worker
             {
                 foreach (var x in missing.OrderByDescending(n => first.Contains(n.Key)).ThenBy(n => n.Key))
                 {
-                    if (Stop || generation != token || !Connected)
+                    if (!Live || Stop || generation != token || !Connected)
                         return;
                     try
                     {

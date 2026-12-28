@@ -86,6 +86,7 @@ public partial class Window:Form {
  }
  internal void OpenWindow(){
   if(IsDisposed||Disposing)return;
+  diagnostics.Add("window restored live="+worker.Live);
   if(!Visible)Show();
   if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
   BringToFront();Activate();
@@ -158,7 +159,11 @@ public partial class Window:Form {
   tray.Icon=Icon;tray.ContextMenu=new ContextMenu(new[]{new MenuItem("Öffnen",(o,e)=>OpenWindow()),new MenuItem("Start",(o,e)=>{bool starting=!worker.Live;SafeApply(true);if(starting&&!worker.Live)OpenWindow();}),new MenuItem("Beenden",(o,e)=>Close())});
   tray.ContextMenu.Popup+=(o,e)=>RefreshTray();
   tray.DoubleClick+=(o,e)=>OpenWindow();tray.Visible=true;
-  Resize+=(o,e)=>{if(WindowState==FormWindowState.Minimized&&flags[4].Checked)Hide();};
+  Resize+=(o,e)=>{
+   if(WindowState!=FormWindowState.Minimized||IsDisposed||Disposing)return;
+   diagnostics.Add("window minimized trayOnly="+flags[4].Checked+" live="+worker.Live);
+   if(flags[4].Checked)Hide();
+  };
   popup.Face=Face;popup.Choose=name=>FinishSearch(name);Controls.Add(popup);
   Deactivate+=(o,e)=>FinishSearch();
   foreach(Control section in new Control[]{this,draft,logs,options})section.MouseDown+=(o,e)=>FinishSearch();

@@ -13,7 +13,58 @@ public partial class Worker
             Report.Add(message);
     }
     public volatile Settings Config;
-    public volatile bool Live, Stop, Connected;
+    readonly AutoResetEvent resume = new AutoResetEvent(false);
+    volatile bool liveEnabled;
+    public volatile bool Stop, Connected;
+    public bool Live
+    {
+        get { return liveEnabled; }
+        set
+        {
+            liveEnabled = value;
+            if (value) resume.Set();
+        }
+    }
+    internal int IdleInterval = 5000;
+    void WaitPaused()
+    {
+        resume.Reset();
+        if (!Stop && !Live) WaitHandle.WaitAny(new WaitHandle[] { resume, shutdown.Token.WaitHandle }, IdleInterval);
+    }
+    void PausedStatus(string current, Settings settings, bool restoring)
+    {
+        if (catalog != null)
+        {
+            generation++;
+            catalog = null;
+        }
+        queue.Configure(settings, false, Log);
+        pending.Clear();
+        if (wasLive)
+        {
+            e.Reset();
+            e.Party(null);
+            draftParty = null;
+            recordedDraft = enteredGame = played = false;
+            postMatch = "";
+            sentGame = null;
+            lastDraft = null;
+            partyAt = 0;
+            ShowDuo();
+        }
+        wasLive = false;
+        phase = "";
+        old = settings;
+        failures = 0;
+        lastError = "";
+        Status("Verbunden  /  " + current);
+        if (restoring)
+        {
+            Trace("client connection restored");
+            Log("Verbindung wiederhergestellt");
+        }
+        WaitPaused();
+    }
     public volatile string Phase = "";
     public static void Register(Dictionary<string, int> names, D row)
     {
@@ -318,8 +369,12 @@ public partial class Worker
                 Phase = p;
                 bool restoring = !Connected && LastInterruption != null;
                 Connected = true;
-                // Let an idle, paused client settle. The embedded list supports offline editing.
-                if (catalog == null && (live || p != "None"))
+                if (!live || !Live)
+                {
+                    PausedStatus(p, c, restoring);
+                    continue;
+                }
+                if (catalog == null)
                     BeginCatalog(client);
                 if (catalog != null)
                     PublishCatalog();
@@ -442,7 +497,8 @@ public partial class Worker
                     lastError = issue;
                 }
                 Status(issue);
-                shutdown.Token.WaitHandle.WaitOne(1800);
+                if (!Live) WaitPaused();
+                else shutdown.Token.WaitHandle.WaitOne(1800);
             }
         }
     }
