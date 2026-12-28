@@ -4,6 +4,17 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. League inputs in automated checks are simulated. Windows release builds and their verification runs are linked below.
 
+## 1.15.4 Beta · 28 December 2026
+
+- [Beta source](https://github.com/Suppini/DuoDraft/tree/7c3c909476e81bdeb25d4bcf357ea990fc63d99d). Stable stays at 1.15.0.
+- Isolate phase reads from other client requests, discard failed connections and record timing details for slow replies.
+- Poll less often while idle. Recheck a slow idle reply immediately so a fast transition straight to ReadyCheck can be handled without waiting for another idle interval.
+- [Windows verification](https://github.com/Suppini/DuoDraft/actions/runs/52328365290) passed 817 checks, including one accept on the first observed ReadyCheck after skipping Lobby and Matchmaking. Upgrade and rollback preserved settings. League was simulated. Sustained outages can still pause automation.
+
+## 1.15.3 Beta · 28 December 2026
+
+- [Beta source](https://github.com/Suppini/DuoDraft/tree/36441c4f6666573f2f9c71028dbcc48602f85c5d). Allow 4.5 seconds for phase reads and retry an isolated timeout quietly. No automatic actions run while the phase is unknown.
+
 ## 1.15.2 Beta · 28 December 2026
 
 - [Beta source](https://github.com/Suppini/DuoDraft/tree/768a1ce073cf280877b677c3850cb17627728b39). Stable stays at 1.15.0.
