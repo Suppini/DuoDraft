@@ -136,7 +136,54 @@ class RecoveryClient:IClient{
    return Polls==1?"None":Polls==5?"Lobby":Polls==6?"ReadyCheck":Polls==7?"ChampSelect":"Matchmaking";
   }
  }
+ sealed class ActiveOutage:IClient {
+   internal Worker Owner;
+   internal int Reads,Writes;
+   public object Call(string path,string method="GET",string body=null){
+     if(method!="GET")System.Threading.Interlocked.Increment(ref Writes);
+     if(path.EndsWith("champion-summary.json"))return new object[]{Read("{'id':350,'name':'Yuumi'}")};
+     if(path!=Client.PhasePath)return null;
+     Reads++;
+     if(Reads>=2&&Reads<=4)throw new System.Net.WebException("mock",System.Net.WebExceptionStatus.Timeout);
+     if(Reads>=5)Owner.Stop=true;
+     return "None";
+   }
+ }
+ sealed class FastTransition:IClient {
+   internal Worker Owner;
+   internal int Reads,Accepted,At;
+   public object Call(string path,string method="GET",string body=null){
+     if(path.EndsWith("champion-summary.json"))return new object[]{Read("{'id':350,'name':'Yuumi'}")};
+     if(path==Client.PhasePath){
+       Reads++;
+       if(Reads==1)return "None";
+       if(Reads==2){System.Threading.Thread.Sleep(1250);return "None";}
+       if(Reads>=6){Owner.Stop=true;return "Matchmaking";}
+       return "ReadyCheck";
+     }
+     if(path==Engine.Ready)return Read("{'state':'InProgress','playerResponse':'None'}");
+     if(method=="POST"&&path.EndsWith("/accept")){Accepted++;At=Reads;}
+     return null;
+   }
+ }
  static void SlowStatusRecovery(){
+  var jump=new FastTransition();
+  var fast=new Worker{Report=new SessionReport(),Live=true,Config=new Settings{Accept=true},Connect=p=>jump,Status=s=>{},Log=s=>{},Paused=()=>{},Roster=a=>{}};
+  jump.Owner=fast;fast.Run();
+  Check(fast.Report.Report().Contains("slow idle phase recheck"),"slow idle response rechecked without another idle wait");
+  Check(jump.Accepted==1&&jump.At==3&&fast.Live,"skipped lobby and matchmaking reach ready check exactly once at first observation");
+  Check(Worker.PhaseInterval("None")==1200&&Worker.PhaseInterval("Matchmaking")==320,"idle polling reduced without slowing queue");
+  Check(Worker.PhaseInterval("ReadyCheck")==130&&Worker.PhaseInterval("ChampSelect")==130,"time critical polls unchanged");
+  var req=(System.Net.HttpWebRequest)System.Net.WebRequest.Create("https://127.0.0.1:12345"+Client.PhasePath);
+  Client.ConfigurePhase(req,false);
+  Check(!req.KeepAlive&&req.ConnectionGroupName=="league-phase","idle transport isolated and closed");
+  Client.ConfigurePhase(req,true);
+  Check(req.KeepAlive&&req.CachePolicy.Level==System.Net.Cache.RequestCacheLevel.NoCacheNoStore,"active phase reads reuse transport without caching");
+  var outage=new ActiveOutage();
+  int pauses=0;
+  var active=new Worker{IdleInterval=10,Live=true,Config=new Settings(),Connect=p=>outage,Status=s=>{},Log=s=>{},Paused=()=>pauses++,Roster=a=>{}};
+  outage.Owner=active;active.Run();
+  Check(pauses==1&&outage.Reads==5&&active.Connected&&!active.Live&&outage.Writes==0,"live idle outage reconnects paused without writes");
   Check(Client.TimeoutFor(Client.PhasePath,"GET")==4500,"regular status budget");
   Check(Client.TimeoutFor(Engine.Ready,"POST")==1800,"writes unchanged during recovery");
   var mock=new SlowStatusClient();

@@ -86,7 +86,7 @@ public partial class Worker
     public Func<string, IClient> Connect;
     public Worker()
     {
-        Connect = path => new Client(path, shutdown.Token);
+        Connect = path => new Client(path, shutdown.Token) { PhaseTrace = Trace };
     }
     public void Shutdown()
     {
@@ -315,6 +315,13 @@ public partial class Worker
         return ex.GetType().Name;
     }
     internal volatile string LastInterruption;
+    internal static int PhaseInterval(string state)
+    {
+        if (state == "None") return 1200;
+        if (state == "InProgress") return 2000;
+        if (state == "ReadyCheck" || state == "ChampSelect") return 130;
+        return 320;
+    }
     int failures;
     bool quietPhaseRetry;
 
@@ -360,7 +367,15 @@ public partial class Worker
                     e.Names = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 }
                 reason = "Client-Status";
+                long phaseStart = clock.ElapsedMilliseconds;
                 string p = client.Call(Client.PhasePath) as string;
+                // A slow idle response may already be obsolete. Confirm once before waiting again.
+                if (p == "None" && live && Live && !Stop &&
+                    clock.ElapsedMilliseconds - phaseStart >= PhaseInterval("None"))
+                {
+                    Trace("slow idle phase recheck");
+                    p = client.Call(Client.PhasePath) as string;
+                }
                 var now = clock.ElapsedMilliseconds;
                 if (String.IsNullOrEmpty(p))
                     throw new IOException();
@@ -368,6 +383,7 @@ public partial class Worker
                     Trace("phase " + (Window.KnownPhase(p) ? p : "unknown"));
                 if (Report != null && (old != c || wasLive != live))
                     Report.Options(c, live);
+                if (Phase != p || failures > 0) Trace("phase read confirmed intervalMs=" + (live && Live ? PhaseInterval(p) : IdleInterval));
                 Phase = p;
                 bool restoring = !Connected && LastInterruption != null && !quietPhaseRetry;
                 if (quietPhaseRetry) Trace("phase retry succeeded");
@@ -452,9 +468,7 @@ public partial class Worker
                     Log("Verbindung wiederhergestellt");
                 }
                 failures = 0;
-                shutdown.Token.WaitHandle.WaitOne(p == "ChampSelect" || p == "ReadyCheck" ? 130
-                                                  : p == "InProgress"                     ? 2000
-                                                                                          : 320);
+                shutdown.Token.WaitHandle.WaitOne(PhaseInterval(p));
             }
             catch (Exception ex)
             {

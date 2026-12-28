@@ -16,6 +16,14 @@ public class Client : IClient
     readonly System.Threading.CancellationToken stop;
     string auth;
     int port;
+    internal Action<string> PhaseTrace;
+    bool reusePhase;
+    internal static void ConfigurePhase(HttpWebRequest req, bool reuse)
+    {
+        req.ConnectionGroupName = "league-phase";
+        req.KeepAlive = reuse;
+        req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+    }
     internal const string PhasePath = "/lol-gameflow/v1/gameflow-phase";
     internal static int TimeoutFor(string path, string method)
     {
@@ -83,7 +91,9 @@ public class Client : IClient
             req.Proxy = null;
             req.AllowAutoRedirect = false;
             req.Timeout = req.ReadWriteTimeout = TimeoutFor(path, method);
-            if (path.StartsWith("/lol-game-data/") || path.EndsWith("/owned-champions-minimal"))
+            bool phaseRead = method == "GET" && path == PhasePath;
+            if (phaseRead) ConfigurePhase(req, reusePhase);
+            else if (path.StartsWith("/lol-game-data/") || path.EndsWith("/owned-champions-minimal"))
                 req.ConnectionGroupName = "catalog";
             req.ServerCertificateValidationCallback = (sender, cert, chain, errors) =>
                 req.RequestUri.Host == "127.0.0.1" && req.RequestUri.Port == port && cert != null;
@@ -97,10 +107,14 @@ public class Client : IClient
                 if (b.Length > 0)
                     using (var st = req.GetRequestStream()) st.Write(b, 0, b.Length);
             }
+            var timer = phaseRead ? System.Diagnostics.Stopwatch.StartNew() : null;
+            long headers = -1;
+            bool validPhase = false;
             try
             {
                 using (var res = (HttpWebResponse)req.GetResponse())
                 {
+                    if (phaseRead) headers = timer.ElapsedMilliseconds;
                     if ((int)res.StatusCode >= 300)
                         throw new IOException();
                     if (path.StartsWith("/lol-game-data/assets/v1/champion-icons/"))
@@ -113,6 +127,12 @@ public class Client : IClient
                     }
                     var text = new StreamReader(res.GetResponseStream()).ReadToEnd();
                     var value = text.Length == 0 ? null : new JavaScriptSerializer().DeserializeObject(text);
+                    if (phaseRead)
+                    {
+                        var phase = value as string;
+                        validPhase = !String.IsNullOrEmpty(phase);
+                        reusePhase = validPhase && phase != "None";
+                    }
                     return value;
                 }
             }
@@ -123,6 +143,22 @@ public class Client : IClient
                     if (method == "GET" && res != null && res.StatusCode == HttpStatusCode.NotFound)
                         return null;
                     throw;
+                }
+            }
+            finally
+            {
+                if (phaseRead)
+                {
+                    if (!validPhase)
+                    {
+                        reusePhase = false;
+                        try { req.ServicePoint.CloseConnectionGroup(req.ConnectionGroupName); }
+                        catch (Exception) { /* Preserve the original request error. */ }
+                    }
+                    if (PhaseTrace != null && (!validPhase || timer.ElapsedMilliseconds >= 750))
+                        PhaseTrace("phase transport keepAlive=" + req.KeepAlive +
+                            " headersMs=" + headers + " totalMs=" + timer.ElapsedMilliseconds +
+                            " valid=" + validPhase);
                 }
             }
         }
