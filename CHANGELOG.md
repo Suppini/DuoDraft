@@ -4,6 +4,14 @@
 
 The Windows app ships from the duolink branch. Earlier versions were called DuoLink. League inputs in automated checks are simulated. Windows release builds and their verification runs are linked below.
 
+## 1.15.2 Beta · 28 December 2026
+
+- [Beta source](https://github.com/Suppini/DuoDraft/tree/768a1ce073cf280877b677c3850cb17627728b39). Stable stays at 1.15.0.
+- While paused, the worker waits five seconds between successful phase reads. Party, champion, ready check and draft processing resume on Start after a fresh phase read. The previous party display may clear on pause. Connection recovery retries remain enabled.
+- Minimise to run in the background. Closing the window exits. Diagnostics now record minimisation and restore commands.
+- [Windows verification](https://github.com/Suppini/DuoDraft/actions/runs/52316349233) passed 808 checks with simulated League data, including paused polling, immediate wake, minimising while active and window restoration. Upgrade from 1.15.0 and rollback preserved settings. Live client stability and the reported unexpected exit remain unverified.
+- Unsigned beta executable, SHA-256 `1b4dc01bbd197439a95961a775accb7e1d35c93c3ae8524532b2b4a495287bff`.
+
 ## 1.15.1 Beta · 26 December 2026
 
 - [Beta source](https://github.com/Suppini/DuoDraft/tree/146b8dd36083de7bc8423336012e038253b2b67d). Stable remains on 1.15.0. Choose Beta in Updates to try the connection changes. Returning to Stable does not downgrade the installed app.
